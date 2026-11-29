@@ -29,7 +29,7 @@ import { BotItemSnoozeMenuItems, type BotItemSnoozing } from './BotItemSnooze'
 import { formatBotItemSnoozeTime } from './bot-item-snooze-time'
 import { botItemPickName, botItemStatusName } from './bot-item-status-name'
 import { botHostTakes } from '../bot-host-capability'
-import { localBotItems } from '@/lib/local-bot-items'
+import { localBotItems, type LocalItemStatuses } from '@/lib/local-bot-items'
 import { BOTS_ITEM_WAITING_CAPABILITY } from '../../../../../shared/bot-runtime-capabilities'
 import { NativeChatMessageTimestamp } from '../../native-chat/messages/rows/NativeChatMessageTimestamp'
 
@@ -179,6 +179,10 @@ function StatusMenu({
     own?.find((entry) => entry.status === status)?.label ?? botItemStatusName(status, t)
   // The chip shows which of the server's statuses the item is in; Needs you goes beside it.
   const shown = local?.statusOf?.(item) ?? item.status
+  const per = local?.itemStatuses?.(item)
+  if (per) {
+    return <OwnStatusMenu item={item} statuses={per} disabled={disabled} snoozing={snoozing} />
+  }
   return (
     <>
       <DropdownMenu>
@@ -219,6 +223,72 @@ function StatusMenu({
         </DropdownMenuContent>
       </DropdownMenu>
       {shown !== item.status && item.status === 'needs_you' ? (
+        <span
+          data-needs-you=""
+          className="flex shrink-0 items-center gap-1 text-xs text-foreground"
+        >
+          <BotItemStatusIcon status="needs_you" />
+          {botItemStatusName('needs_you', t)}
+          <span className="text-muted-foreground">·</span>
+        </span>
+      ) : null}
+    </>
+  )
+}
+
+/** An item from a tracker with statuses of its own (an inAX task): its chip and menu name those. */
+function OwnStatusMenu({
+  item,
+  statuses,
+  disabled,
+  snoozing
+}: {
+  item: BotItem
+  statuses: LocalItemStatuses
+  disabled: boolean
+  snoozing: BotItemSnoozing
+}): React.JSX.Element {
+  const t = useTranslate()
+  const current = statuses.options.find((option) => option.key === statuses.current)
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="xs"
+            className="-ml-1.5 shrink-0"
+            disabled={disabled}
+            data-item-own-status={statuses.current}
+          >
+            <BotItemStatusIcon status={current?.icon ?? item.status} />
+            {current?.label ?? statuses.current}
+            <ChevronDown className="size-3 text-muted-foreground" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          {statuses.options.map((option) => (
+            <DropdownMenuItem
+              key={option.key}
+              disabled={option.key === statuses.current}
+              onSelect={() => statuses.select(option.key)}
+            >
+              <span className="flex w-4 justify-center">
+                <BotItemStatusIcon status={option.icon} />
+              </span>
+              <span className="flex-1">{option.label}</span>
+              {option.key === statuses.current ? <Check className="size-3" /> : null}
+            </DropdownMenuItem>
+          ))}
+          {isOpenBotItemStatus(item.status) ? (
+            <>
+              <DropdownMenuSeparator />
+              <BotItemSnoozeMenuItems items={[item]} snoozing={snoozing} />
+            </>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {item.status === 'needs_you' ? (
         <span
           data-needs-you=""
           className="flex shrink-0 items-center gap-1 text-xs text-foreground"

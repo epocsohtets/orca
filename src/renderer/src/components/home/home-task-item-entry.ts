@@ -9,6 +9,7 @@ import type { BotItemActor, BotItemStatus } from '../../../../shared/bots/bot-it
 import type { HomeTask } from './home-board'
 import { INAX_STATUSES, type InaxStatus } from './home-task-loop'
 import { inaxStatusLabels } from './home-task-loop-script'
+import { inaxItemStatus } from '@/lib/inax/inax-status-map'
 import {
   BOT_STATUS,
   HOME_TASKS_BOT_ID,
@@ -34,6 +35,7 @@ export function makeHomeItemEntry(
   number: number,
   task: Pick<HomeTask, 'title' | 'detail' | 'dueLabel' | 'due' | 'done'> & {
     status?: InaxStatus
+    inaxStatus?: string
     who?: HomeTask['who']
     whoLabel?: string
   },
@@ -83,6 +85,9 @@ export function makeHomeItemEntry(
     ? events.findLast((event) => event.kind === 'commented' && event.data.ask === open.ask)
     : undefined
   const shape = askEvent ? botItemQuestionShape(askEvent.data) : null
+  const ownStatus: BotItemStatus = task.inaxStatus
+    ? inaxItemStatus(task.inaxStatus)
+    : BOT_STATUS[task.status ?? 'todo']
   const status: BotItemStatus = task.done
     ? 'done'
     : open || task.who === 'waiting'
@@ -91,7 +96,7 @@ export function makeHomeItemEntry(
         ? 'working'
         : task.who === 'blocked'
           ? 'waiting'
-          : BOT_STATUS[task.status ?? 'todo']
+          : ownStatus
   const first = events[0]?.at ?? now
   const lastAt = events.at(-1)?.at ?? first
   const lastId = events.at(-1)?.id ?? 'e0'
@@ -150,7 +155,8 @@ export function makeHomeItemEntry(
     events,
     ask: askEvent && shape && open ? { eventId: askEvent.id, shape, answer: open.answer } : null,
     taskId: rest.taskId,
-    ...(rest.taskId ? { own: task.done ? 'done' : BOT_STATUS[task.status ?? 'todo'] } : {}),
+    ...(rest.taskId ? { own: task.done ? 'done' : ownStatus } : {}),
+    ...(task.inaxStatus ? { inaxStatus: task.inaxStatus } : {}),
     chat: rest.chat
   }
 }

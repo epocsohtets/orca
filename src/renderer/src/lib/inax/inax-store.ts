@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
+import { homeMovedToLine } from '@/components/home/home-task-loop-script'
+import { inaxStatusToWords } from './inax-status-map'
 import type {
   InaxAccount,
   InaxComment,
@@ -148,4 +150,13 @@ export async function addInaxComment(taskId: string, text: string): Promise<bool
   }
   await loadInaxComments(taskId)
   return true
+}
+
+/** Moves a task on inAX from a menu or the board, and says so as a status move by hand does. */
+export function moveInaxTaskWithNotice(taskId: string, status: string, title: string): void {
+  void moveInaxTask(taskId, status).then((moved) => {
+    if (moved) {
+      toast.success(homeMovedToLine(translate, title, inaxStatusToWords(translate, status)))
+    }
+  })
 }

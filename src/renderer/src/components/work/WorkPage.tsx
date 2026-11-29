@@ -12,12 +12,15 @@ import {
 import { MeetingViewerRadioGroup } from '@/components/meetings/MeetingViewerMenu'
 import { MAKO } from '@/components/meetings/meeting-people'
 import { signInInaxMock } from '@/lib/inax-mock-account'
-import { loadInaxComments, loadInaxTasks, moveInaxTask, useInaxStore } from '@/lib/inax/inax-store'
+import {
+  loadInaxComments,
+  loadInaxTasks,
+  moveInaxTaskWithNotice,
+  useInaxStore
+} from '@/lib/inax/inax-store'
 import { InaxErrorLine } from '@/components/integrations/task-trackers/inax-error-line'
-import { inaxBoardColumns, workStatusOf } from '@/lib/inax/inax-status-map'
-import { homeStatusMovedLine } from '@/components/home/home-task-loop-script'
+import { inaxBoardColumns } from '@/lib/inax/inax-status-map'
 import { INAX_STATUSES } from '@/components/home/home-task-loop'
-import { toast } from 'sonner'
 import { useHomeBoard } from '@/components/home/use-home-board'
 import { resetSample } from '@/components/home/home-sample-reset'
 import { setHomeTaskStatus, startHomeLoop } from '@/components/home/home-board-actions'
@@ -130,12 +133,7 @@ export function WorkSurface(): React.JSX.Element {
           onMove={(id, column) => {
             const title = view.boardTasks.find((entry) => entry.id === id)?.title
             if (real) {
-              void moveInaxTask(id, column).then((moved) => {
-                const status = workStatusOf(column)
-                if (moved && title && status) {
-                  toast.success(homeStatusMovedLine(t, title, status))
-                }
-              })
+              moveInaxTaskWithNotice(id, column, title ?? '')
               return
             }
             const status = INAX_STATUSES.find((entry) => entry === column)

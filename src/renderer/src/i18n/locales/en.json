@@ -32122,6 +32122,10 @@
       "where": "Create a token in inAX settings.",
       "storage": "The token is stored encrypted on this device.",
       "tokenPlaceholder": "inax_pat_..."
+    },
+    "statusTo": {
+      "backlog": "to Backlog",
+      "onHold": "to On hold"
     }
   },
   "work": {

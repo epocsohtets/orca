@@ -159,7 +159,7 @@ export function InaxIntegrationCard(): React.JSX.Element {
                 variant="link"
                 size="inlineText"
                 data-inax-token-page=""
-                onClick={() => openAppHttpLink(tokenPageUrl)}
+                onClick={() => openAppHttpLink(tokenPageUrl, { destination: 'system' })}
               >
                 <ExternalLink />
                 {t('inax.signIn.where', 'Create a token in inAX settings.')}

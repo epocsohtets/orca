@@ -9,6 +9,14 @@ export type LocalBotItems = {
   statuses?: readonly { status: BotItemStatus; label: string }[]
   /** Which of `statuses` the item is in, when Orca's status (which groups it) says something else. */
   statusOf?: (item: BotItem) => BotItemStatus | undefined
+  /** An item whose tracker has statuses of its own, other than `statuses`: its chip and menu use these. */
+  itemStatuses?: (item: BotItem) => LocalItemStatuses | undefined
+}
+
+export type LocalItemStatuses = {
+  current: string
+  options: readonly { key: string; label: string; icon: BotItemStatus }[]
+  select: (key: string) => void
 }
 
 const served = new Map<string, LocalBotItems>()

@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react'
 import { useAppStore } from '@/store/index'
-import { signInInaxMock, useInaxMockAccount } from '@/lib/inax-mock-account'
+import { useInaxStore } from '@/lib/inax/inax-store'
+import { openInaxSignIn } from '@/components/integrations/task-trackers/inax-account-pointer'
 import { ONBOARDING_FINAL_STEP } from '../../../../shared/onboarding/onboarding-defaults'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import { agentSurfaceSettingsUpdate } from './onboarding-flow-state'
@@ -65,12 +66,11 @@ export function useOnboardingWithoutCodeActions(
       if (currentStepId !== 'inax') {
         return baseNext(advancedVia)
       }
-      // One button: it signs in where the person stands, then it starts the app.
-      if (!useInaxMockAccount.getState().signedIn) {
-        signInInaxMock()
-        return
-      }
       await finish()
+      // Signing in to inAX happens on its card in Settings, past the onboarding (owner, item 155).
+      if (useInaxStore.getState().connection !== 'signedIn') {
+        openInaxSignIn()
+      }
     },
     [baseNext, currentStepId, finish]
   )
