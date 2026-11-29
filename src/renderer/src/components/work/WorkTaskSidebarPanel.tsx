@@ -12,5 +12,16 @@ export default function WorkTaskSidebarPanel(): React.JSX.Element | null {
     return null
   }
   // The sidebar gives the width and the edge.
-  return <HomeTaskItem taskId={taskId} className="min-h-0 w-full flex-1 border-l-0" />
+  // Its chat's input is the one place to write: the item's own comment box would be a second.
+  return (
+    <HomeTaskItem
+      taskId={taskId}
+      className="min-h-0 w-full flex-1 border-l-0"
+      writeElsewhere={() =>
+        document
+          .querySelector<HTMLElement>(`[data-work-chat="${taskId}"] [contenteditable="true"]`)
+          ?.focus()
+      }
+    />
+  )
 }

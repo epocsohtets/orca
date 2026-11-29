@@ -61,13 +61,16 @@ export function BotItemView({
   onShown,
   onLoading,
   onGone,
-  readOnly = false
+  readOnly = false,
+  writeElsewhere
 }: {
   bot: Bot
   uid: string
   listed?: BotItem
   /** Someone else's item, shared to read: no status, no answers, no comment, no chat. */
   readOnly?: boolean
+  /** Beside the item's own chat: no comment box, and typing an answer goes to the chat's input. */
+  writeElsewhere?: () => void
   commentRef?: React.RefObject<BotItemCommentBoxHandle | null>
   /** Whether the item should take focus as it shows (nothing else in the pane holds it). */
   takeFocus?: () => boolean
@@ -111,6 +114,7 @@ export function BotItemView({
       notice={deleted ? <BotItemDeletedNotice /> : null}
       deleted={deleted}
       readOnly={readOnly}
+      writeElsewhere={writeElsewhere}
       takeFocus={takeFocus}
       commentRef={commentRef}
       nav={nav}
@@ -169,6 +173,7 @@ export function BotItemBody({
   notice,
   deleted: gone = false,
   readOnly = false,
+  writeElsewhere,
   takeFocus,
   commentRef,
   nav
@@ -181,6 +186,7 @@ export function BotItemBody({
   deleted?: boolean
   /** Shared to read: as a gone item, with no notice and no chat. */
   readOnly?: boolean
+  writeElsewhere?: () => void
   takeFocus?: () => boolean
   /** Where the comment box's handle goes, for the pane's type-to-focus. */
   commentRef?: React.RefObject<BotItemCommentBoxHandle | null>
@@ -263,9 +269,10 @@ export function BotItemBody({
         ? undefined
         : {
             send: quick,
+            // Beside the item's own chat, typing an answer goes to the chat's input.
             edit: (text: string) => {
               answerWaiting()
-              comment.current?.fill(text)
+              ;(writeElsewhere ?? (() => comment.current?.fill(text)))()
             },
             restore: (answer: BotItemHeldAnswer, plain?: boolean) => {
               // A comment of its own answers no line, whatever the box names next.
@@ -275,12 +282,12 @@ export function BotItemBody({
             },
             type: () => {
               answerWaiting()
-              comment.current?.answer()
+              ;(writeElsewhere ?? (() => comment.current?.answer()))()
             },
             steps,
             sent
           },
-    [deleted, comment, quick, answerNone, answerWaiting, steps, sent]
+    [deleted, comment, quick, answerNone, answerWaiting, steps, sent, writeElsewhere]
   )
   // The waiting question's comment, with its words and quick replies, is read even when it is older
   // than the loaded page (later comments can push it back): earlier pages load until it shows.
@@ -402,7 +409,7 @@ export function BotItemBody({
             </NativeChatLinkPeekProvider>
             <LinkActionPopover request={links.linkActionRequest} onClose={links.closeLinkActions} />
             <NativeChatSelectionQuote rootRef={pane} composerRef={comment} enabled={!deleted} />
-            {deleted ? (
+            {deleted || writeElsewhere ? (
               nav && <BotItemNavRow nav={nav} />
             ) : (
               <BotItemCommentBox

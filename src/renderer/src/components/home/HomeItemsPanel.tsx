@@ -167,11 +167,14 @@ export function HomeItemsPanel({ className }: { className?: string }): React.JSX
 export function HomeTaskItem({
   taskId,
   readOnly = false,
+  writeElsewhere,
   className
 }: {
   taskId: string
   /** A colleague's view of 마코's task: its history and progress notes, nothing to answer. */
   readOnly?: boolean
+  /** Beside the task's own chat, whose input is the one place to write. */
+  writeElsewhere?: () => void
   className?: string
 }): React.JSX.Element {
   const t = useTranslate()
@@ -190,6 +193,7 @@ export function HomeTaskItem({
         bot={bot}
         uid={readOnly ? peerTaskItemUid(taskId) : taskItemUid(taskId)}
         readOnly={readOnly}
+        writeElsewhere={writeElsewhere}
       />
     </aside>
   )
