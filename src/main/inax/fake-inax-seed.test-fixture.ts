@@ -13,7 +13,7 @@ export type Task = {
 }
 
 export const ORG_TASKS = [
-  { id: 'org-1', title: '2026 하반기 고객 경험 개선' },
+  { id: 'org-1', title: '[기반 개발 협업] 폴라 개선 및 업무 에이전트 연동 준비' },
   { id: 'org-2', title: '재무 마감 자동화' },
   { id: 'org-3', title: '신규 서비스 출시 준비' }
 ]
@@ -22,7 +22,7 @@ export function linked(org: (typeof ORG_TASKS)[number]): Partial<Task> {
   return {
     organizationTaskId: org.id,
     organizationTaskTitle: org.title,
-    organizationTaskReferenceState: 'ACTIVE',
+    organizationTaskReferenceState: 'ACCESSIBLE',
     organizationTaskCreatedAt: '2026-07-01T00:00:00'
   }
 }
@@ -67,7 +67,7 @@ const FEED_CHANGES: Record<string, Record<string, unknown>[]> = {
       actorUserId: 'm-kim',
       actorName: '김하늘',
       via: 'web',
-      createdAt: '2026-11-29T00:30:00'
+      createdAt: '2026-11-29T09:30:00'
     }
   ],
   't-2': [
@@ -81,7 +81,7 @@ const FEED_CHANGES: Record<string, Record<string, unknown>[]> = {
       actorUserId: 'm-me',
       actorName: '마코',
       via: 'web',
-      createdAt: '2026-11-29T02:10:00'
+      createdAt: '2026-11-29T11:10:00'
     },
     {
       id: 'fc-3',
@@ -93,12 +93,13 @@ const FEED_CHANGES: Record<string, Record<string, unknown>[]> = {
       actorUserId: 'm-me',
       actorName: '마코',
       via: 'web',
-      createdAt: '2026-11-28T03:00:00'
+      createdAt: '2026-11-28T12:00:00'
     }
   ]
 }
 
-// What Home reads besides tasks. Times are UTC with no zone marker, as inAX sends them.
+// What Home reads besides tasks, in inAX's shapes: calendar times are UTC with no zone marker; field-changes and
+// notifications are Seoul wall-clock with no zone marker.
 export const FEED = {
   events: [
     {
@@ -137,7 +138,7 @@ export const FEED = {
       type: 'TASK_ASSIGNED',
       title: '김하늘님이 업무를 배정했습니다',
       content: '고객 문의 답변 템플릿 정리',
-      createdAt: '2026-11-29T00:31:00',
+      createdAt: '2026-11-29T09:31:00',
       readAt: null,
       status: 'UNREAD',
       referenceType: 'TASK',
@@ -150,7 +151,7 @@ export const FEED = {
       title: '정산 자료 양식 확인',
       taskId: 't-2',
       taskTitle: '12월 정산 자료 취합',
-      activeStatus: 'IDLE',
+      activeStatus: null,
       awaitingUserQuestion: true,
       awaitingToolRequest: false,
       hasActiveDelegation: false,
@@ -174,7 +175,7 @@ export const FEED = {
       title: '지난주 회의 요약',
       taskId: null,
       taskTitle: null,
-      activeStatus: 'IDLE',
+      activeStatus: null,
       awaitingUserQuestion: false,
       awaitingToolRequest: false,
       hasActiveDelegation: false,
@@ -186,7 +187,7 @@ export const FEED = {
       title: '보관한 대화',
       taskId: null,
       taskTitle: null,
-      activeStatus: 'IDLE',
+      activeStatus: null,
       awaitingUserQuestion: false,
       awaitingToolRequest: false,
       hasActiveDelegation: false,

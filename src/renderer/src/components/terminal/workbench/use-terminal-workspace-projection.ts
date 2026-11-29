@@ -1,4 +1,4 @@
-import { hidesDeveloperChrome } from '../../../../../shared/settings/work-styles'
+import { normalizeWorkStyles } from '../../../../../shared/settings/work-styles'
 import { useCallback, useEffect, useMemo } from 'react'
 import { useAppStore } from '../../../store/index'
 import { hasFeatureInteraction } from '../../../../../shared/feature-education/interactions/feature-interactions'
@@ -104,7 +104,10 @@ export function useTerminalWorkspaceProjection(controller: TerminalWorkspaceStor
       activeWorktreeId
     )
   )
-  const hideDeveloper = useAppStore((state) => hidesDeveloperChrome(state.settings))
+  // The tour teaches agents, terminals and splits: only for someone who chose Code (as the Claude theme offer).
+  const choseCode = useAppStore((state) =>
+    normalizeWorkStyles(state.settings?.workStyles).includes('code')
+  )
   const hasSplitTab = useAppStore((state) =>
     hasFeatureInteraction(state.featureInteractions, 'tab-splits')
   )
@@ -120,8 +123,7 @@ export function useTerminalWorkspaceProjection(controller: TerminalWorkspaceStor
         // Splitting a chat focuses the new pane's landing; the tour continues there.
         focusesSplitLanding) &&
       nextTourTipReachable &&
-      // The tour teaches agents, terminals and splits: not for someone who left Code out.
-      !hideDeveloper
+      choseCode
     ),
     'workspace_agent_sessions_visible',
     {

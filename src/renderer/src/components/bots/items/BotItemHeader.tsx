@@ -101,7 +101,7 @@ export function BotItemHeader({
             </span>
           ) : null}
           {item.context ? (
-            <span title={item.context} className="min-w-0 truncate text-xs text-muted-foreground">
+            <span className="min-w-0 break-keep wrap-break-word text-xs text-muted-foreground">
               {item.context}
             </span>
           ) : null}

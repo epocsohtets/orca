@@ -45,7 +45,7 @@ describe('inAX classic client against a server that answers like inAX', () => {
     const tasks = await api.listMyTasks()
     expect(tasks.find((task) => task.id === 't-1')?.organizationTask).toEqual({
       id: 'org-1',
-      title: '2026 하반기 고객 경험 개선'
+      title: '[기반 개발 협업] 폴라 개선 및 업무 에이전트 연동 준비'
     })
     // 14:00 in Seoul on 11-29: inAX sends 2026-11-29T05:00:00 with no zone.
     const feed = await api.homeFeed('m-me', tasks, Date.parse('2026-11-29T10:00:00+09:00'))
@@ -63,8 +63,18 @@ describe('inAX classic client against a server that answers like inAX', () => {
         ['fc-2', '진행 중', true]
       ])
     )
-    expect(feed.comments['t-2']?.[0]?.author).toBe('김하늘')
-    expect(feed.notifications.map((entry) => entry.referenceId)).toEqual(['t-1'])
+    // Field-changes, comments and notifications are Seoul wall-clock: 09:30 in Seoul is 00:30 UTC, not 18:30.
+    const seoul = (wall: string): string => new Date(`${wall}+09:00`).toISOString()
+    expect(
+      new Date(feed.changes.find((change) => change.id === 'fc-1')?.createdAt ?? 0).toISOString()
+    ).toBe(seoul('2026-11-29T09:30:00'))
+    expect(feed.comments['t-2']?.[0]).toMatchObject({
+      author: '김하늘',
+      createdAt: seoul('2026-11-28T10:30:00')
+    })
+    expect(feed.notifications.map((entry) => [entry.referenceId, entry.createdAt])).toEqual([
+      ['t-1', Date.parse('2026-11-29T09:31:00+09:00')]
+    ])
     // The archived thread is gone; waiting on me and running read apart.
     expect(feed.threads.map((thread) => [thread.id, thread.awaiting, thread.active])).toEqual([
       ['pt-1', true, false],

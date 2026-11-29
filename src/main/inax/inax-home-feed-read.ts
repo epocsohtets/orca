@@ -24,7 +24,9 @@ export function seoulWallClock(ms: number): string {
   return new Date(ms + SEOUL_OFFSET_MS).toISOString().slice(0, 19)
 }
 
-/** inAX answers times in UTC with no zone marker (14:00 in Seoul comes as 05:00); a date alone is a Seoul day. */
+const HAS_ZONE = /(z|[+-]\d\d:?\d\d)$/i
+
+/** inAX's calendar answers in UTC with no zone marker (14:00 in Seoul comes as 05:00); a date alone is a Seoul day. */
 export function inaxUtcMs(value: string | null | undefined): number {
   if (!value) {
     return Number.NaN
@@ -32,7 +34,15 @@ export function inaxUtcMs(value: string | null | undefined): number {
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return Date.parse(`${value}T00:00:00+09:00`)
   }
-  return Date.parse(/(z|[+-]\d\d:?\d\d)$/i.test(value) ? value : `${value}Z`)
+  return Date.parse(HAS_ZONE.test(value) ? value : `${value}Z`)
+}
+
+/** Everything else inAX stamps (field-changes, comments, notifications, a task's updatedAt) is Seoul wall-clock. */
+export function inaxSeoulMs(value: string | null | undefined): number {
+  if (!value) {
+    return Number.NaN
+  }
+  return Date.parse(HAS_ZONE.test(value) ? value : `${value}+09:00`)
 }
 
 async function fieldChanges(
@@ -52,7 +62,7 @@ async function fieldChanges(
     afterLabel: change.afterLabel ?? change.after ?? null,
     actorName: change.actorName ?? '',
     mine: change.actorUserId === myMembershipId,
-    createdAt: inaxUtcMs(change.createdAt)
+    createdAt: inaxSeoulMs(change.createdAt)
   }))
 }
 
@@ -166,7 +176,7 @@ function toNotification(raw: RawNotification, index: number) {
     id: String(raw.id ?? `notification-${index}`),
     title: raw.title ?? '',
     content: raw.content ?? '',
-    createdAt: inaxUtcMs(raw.createdAt),
+    createdAt: inaxSeoulMs(raw.createdAt),
     referenceType: raw.referenceType ?? null,
     referenceId:
       raw.referenceId === null || raw.referenceId === undefined ? null : String(raw.referenceId)

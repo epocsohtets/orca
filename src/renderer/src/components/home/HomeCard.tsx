@@ -315,7 +315,7 @@ export function HomeRow({
           </span>
         ) : context ? (
           <span className="@max-[40rem]/home-card:hidden">
-            <span title={context} className={`block w-[140px] truncate ${HOME_META_CLASS}`}>
+            <span className={`block w-[140px] break-keep wrap-break-word ${HOME_META_CLASS}`}>
               {context}
             </span>
           </span>

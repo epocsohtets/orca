@@ -149,8 +149,7 @@ export function WorkBoard({
                             <HomeProjectDot project={projects[task.project]} />
                           ) : task.orgTask ? (
                             <span
-                              className={`min-w-0 truncate ${HOME_META_CLASS}`}
-                              title={task.orgTask}
+                              className={`min-w-0 break-keep wrap-break-word ${HOME_META_CLASS}`}
                             >
                               {task.orgTask}
                             </span>

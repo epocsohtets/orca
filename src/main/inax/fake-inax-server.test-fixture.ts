@@ -103,7 +103,7 @@ function seed(): { tasks: Task[]; threads: Record<string, Thread[]> } & typeof F
                 }
               ],
               bodyText: '@[마코](m-me) 11월분',
-              createdAt: '2026-11-28T01:30:00Z'
+              createdAt: '2026-11-28T10:30:00'
             },
             {
               id: 'c-2',
@@ -115,7 +115,7 @@ function seed(): { tasks: Task[]; threads: Record<string, Thread[]> } & typeof F
                 }
               ],
               bodyText: '오늘 오후까지 올릴게요.',
-              createdAt: '2026-11-28T02:10:00Z'
+              createdAt: '2026-11-28T11:10:00'
             }
           ]
         },
@@ -124,6 +124,9 @@ function seed(): { tasks: Task[]; threads: Record<string, Thread[]> } & typeof F
     }
   }
 }
+
+/** inAX stamps comments, field-changes and notifications in Seoul wall-clock with no zone; only the calendar is UTC. */
+const seoulNow = (): string => new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 19)
 
 const PEOPLE: Record<string, { name: string }> = {
   'm-me': { name: '마코' },
@@ -244,7 +247,7 @@ export async function startFakeInaxServer(
           after: task.status,
           actorUserId: FAKE_INAX_ME.membershipId,
           actorName: FAKE_INAX_ME.user.name,
-          createdAt: new Date().toISOString().slice(0, 19)
+          createdAt: seoulNow()
         })
         task.updatedAt = new Date().toISOString()
         send(res, 200, task)
@@ -279,7 +282,7 @@ export async function startFakeInaxServer(
                 userId: FAKE_INAX_ME.membershipId,
                 body: initial.body,
                 bodyText: initial.bodyText,
-                createdAt: new Date().toISOString()
+                createdAt: seoulNow()
               }
             ]
           })

@@ -6,7 +6,7 @@ import type {
   InaxErrorKind,
   InaxTask
 } from '../../shared/inax/inax-types'
-import { inaxUtcMs, readInaxHomeFeed } from './inax-home-feed-read'
+import { inaxSeoulMs, readInaxHomeFeed } from './inax-home-feed-read'
 
 // The same calls the inAX task MCP (@inax/task-mcp 0.3.0) makes: a personal API token as a Bearer header, and
 // every answer wrapped as { success, data, errorCode, message }.
@@ -183,7 +183,7 @@ export function createInaxClient(token: string, baseUrl = inaxBaseUrl()) {
 
 /** A time inAX sent, with its zone made explicit, so the renderer reads it as the same moment. */
 function isoOrNull(value: string | null | undefined): string | null {
-  const at = inaxUtcMs(value)
+  const at = inaxSeoulMs(value)
   return Number.isFinite(at) ? new Date(at).toISOString() : (value ?? null)
 }
 
