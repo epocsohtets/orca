@@ -100,19 +100,22 @@ export function HomeMyDayCard({
           </ul>
         </section>
       ) : null}
-      <div className="mx-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
-        {/* Outline: the page's one primary is in its header. */}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={cardsLeft === 0}
-          data-home-wrap-up-open=""
-          onClick={onWrapUp}
-        >
-          {t('home.wrapUp.title', 'Wrap-up')}
-        </Button>
-      </div>
+      {/* Only while records wait for a task: under an empty list the button read as having nothing to do.
+          The day-end cards also wait in the panel's Needs me. */}
+      {open.length > 0 && cardsLeft > 0 ? (
+        <div className="mx-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+          {/* Outline: the page's one primary is in its header. */}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-home-wrap-up-open=""
+            onClick={onWrapUp}
+          >
+            {t('home.wrapUp.title', 'Wrap-up')}
+          </Button>
+        </div>
+      ) : null}
       {result}
     </HomeCard>
   )
