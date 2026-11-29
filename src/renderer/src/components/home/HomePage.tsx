@@ -21,7 +21,7 @@ import { MAKO, personName } from '@/components/meetings/meeting-people'
 import { answerHomeRecord, startHomeLoop } from './home-board-actions'
 import { useHomeBoard, useHomePreview } from './use-home-board'
 import { HOME_BOARD_COLUMNS_CLASS, HOME_BOARD_PAGE_CLASS, HomeCard } from './HomeCard'
-import { HomeFirstSteps, HomeGreeting, HomeTiles, type HomeTileId } from './HomeHeader'
+import { HomeFirstSteps, HomeGreeting } from './HomeHeader'
 import { HomeTasksCard } from './HomeTasksCard'
 import { HomeUpcomingCard } from './HomeUpcomingCard'
 import { HomeAgentsCard } from './HomeAgentsCard'
@@ -38,11 +38,6 @@ const DATE_OPTIONS: Intl.DateTimeFormatOptions = {
   weekday: 'long',
   month: 'long',
   day: 'numeric'
-}
-const TILE_TAB: Partial<Record<HomeTileId, HomeTaskTab>> = {
-  tasks: 'today',
-  waiting: 'waiting',
-  late: 'late'
 }
 
 /** Scroll a row into view and put the keyboard on it, once the click that revealed it has rendered. */
@@ -90,18 +85,6 @@ export default function HomePage(): React.JSX.Element {
     setTab(homeTaskTab(task)[0] ?? 'today')
     openHomeItem(taskItemUid(taskId))
     focusRow(`[data-home-task="${taskId}"]`)
-  }
-  const selectTile = (tile: HomeTileId): void => {
-    const target = TILE_TAB[tile]
-    if (target) {
-      setTab(target)
-      focusRow(`[data-home-tab="${target}"]`)
-    } else {
-      // The tile's number is the length of this list, so the jump shows all of it.
-      setActivityFilter('finished')
-      setActivityAll(true)
-      focusRow('[data-home-activity-filter="finished"]')
-    }
   }
   const addTask = (title: string, agent: boolean): void => {
     const id = `added-${Date.now()}`
@@ -224,91 +207,79 @@ export default function HomePage(): React.JSX.Element {
                 ]}
               />
             ) : (
-              <>
-                {signedIn ? (
-                  <HomeTiles
-                    counts={view.counts}
-                    agentFinished={view.agentFinished}
-                    onSelect={selectTile}
-                  />
-                ) : null}
-                <div className={HOME_BOARD_COLUMNS_CLASS}>
-                  <div className="flex min-w-0 flex-col gap-4">
-                    {phase === 'evening' ? myDay : null}
-                    {signedIn ? (
-                      <>
-                        <HomeTasksCard
-                          tasks={tasks}
-                          projects={projects}
-                          tab={tab}
-                          onTabChange={setTab}
-                          onOpenTask={(taskId) => openHomeItem(taskItemUid(taskId))}
-                          onStart={(task) => {
-                            startHomeLoop(task.id, task.title, task.status)
-                            openInaxTask(task.id)
-                          }}
-                          onOpenTaskList={() => openInaxTask(null)}
-                        />
-                        <HomeAgentsCard
-                          agents={view.agents}
-                          openId={openAgentId}
-                          onOpen={openAgent}
-                          onRevealTask={revealTask}
-                        />
-                        <HomeActivityCard
-                          entries={view.activity}
-                          filter={activityFilter}
-                          onFilterChange={setActivityFilter}
-                          showAll={activityAll}
-                          onShowAllChange={setActivityAll}
-                          onReveal={(entry) => {
-                            if (entry.meetingId) {
-                              openMeeting(entry.meetingId)
-                            } else if (entry.taskId) {
-                              openInaxTask(entry.taskId)
-                            } else if (entry.agentId) {
-                              setOpenAgentId(entry.agentId)
-                              focusRow(`[data-home-agent="${entry.agentId}"]`)
-                            }
-                          }}
-                        />
-                      </>
-                    ) : (
-                      <HomeCard
-                        title={t('home.tasks.title', 'My work')}
-                        data-home-card="signed-out"
-                      >
-                        <div className="flex flex-col items-start gap-2 px-4">
-                          <p className="text-[13px] text-foreground">
-                            {t(
-                              'home.signedOut.line',
-                              'Sign in to inAX to see your work, what waits on you, and what your agents are doing.'
-                            )}
-                          </p>
-                          <Button
-                            type="button"
-                            size="sm"
-                            data-inax-sign-in=""
-                            onClick={signInInaxMock}
-                          >
-                            {t('auto.components.settings.inaxAccount.signIn', 'Sign in with inAX')}
-                          </Button>
-                        </div>
-                      </HomeCard>
-                    )}
-                  </div>
-                  <div className="flex min-w-0 flex-col gap-4">
-                    <HomeUpcomingCard
-                      items={view.upcoming}
-                      projects={projects}
-                      onRevealTask={(taskId) => openInaxTask(taskId)}
-                      onOpenMeeting={(meetingId) => openMeeting(meetingId)}
-                      onOpenCalendar={openMeetingSchedule}
-                    />
-                    {phase === 'evening' ? null : myDay}
-                  </div>
+              <div className={HOME_BOARD_COLUMNS_CLASS}>
+                <div className="flex min-w-0 flex-col gap-4">
+                  {phase === 'evening' ? myDay : null}
+                  {signedIn ? (
+                    <>
+                      <HomeTasksCard
+                        tasks={tasks}
+                        projects={projects}
+                        tab={tab}
+                        onTabChange={setTab}
+                        onOpenTask={(taskId) => openHomeItem(taskItemUid(taskId))}
+                        onStart={(task) => {
+                          startHomeLoop(task.id, task.title, task.status)
+                          openInaxTask(task.id)
+                        }}
+                        onOpenTaskList={() => openInaxTask(null)}
+                      />
+                      <HomeAgentsCard
+                        agents={view.agents}
+                        openId={openAgentId}
+                        onOpen={openAgent}
+                        onRevealTask={revealTask}
+                      />
+                      <HomeActivityCard
+                        entries={view.activity}
+                        filter={activityFilter}
+                        onFilterChange={setActivityFilter}
+                        showAll={activityAll}
+                        onShowAllChange={setActivityAll}
+                        onReveal={(entry) => {
+                          if (entry.meetingId) {
+                            openMeeting(entry.meetingId)
+                          } else if (entry.taskId) {
+                            openInaxTask(entry.taskId)
+                          } else if (entry.agentId) {
+                            setOpenAgentId(entry.agentId)
+                            focusRow(`[data-home-agent="${entry.agentId}"]`)
+                          }
+                        }}
+                      />
+                    </>
+                  ) : (
+                    <HomeCard title={t('home.tasks.title', 'My work')} data-home-card="signed-out">
+                      <div className="flex flex-col items-start gap-2 px-4">
+                        <p className="text-[13px] text-foreground">
+                          {t(
+                            'home.signedOut.line',
+                            'Sign in to inAX to see your work, what waits on you, and what your agents are doing.'
+                          )}
+                        </p>
+                        <Button
+                          type="button"
+                          size="sm"
+                          data-inax-sign-in=""
+                          onClick={signInInaxMock}
+                        >
+                          {t('auto.components.settings.inaxAccount.signIn', 'Sign in with inAX')}
+                        </Button>
+                      </div>
+                    </HomeCard>
+                  )}
                 </div>
-              </>
+                <div className="flex min-w-0 flex-col gap-4">
+                  <HomeUpcomingCard
+                    items={view.upcoming}
+                    projects={projects}
+                    onRevealTask={(taskId) => openInaxTask(taskId)}
+                    onOpenMeeting={(meetingId) => openMeeting(meetingId)}
+                    onOpenCalendar={openMeetingSchedule}
+                  />
+                  {phase === 'evening' ? null : myDay}
+                </div>
+              </div>
             )}
           </div>
         </RailPageScroll>

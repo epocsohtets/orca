@@ -31675,8 +31675,7 @@
     "tiles": {
       "today": "Today’s meetings",
       "next": "Next {{time}} · {{title}}",
-      "week": "This week",
-      "done": "Tasks done"
+      "week": "This week"
     },
     "mine": "My meetings",
     "viewerLabel": "Signed in as",
@@ -31812,10 +31811,7 @@
       "openMeeting": "Meeting in progress"
     },
     "tiles": {
-      "tasks": "My work",
-      "waiting": "Needs me",
-      "agentDone": "Finished by agents",
-      "late": "Late"
+      "waiting": "Needs me"
     },
     "firstRun": {
       "title": "Start here",

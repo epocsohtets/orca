@@ -3,10 +3,8 @@ import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
 import { formatUiRelativeTime } from '@/i18n/relative-time-format'
 import {
   applyHomeBoardState,
-  countHomeBoard,
   orderHomeAgents,
   type HomeAgent,
-  type HomeBoardCounts,
   type HomeBoardState,
   type HomeTask
 } from './home-board'
@@ -54,12 +52,8 @@ export type HomeBoardView = {
   recordingMeetingId: string | null
   /** Tasks a day record can be linked to. */
   openTasks: HomeTask[]
-  counts: HomeBoardCounts
   agents: HomeAgent[]
   activity: HomeActivityRow[]
-  /** Work agents finished this week, and how much of it I have confirmed. */
-  agentFinished: number
-  agentConfirmed: number
   upcoming: HomeUpcoming[]
   /** My day on its clock: app use, meetings, and records with no task, oldest first. */
   blocks: HomeDayBlock[]
@@ -90,6 +84,9 @@ export function buildHomeBoardView(
   const { board, minutes, phase, sampleDay, intlLocale } = args
   const weekday = (dayStart: number, options = WEEKDAY_SHORT): string =>
     uiDateTimeFormat(options, intlLocale).format(dayStart)
+  // A weekday names only a day ahead; a day gone by is its date, so a past 수요일 never reads as the coming one.
+  const pastDate = (dayStart: number): string =>
+    uiDateTimeFormat({ month: 'long', day: 'numeric' }, intlLocale).format(dayStart)
   const sample: HomeSampleContext = {
     phase,
     working: args.duration(Math.max(1, minutes - homeResearchWorkingSince(phase))),
@@ -99,7 +96,11 @@ export function buildHomeBoardView(
       if (away === 1) {
         return t('home.day.tomorrow', 'tomorrow')
       }
-      return away === -1 ? t('home.day.yesterday', 'yesterday') : weekday(day, WEEKDAY_LONG)
+      return away === -1
+        ? t('home.day.yesterday', 'yesterday')
+        : away < 0
+          ? pastDate(day)
+          : weekday(day, WEEKDAY_LONG)
     },
     ago: (at) => formatUiRelativeTime(Math.min(-1, at - minutes) * 60_000, intlLocale),
     at: (workdays, clock) => addWorkdays(sampleDay, workdays) + clock * 60_000
@@ -114,7 +115,9 @@ export function buildHomeBoardView(
         ? t('home.day.tomorrow', 'tomorrow')
         : away === -1
           ? t('home.day.yesterday', 'yesterday')
-          : weekday(dayStart, WEEKDAY_LONG)
+          : away < 0
+            ? pastDate(dayStart)
+            : weekday(dayStart, WEEKDAY_LONG)
   }
   const fromMeetings = buildHomeMeetings(t, args.meetings, {
     sampleDay,
@@ -239,9 +242,8 @@ export function buildHomeBoardView(
     .map((entry) => ({
       ...entry,
       confirmed: entry.confirmed === true || confirmedByAnswer[entry.id] === true,
-      when: entry.day === 0 ? formatHomeClock(entry.at) : weekday(addWorkdays(sampleDay, entry.day))
+      when: entry.day === 0 ? formatHomeClock(entry.at) : sample.dayName(entry.day)
     }))
-  const finished = activity.filter((entry) => entry.finished)
 
   const day = own ? buildHomeDay(t, phase, args.app, minutes) : { blocks: [], records: [] }
   const blocks = own
@@ -287,11 +289,8 @@ export function buildHomeBoardView(
     otherTasks: withLoops(fromMeetings.otherTasks),
     recordingMeetingId: fromMeetings.recording?.id ?? null,
     openTasks: tasks.filter((task) => !task.done && !task.meetingId),
-    counts: countHomeBoard(shownTasks),
     agents,
     activity,
-    agentFinished: finished.length,
-    agentConfirmed: finished.filter((entry) => entry.confirmed).length,
     upcoming: [
       ...(own ? buildHomeUpcoming(t, { sampleDay, minutes, weekday }) : []),
       ...fromMeetings.upcoming

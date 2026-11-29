@@ -35,6 +35,8 @@ export type HomeTask = {
   meetingId?: string
   /** An invitation to `meetingId` I have not answered: its row answers it with 참석 / 불참. */
   invitation?: boolean
+  /** A meeting's question to me (an invitation, a request to see minutes), not a 업무: only 내 확인 필요 lists it. */
+  meetingAsk?: boolean
   /** The title of `meetingId`, for its item's chat row. */
   meetingTitle?: string
   /** Who asks what the row waits on, when it is a person or the meeting agent rather than a task agent. */
@@ -172,8 +174,10 @@ export function homeTaskTab(task: HomeTask): HomeTaskTab[] {
     return ['done']
   }
   const tabs: HomeTaskTab[] = []
-  // "Today" is everything open on my plate, a meeting's offer included, so its count is the My work tile's number.
-  tabs.push('today')
+  // Remaining is 업무 only, so it counts what the Work board counts; a meeting's question waits in Needs me.
+  if (!task.meetingAsk) {
+    tabs.push('today')
+  }
   if (task.who === 'waiting') {
     tabs.push('waiting')
   }
@@ -182,28 +186,6 @@ export function homeTaskTab(task: HomeTask): HomeTaskTab[] {
     tabs.push('late')
   }
   return tabs
-}
-
-export type HomeBoardCounts = {
-  open: number
-  dueToday: number
-  waiting: number
-  waitingAgents: number
-  waitingMeetings: number
-  late: number
-}
-
-export function countHomeBoard(tasks: readonly HomeTask[]): HomeBoardCounts {
-  const open = tasks.filter((task) => !task.done)
-  const waiting = open.filter((task) => task.who === 'waiting')
-  return {
-    open: open.length,
-    dueToday: open.filter((task) => task.due === 'today').length,
-    waiting: waiting.length,
-    waitingAgents: waiting.filter((task) => !task.meetingId).length,
-    waitingMeetings: waiting.filter((task) => task.meetingId).length,
-    late: open.filter((task) => task.due === 'overdue').length
-  }
 }
 
 const AGENT_ORDER: Record<HomeAgentState, number> = {

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   EMPTY_HOME_BOARD_STATE,
   applyHomeBoardState,
-  countHomeBoard,
   homeTaskTab,
   orderHomeAgents,
   sortHomeTasks,
@@ -34,17 +33,10 @@ const tasks = [
 ]
 
 describe('home board', () => {
-  it('counts what waits on me and what is late', () => {
-    expect(countHomeBoard(tasks)).toEqual({
-      open: 3,
-      dueToday: 2,
-      waiting: 2,
-      waitingAgents: 1,
-      waitingMeetings: 1,
-      late: 1
-    })
+  it("puts each task in its tabs; a meeting's question waits in Needs me only", () => {
     expect(homeTaskTab(tasks[2])).toEqual(['today', 'late'])
     expect(homeTaskTab(tasks[1])).toEqual(['today', 'waiting'])
+    expect(homeTaskTab({ ...tasks[1], meetingAsk: true })).toEqual(['waiting'])
     expect(sortHomeTasks(tasks).map((entry) => entry.id)).toEqual(['copy', 'offer', 'notice'])
   })
 
@@ -63,7 +55,6 @@ describe('home board', () => {
       ['offer', 'waiting', false],
       ['notice', 'blocked', true]
     ])
-    expect(countHomeBoard(next).waiting).toBe(1)
   })
 
   it('lists agents that wait on me first and clears the wait once I answered', () => {

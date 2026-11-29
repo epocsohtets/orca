@@ -1,10 +1,9 @@
 import React from 'react'
-import { CircleAlert, CircleCheck, Clock, List, type LucideIcon } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { HOME_FOCUS_RING_CLASS, HOME_META_CLASS } from './HomeCard'
-import type { HomeBoardCounts } from './home-board'
 
 /** Greeting and date; the actions sit at the right. One greeting all day. */
 export function HomeGreeting({
@@ -54,49 +53,6 @@ export function HomePageHeading({
       <div className="flex flex-wrap items-center gap-2">{children}</div>
     </header>
   )
-}
-
-export type HomeTileId = 'tasks' | 'waiting' | 'agentDone' | 'late'
-
-/** Four big numbers. Each one is a button that shows the rows behind its number. */
-export function HomeTiles({
-  counts,
-  agentFinished,
-  onSelect
-}: {
-  counts: HomeBoardCounts
-  agentFinished: number
-  onSelect: (tile: HomeTileId) => void
-}): React.JSX.Element {
-  const t = useTranslate()
-  const tiles: HomeTile<HomeTileId>[] = [
-    {
-      id: 'tasks',
-      icon: List,
-      label: t('home.tiles.tasks', 'My work'),
-      value: counts.open
-    },
-    {
-      id: 'waiting',
-      icon: CircleAlert,
-      label: t('home.tiles.waiting', 'Needs me'),
-      value: counts.waiting
-    },
-    {
-      id: 'agentDone',
-      icon: CircleCheck,
-      label: t('home.tiles.agentDone', 'Finished by agents'),
-      value: agentFinished
-    },
-    {
-      id: 'late',
-      icon: Clock,
-      label: t('home.tiles.late', 'Late'),
-      value: counts.late,
-      alert: counts.late > 0
-    }
-  ]
-  return <HomeTileRow tiles={tiles} onSelect={onSelect} />
 }
 
 export type HomeTile<Id extends string> = {

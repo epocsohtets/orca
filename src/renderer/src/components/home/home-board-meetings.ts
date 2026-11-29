@@ -132,6 +132,7 @@ export function buildHomeMeetings(
     agentId: 'meeting',
     meetingId: meeting.id,
     meetingTitle: meeting.title,
+    meetingAsk: true,
     ...patch
   })
   const waiting: HomeTask[] = []

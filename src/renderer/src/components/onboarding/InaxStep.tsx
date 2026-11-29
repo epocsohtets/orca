@@ -8,7 +8,8 @@ import { InaxDemoNote } from '../task-page/inax/InaxDemoNote'
 /** Sign in to inAX on the page, then see what it found. Skipping leaves the same button on Home and Tasks. */
 export function InaxStep({ signedIn }: { signedIn: boolean }): React.JSX.Element {
   const t = useTranslate()
-  const { counts } = useHomeBoard().view
+  // 업무 only, as the Work board and Home's Remaining count them: a meeting's question is not one.
+  const open = useHomeBoard().view.tasks.filter((task) => !task.done && !task.meetingAsk)
   return (
     <div
       className="flex max-w-xl flex-col items-start gap-4 rounded-lg border border-border p-5"
@@ -28,8 +29,8 @@ export function InaxStep({ signedIn }: { signedIn: boolean }): React.JSX.Element
       {signedIn ? (
         <p role="status" className="text-[15px] leading-relaxed text-foreground">
           {t('taskLoop.onboarding.found', '{{open}} tasks assigned to you · {{due}} due today', {
-            open: counts.open,
-            due: counts.dueToday
+            open: open.length,
+            due: open.filter((task) => task.due === 'today').length
           })}
         </p>
       ) : (

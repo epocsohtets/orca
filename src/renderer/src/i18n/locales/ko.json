@@ -29371,8 +29371,7 @@
     "tiles": {
       "today": "오늘 회의",
       "next": "다음 {{time}} · {{title}}",
-      "week": "이번 주",
-      "done": "끝난 업무"
+      "week": "이번 주"
     },
     "mine": "내 회의",
     "viewerLabel": "로그인한 사람",
@@ -29508,10 +29507,7 @@
       "openMeeting": "진행 중인 회의"
     },
     "tiles": {
-      "tasks": "내 업무",
-      "waiting": "내 확인 필요",
-      "agentDone": "에이전트가 끝낸 작업",
-      "late": "지연"
+      "waiting": "내 확인 필요"
     },
     "firstRun": {
       "title": "여기에서 시작합니다",
