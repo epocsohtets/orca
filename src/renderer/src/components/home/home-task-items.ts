@@ -76,6 +76,8 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
   // A colleague reads 마코's tasks only.
   if (!input.own) {
     entries.push(...buildPeerTaskItems(ctx, view.boardTasks))
+  } else if (input.team) {
+    entries.push(...buildPeerTaskItems(ctx, input.team.tasks, input.team.owner))
   }
 
   // 오늘 업무 정리 is no 업무: its row is its own item, after them.

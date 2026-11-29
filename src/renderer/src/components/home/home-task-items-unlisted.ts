@@ -7,6 +7,8 @@ import { makeHomeItemEntry, type HomeItemEntryContext } from './home-task-item-e
 import {
   BOT_STATUS,
   HOME_TASKS_BOT_ID,
+  INAX_PERSON,
+  ME,
   homeRecordsItemUid,
   peerTaskItemUid,
   type Draft,
@@ -14,20 +16,25 @@ import {
   type HomeItemsInput
 } from './home-task-item-model'
 
-/** 마코's tasks as inAX shows them to a colleague, each read-only: its history and its progress notes. */
+/**
+ * Someone else's tasks, each read-only: its history and its progress notes. Unset `owner`, 마코's tasks as the
+ * sample's colleague reads them; set, a team member's inAX tasks, with inAX's comments by their authors.
+ */
 export function buildPeerTaskItems(
   ctx: HomeItemEntryContext,
-  tasks: readonly HomeTask[]
+  tasks: readonly HomeTask[],
+  owner?: string
 ): HomeItemEntry[] {
   const bot: BotItemActor = { kind: 'bot', botId: HOME_TASKS_BOT_ID, chatId: 'agent' }
+  const asker = owner ?? personName(MAKO)
   return tasks.map((task, index) => {
     const uid = peerTaskItemUid(task.id)
-    const mako: BotItemActor = { kind: 'bot', botId: `asker:${personName(MAKO)}`, chatId: uid }
+    const mako: BotItemActor = { kind: 'bot', botId: `asker:${asker}`, chatId: uid }
     const drafts: Draft[] = (task.notes ?? []).flatMap((note): Draft[] => [
       {
         kind: 'commented',
-        actor: note.by === 'me' ? mako : bot,
-        data: { text: note.text },
+        actor: owner ? (note.by === 'me' ? ME : INAX_PERSON) : note.by === 'me' ? mako : bot,
+        data: { text: note.text, ...(note.author ? { authorName: note.author } : {}) },
         at: note.at
       },
       ...(note.statusChanged === false
@@ -46,7 +53,7 @@ export function buildPeerTaskItems(
       chat: { kind: 'task', taskId: task.id },
       chatTitle: ctx.agentOf(task.id),
       withDue: true,
-      asker: personName(MAKO)
+      asker
     })
     return { ...entry, unlisted: true }
   })

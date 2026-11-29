@@ -5,7 +5,9 @@ import type {
   InaxConnection,
   InaxHomeFeed,
   InaxResult,
-  InaxTask
+  InaxTask,
+  InaxTeam,
+  InaxTeamTask
 } from '../../../shared/inax/inax-types'
 import type { PreloadApi } from '../../api-types'
 
@@ -18,6 +20,8 @@ export type InaxApi = {
   listComments: (taskId: string) => Promise<InaxResult<InaxComment[]>>
   addComment: (taskId: string, text: string) => Promise<InaxResult<void>>
   homeFeed: () => Promise<InaxResult<InaxHomeFeed>>
+  team: (organizationId: string | null) => Promise<InaxResult<InaxTeam>>
+  memberTasks: (organizationId: string, membershipId: string) => Promise<InaxResult<InaxTeamTask[]>>
 }
 
 export const inaxApi = {
@@ -28,5 +32,8 @@ export const inaxApi = {
   setStatus: (taskId, status) => ipcRenderer.invoke('inax:setStatus', taskId, status),
   listComments: (taskId) => ipcRenderer.invoke('inax:listComments', taskId),
   addComment: (taskId, text) => ipcRenderer.invoke('inax:addComment', taskId, text),
-  homeFeed: () => ipcRenderer.invoke('inax:homeFeed')
+  homeFeed: () => ipcRenderer.invoke('inax:homeFeed'),
+  team: (organizationId) => ipcRenderer.invoke('inax:team', organizationId),
+  memberTasks: (organizationId, membershipId) =>
+    ipcRenderer.invoke('inax:memberTasks', organizationId, membershipId)
 } satisfies PreloadApi['inax']

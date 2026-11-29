@@ -13,7 +13,7 @@ import type {
   BotItemEventKind,
   BotItemStatus
 } from '../../../../shared/bots/bot-items'
-import type { HomeBoardState } from './home-board'
+import type { HomeBoardState, HomeTask } from './home-board'
 import type { HomeBoardView } from './home-board-view'
 import type { HomeDayEndCard, HomeDayEndSave } from './home-day-end'
 import { HOME_RECORD_NOT_WORK } from './home-day-end'
@@ -86,6 +86,8 @@ export type HomeItemsInput = {
   snoozed: ReadonlyMap<string, number>
   /** When each open day-end ask was last shown, by item: its place in the history once answered. */
   askedAt: Map<string, number>
+  /** A team member's tasks open on the Work page's team scope, read only. */
+  team?: { owner: string; tasks: readonly HomeTask[] } | null
 }
 
 export const BOT_STATUS: Record<InaxStatus, BotItemStatus> = {

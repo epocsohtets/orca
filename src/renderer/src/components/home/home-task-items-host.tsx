@@ -43,6 +43,7 @@ import {
   type HomeSentComment
 } from './home-task-item-model'
 import { INAX_STATUSES } from './home-task-loop'
+import { useTeamMemberHomeTasks } from '@/components/work/work-team-view'
 
 /** The task agent as Orca's item panel names it: the owner of every 업무 item. */
 export function homeTasksBot(name: string): Bot {
@@ -369,6 +370,7 @@ function numbered(input: Parameters<typeof buildHomeTaskItems>[0]): HomeItemEntr
 export function HomeTaskItemsHost(): null {
   const t = useTranslate()
   const { view, board, phase, viewerId } = useHomeBoard()
+  const team = useTeamMemberHomeTasks()
   const agentName = t('taskLoop.agent.name', 'Task agent')
   useEffect(() => {
     evening = phase === 'evening'
@@ -387,9 +389,10 @@ export function HomeTaskItemsHost(): null {
         sent,
         noteRequests,
         snoozed,
-        askedAt
+        askedAt,
+        team
       }),
-    [t, view, board, phase, viewerId, agentName]
+    [t, view, board, phase, viewerId, agentName, team]
   )
   useEffect(() => {
     // A 업무 has inAX's four statuses, by their inAX names: Needs you and Canceled are not offered.

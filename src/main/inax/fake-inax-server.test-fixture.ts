@@ -1,6 +1,8 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { FEED, ORG_TASKS, bulkTasks, linked, type Task } from './fake-inax-seed.test-fixture'
+import { teamRoute } from './fake-inax-team-routes.test-fixture'
+import { TEAM_THREADS } from './fake-inax-team-seed.test-fixture'
 
 // A local stand-in for the inAX classic API, shaped from what @inax/task-mcp 0.3.0 sends and reads: Bearer token,
 // { success, data, errorCode, message } envelopes, the task list as one array, comment threads with block bodies.
@@ -120,7 +122,8 @@ function seed(): { tasks: Task[]; threads: Record<string, Thread[]> } & typeof F
           ]
         },
         { id: 'th-gone', deletedAt: '2026-11-28T00:00:00Z', comments: [] }
-      ]
+      ],
+      ...structuredClone(TEAM_THREADS)
     }
   }
 }
@@ -130,7 +133,8 @@ const seoulNow = (): string => new Date(Date.now() + 9 * 3_600_000).toISOString(
 
 const PEOPLE: Record<string, { name: string }> = {
   'm-me': { name: '마코' },
-  'm-kim': { name: '김하늘' }
+  'm-kim': { name: '김하늘' },
+  'm-kbs': { name: '김병석' }
 }
 
 function send(
@@ -160,14 +164,22 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> 
 export async function startFakeInaxServer(
   port = 0,
   options: { tasks?: number } = {}
-): Promise<{ baseUrl: string; writes: FakeInaxWrite[]; close: () => Promise<void> }> {
+): Promise<{
+  baseUrl: string
+  writes: FakeInaxWrite[]
+  /** Every path and query asked, in order. */
+  requests: string[]
+  close: () => Promise<void>
+}> {
   const state = seed()
   // A seed as long as a real list (275 for the owner's): what is not hand-written is generated.
   state.tasks.push(...bulkTasks(Math.max(0, (options.tasks ?? 0) - state.tasks.length)))
   const writes: FakeInaxWrite[] = []
+  const requests: string[] = []
   const server = createServer((req, res) => {
     void (async () => {
       const url = new URL(req.url ?? '/', 'http://fake')
+      requests.push(`${req.method} ${url.pathname}${url.search}`)
       if (req.headers.authorization !== `Bearer ${FAKE_INAX_TOKEN}`) {
         send(res, 401, null, 'UNAUTHORIZED', '인증이 필요합니다.')
         return
@@ -218,6 +230,11 @@ export async function startFakeInaxServer(
       }
       if (req.method === 'GET' && path === '/api/v1/ga/chat/threads') {
         send(res, 200, state.polaThreads)
+        return
+      }
+      const team = req.method === 'GET' ? teamRoute(url) : null
+      if (team) {
+        send(res, team.status, team.data, team.errorCode, team.message)
         return
       }
       const changes = /^\/api\/v1\/tasks\/([^/]+)\/field-changes$/.exec(path)
@@ -299,6 +316,7 @@ export async function startFakeInaxServer(
   return {
     baseUrl: `http://127.0.0.1:${bound}`,
     writes,
+    requests,
     close: () => new Promise<void>((resolve) => server.close(() => resolve()))
   }
 }

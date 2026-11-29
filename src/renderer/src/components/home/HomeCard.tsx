@@ -226,10 +226,19 @@ export function useHomeChipWords(): Record<NonNullable<HomeTaskWho>, string> {
 }
 
 /** A row's one state word, after its title. */
-export function HomeChip({ children }: { children: React.ReactNode }): React.JSX.Element {
+export function HomeChip({
+  children,
+  className
+}: {
+  children: React.ReactNode
+  className?: string
+}): React.JSX.Element {
   return (
     <span
-      className={`inline-flex h-5 shrink-0 items-center rounded-full border border-border bg-muted/50 px-1.5 whitespace-nowrap ${HOME_META_CLASS}`}
+      className={cn(
+        `inline-flex h-5 shrink-0 items-center rounded-full border border-border bg-muted/50 px-1.5 whitespace-nowrap ${HOME_META_CLASS}`,
+        className
+      )}
     >
       {children}
     </span>

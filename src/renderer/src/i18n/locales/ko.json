@@ -29826,6 +29826,25 @@
   "work": {
     "board": {
       "showAll": "모두 보기 {{count}}"
+    },
+    "scope": {
+      "label": "업무 범위",
+      "team": "팀"
+    },
+    "team": {
+      "leader": "리더",
+      "orgTasks": "조직과제",
+      "period": "기간",
+      "progress": "진척",
+      "workInProgress": "진행 중 업무",
+      "workTotal": "전체 업무",
+      "members": "구성원",
+      "member": "구성원",
+      "briefDate": "{{date}} 기준",
+      "concern": "위험",
+      "watch": "주의",
+      "organization": "조직",
+      "title": "제목"
     }
   }
 }

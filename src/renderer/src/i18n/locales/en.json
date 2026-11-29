@@ -32130,6 +32130,25 @@
   "work": {
     "board": {
       "showAll": "Show all {{count}}"
+    },
+    "scope": {
+      "label": "Whose tasks",
+      "team": "Team"
+    },
+    "team": {
+      "leader": "Leader",
+      "orgTasks": "Organization tasks",
+      "period": "Period",
+      "progress": "Progress",
+      "workInProgress": "In progress",
+      "workTotal": "All tasks",
+      "members": "Members",
+      "member": "Member",
+      "briefDate": "As of {{date}}",
+      "concern": "At risk",
+      "watch": "Watch",
+      "organization": "Organization",
+      "title": "Title"
     }
   }
 }

@@ -6,7 +6,8 @@ import type {
   InaxErrorKind,
   InaxTask
 } from '../../shared/inax/inax-types'
-import { inaxSeoulMs, readInaxHomeFeed } from './inax-home-feed-read'
+import { inaxSeoulMs, readInaxHomeFeed, seoulWallClock } from './inax-home-feed-read'
+import { readInaxMemberTasks, readInaxTeam } from './inax-team-read'
 
 // The same calls the inAX task MCP (@inax/task-mcp 0.3.0) makes: a personal API token as a Bearer header, and
 // every answer wrapped as { success, data, errorCode, message }.
@@ -178,7 +179,14 @@ export function createInaxClient(token: string, baseUrl = inaxBaseUrl()) {
   const homeFeed = (myMembershipId: string, tasks: readonly InaxTask[], now?: number) =>
     readInaxHomeFeed({ get: call, listComments }, myMembershipId, tasks, now)
 
-  return { me, listMyTasks, setStatus, listComments, addComment, homeFeed }
+  /** An organization I belong to as its leader sees it (inax-team-read); my primary one when unset. */
+  const team = (myMembershipId: string, organizationId: string | null, now = Date.now()) =>
+    readInaxTeam({ get: call }, myMembershipId, organizationId, seoulWallClock(now).slice(0, 10))
+
+  const memberTasks = (organizationId: string, membershipId: string) =>
+    readInaxMemberTasks({ get: call }, organizationId, membershipId)
+
+  return { me, listMyTasks, setStatus, listComments, addComment, homeFeed, team, memberTasks }
 }
 
 /** A time inAX sent, with its zone made explicit, so the renderer reads it as the same moment. */

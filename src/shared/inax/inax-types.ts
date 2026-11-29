@@ -99,3 +99,52 @@ export type InaxConnection = (
   /** inAX web's settings page where a personal API token is made, for the inAX in use. */
   tokenPageUrl: string
 }
+
+/** An organization I belong to, as the team view offers it. */
+export type InaxOrganization = { id: string; name: string; primary: boolean }
+
+/** One 조직과제 of an organization; `percent` is inAX's progress, the work counts its connected 업무. */
+export type InaxOrgTask = {
+  id: string
+  title: string
+  status: string
+  periodStart: string | null
+  periodEnd: string | null
+  percent: number | null
+  work: { total: number; inProgress: number; done: number }
+}
+
+/** One member of the organization, with their 업무 counted by inAX status. */
+export type InaxTeamMember = {
+  membershipId: string
+  name: string
+  position: string | null
+  leader: boolean
+  /** inAX's member-status brief: OK, WATCH or CONCERN, and its sentence. */
+  headline: { level: string; summary: string } | null
+  /** By inAX status; empty when inAX did not answer. */
+  counts: Record<string, number>
+  /** Not done and due before today. */
+  overdue: number
+}
+
+/** The team view of one organization. */
+export type InaxTeam = {
+  organizations: InaxOrganization[]
+  organizationId: string | null
+  orgTasks: InaxOrgTask[]
+  members: InaxTeamMember[]
+  /** The day inAX wrote the member-status brief (YYYY-MM-DD). */
+  briefDate: string | null
+}
+
+/** A member's 업무 as the team view reads it (`GET /api/v1/tasks/team`). */
+export type InaxTeamTask = {
+  id: string
+  title: string
+  status: string
+  dueDate: string | null
+  updatedAt: string | null
+  owner: string
+  requester: string | null
+}

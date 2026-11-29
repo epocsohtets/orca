@@ -159,16 +159,18 @@ export function TaskPageSourceBar({
             )
           })}
         {inaxSelected ? (
-          // Says once what inAX is and whose list this is.
-          <>
-            <p
-              className="min-w-0 truncate px-1 text-xs text-muted-foreground"
-              data-inax-source-note=""
-            >
-              {t('taskLoop.source.chip', 'inAX · my work')}
-            </p>
-            {inaxReal ? null : <InaxDemoNote />}
-          </>
+          // Says once what inAX is and whose list this is; signed in, the Work page's 내 업무 | 팀 says it.
+          inaxReal ? null : (
+            <>
+              <p
+                className="min-w-0 truncate px-1 text-xs text-muted-foreground"
+                data-inax-source-note=""
+              >
+                {t('taskLoop.source.chip', 'inAX · my work')}
+              </p>
+              <InaxDemoNote />
+            </>
+          )
         ) : (
           <div
             className="hidden min-w-0 max-w-[min(420px,40vw)] items-center rounded-md border border-border/50 bg-muted/35 px-2 py-1 text-xs text-muted-foreground sm:flex"

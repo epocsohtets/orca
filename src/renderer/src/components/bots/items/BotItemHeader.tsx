@@ -183,6 +183,14 @@ function StatusMenu({
   if (per) {
     return <OwnStatusMenu item={item} statuses={per} disabled={disabled} snoozing={snoozing} />
   }
+  if (disabled) {
+    return (
+      <StatusLabel>
+        <BotItemStatusIcon status={shown} />
+        {name(shown)}
+      </StatusLabel>
+    )
+  }
   return (
     <>
       <DropdownMenu>
@@ -251,6 +259,14 @@ function OwnStatusMenu({
 }): React.JSX.Element {
   const t = useTranslate()
   const current = statuses.options.find((option) => option.key === statuses.current)
+  if (disabled) {
+    return (
+      <StatusLabel>
+        <BotItemStatusIcon status={current?.icon ?? item.status} glyph={current?.glyph} />
+        {current?.label ?? statuses.current}
+      </StatusLabel>
+    )
+  }
   return (
     <>
       <DropdownMenu>
@@ -300,5 +316,14 @@ function OwnStatusMenu({
         </span>
       ) : null}
     </>
+  )
+}
+
+/** A status that cannot change (read only, deleted): its icon and name, drawn as text, not as a menu. */
+function StatusLabel({ children }: { children: React.ReactNode }): React.JSX.Element {
+  return (
+    <span className="inline-flex h-6 shrink-0 items-center gap-1 text-xs font-medium text-foreground [&_svg:not([class*='size-'])]:size-3">
+      {children}
+    </span>
   )
 }

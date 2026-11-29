@@ -8,7 +8,9 @@ import type {
   InaxConnection,
   InaxHomeFeed,
   InaxResult,
-  InaxTask
+  InaxTask,
+  InaxTeam,
+  InaxTeamTask
 } from '../../shared/inax/inax-types'
 
 let account: InaxAccount | null = null
@@ -91,6 +93,21 @@ export function registerInaxHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
       const { api, me } = await client()
       return api.homeFeed(me.membershipId, await api.listMyTasks())
     })
+  )
+
+  ipc.handle('inax:team', (_event, organizationId: unknown): Promise<InaxResult<InaxTeam>> =>
+    run(async () => {
+      const { api, me } = await client()
+      return api.team(me.membershipId, typeof organizationId === 'string' ? organizationId : null)
+    })
+  )
+
+  ipc.handle(
+    'inax:memberTasks',
+    (_event, organizationId: unknown, membershipId: unknown): Promise<InaxResult<InaxTeamTask[]>> =>
+      run(async () =>
+        (await client()).api.memberTasks(String(organizationId), String(membershipId))
+      )
   )
 
   ipc.handle(

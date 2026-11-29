@@ -28,12 +28,15 @@ import { homeAgentName, type HomeTask } from '@/components/home/home-board'
 import { WorkBoard } from './WorkBoard'
 import { openInaxSignIn } from '@/components/integrations/task-trackers/inax-account-pointer'
 import { HomeTaskItem } from '@/components/home/HomeItemsPanel'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { loadInaxTeam, useInaxTeam } from '@/lib/inax/inax-team-store'
+import { WorkTeamSurface } from './WorkTeam'
+import { WORK_DONE_SHOWN_MS, useWorkTeamView } from './work-team-view'
 
 /**
  * Work: the board of my tasks. A task I started with an agent opens its workspace; any other task opens
  * beside the board.
  */
-const DONE_SHOWN_MS = 14 * 24 * 60 * 60 * 1000
 
 export function WorkSurface(): React.JSX.Element {
   const t = useTranslate()
@@ -41,13 +44,16 @@ export function WorkSurface(): React.JSX.Element {
   const { view, viewerId, projects, signedIn, real, now } = useHomeBoard()
   const own = real || viewerId === MAKO
   const inaxError = useInaxStore((state) => state.error)
+  const scope = useWorkTeamView((state) => (real ? state.scope : 'mine'))
+  const teamError = useInaxTeam((state) => state.error)
+  const bandError = inaxError ?? (scope === 'team' ? teamError : null)
   const inaxTasks = useInaxStore((state) => state.tasks)
   // inAX gives every task I ever finished; the 완료 column shows the last two weeks and folds the rest.
   const oldDone = new Set(
     (inaxTasks ?? []).flatMap((entry) =>
       entry.status === 'DONE' &&
       entry.updatedAt &&
-      Date.parse(entry.updatedAt) < now - DONE_SHOWN_MS
+      Date.parse(entry.updatedAt) < now - WORK_DONE_SHOWN_MS
         ? [entry.id]
         : []
     )
@@ -56,6 +62,8 @@ export function WorkSurface(): React.JSX.Element {
     // Opening the board reads inAX again: a change made on inAX's own site shows here.
     if (real) {
       void loadInaxTasks()
+      // Read ahead, so the team scope shows at once when it is chosen.
+      void loadInaxTeam()
     }
   }, [real])
   // A follow-up task of a meeting that is someone else's opens too, as its panel beside the board.
@@ -66,6 +74,12 @@ export function WorkSurface(): React.JSX.Element {
       void loadInaxComments(openTaskId)
     }
   }, [real, openTaskId])
+  useEffect(() => {
+    // A task of mine opened from elsewhere (Home, a chat) shows on my board.
+    if (taskId !== null) {
+      useWorkTeamView.setState({ scope: 'mine' })
+    }
+  }, [taskId])
   useEffect(() => {
     if (taskId !== null && !task && signedIn) {
       useInaxSourceSelection.setState({ taskId: null })
@@ -121,40 +135,61 @@ export function WorkSurface(): React.JSX.Element {
         <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
           {t('auto.components.TaskPage.inaxSource', 'inAX')}
         </span>
-        {real ? inaxError ? <InaxErrorLine error={inaxError} /> : null : demo}
+        {real ? (
+          <Tabs
+            value={scope}
+            onValueChange={(value) =>
+              useWorkTeamView.setState({ scope: value === 'team' ? 'team' : 'mine' })
+            }
+          >
+            <TabsList size="sm" aria-label={t('work.scope.label', 'Whose tasks')}>
+              <TabsTrigger value="mine" data-work-scope="mine">
+                {t('home.tasks.title', 'My work')}
+              </TabsTrigger>
+              <TabsTrigger value="team" data-work-scope="team">
+                {t('work.scope.team', 'Team')}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        ) : null}
+        {real ? bandError ? <InaxErrorLine error={bandError} /> : null : demo}
       </RailPageBand>
-      <div className="flex min-h-0 flex-1">
-        <WorkBoard
-          tasks={view.boardTasks}
-          projects={projects}
-          readOnly={!own}
-          openId={task?.id ?? null}
-          onOpen={openInaxTask}
-          onMove={(id, column) => {
-            const title = view.boardTasks.find((entry) => entry.id === id)?.title
-            if (real) {
-              moveInaxTaskWithNotice(id, column, title ?? '')
-              return
+      {scope === 'team' ? (
+        <WorkTeamSurface projects={projects} />
+      ) : (
+        <div className="flex min-h-0 flex-1">
+          <WorkBoard
+            tasks={view.boardTasks}
+            projects={projects}
+            readOnly={!own}
+            openId={task?.id ?? null}
+            onOpen={openInaxTask}
+            onMove={(id, column) => {
+              const title = view.boardTasks.find((entry) => entry.id === id)?.title
+              if (real) {
+                moveInaxTaskWithNotice(id, column, title ?? '')
+                return
+              }
+              const status = INAX_STATUSES.find((entry) => entry === column)
+              if (status) {
+                setHomeTaskStatus(id, status, title)
+              }
+            }}
+            onStart={start}
+            agentOf={(entry) => homeAgentName(view.agents, entry)}
+            folded={real ? oldDone : undefined}
+            columns={
+              real
+                ? inaxBoardColumns(
+                    t,
+                    view.boardTasks.flatMap((entry) => (entry.inaxStatus ? [entry.inaxStatus] : []))
+                  )
+                : undefined
             }
-            const status = INAX_STATUSES.find((entry) => entry === column)
-            if (status) {
-              setHomeTaskStatus(id, status, title)
-            }
-          }}
-          onStart={start}
-          agentOf={(entry) => homeAgentName(view.agents, entry)}
-          folded={real ? oldDone : undefined}
-          columns={
-            real
-              ? inaxBoardColumns(
-                  t,
-                  view.boardTasks.flatMap((entry) => (entry.inaxStatus ? [entry.inaxStatus] : []))
-                )
-              : undefined
-          }
-        />
-        {panel}
-      </div>
+          />
+          {panel}
+        </div>
+      )}
     </>
   )
 }
