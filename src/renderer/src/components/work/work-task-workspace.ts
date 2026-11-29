@@ -5,7 +5,8 @@ import { useAppStore } from '@/store'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { activateAndRevealFolderWorkspaceWithOutcome } from '@/lib/workspace/activation/worktree-activation'
 import { openRoomTab } from '@/lib/bot-group-catalog'
-import { isInaxTask } from '@/lib/inax/inax-store'
+import { isInaxTask, useInaxStore } from '@/lib/inax/inax-store'
+import { moveInaxTaskFolders, taskFolderName } from './inax-task-folder-move'
 import { useHomeBoardStore } from '@/components/home/home-board-store'
 import { homeLoopQuestionAt } from '@/components/home/home-task-loop'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
@@ -57,6 +58,65 @@ function sampleTaskRoot(root: string): string {
   return `${root}${pathSeparator(root)}${SAMPLE_TASK_FOLDER}`
 }
 
+/**
+ * Real inAX tasks' folders made under the sample's root before they had their own move there once, files and all,
+ * so starting the sample over can never reach them. Runs when my inAX tasks first arrive in this window.
+ */
+async function moveInaxTaskFoldersOutOfSample(): Promise<void> {
+  const root = useAppStore.getState().settings?.workspaceDir
+  const tasks = useInaxStore.getState().tasks
+  if (!root || !tasks) {
+    return
+  }
+  const store = useAppStore.getState()
+  await store.fetchFolderWorkspaces({ runtimeEnvironmentId: null })
+  const moved = await moveInaxTaskFolders({
+    fromRoot: sampleTaskRoot(root),
+    toRoot: `${root}${pathSeparator(root)}${INAX_TASK_FOLDER}`,
+    inaxFolderNames: new Set(tasks.map((task) => taskFolderName(task.title))),
+    workspaces: selectFolderWorkspaces(useAppStore.getState()).filter(
+      (workspace) => !workspace.connectionId
+    ),
+    exists: (path) =>
+      window.api.fs.stat({ filePath: path }).then(
+        () => true,
+        () => false
+      ),
+    makeDir: (dirPath) => window.api.fs.createDir({ dirPath }).catch(() => undefined),
+    rename: (oldPath, newPath) => window.api.fs.rename({ oldPath, newPath }),
+    setFolder: async (id, folderPath) => {
+      await useAppStore.getState().updateFolderWorkspace(id, { folderPath })
+    }
+  }).catch(() => [])
+  if (moved.length === 0) {
+    return
+  }
+  useHomeBoardStore.setState((state) => ({
+    loops: Object.fromEntries(
+      Object.entries(state.loops).map(([taskId, loop]) => {
+        const entry = moved.find((move) => move.from === loop.folder)
+        return [taskId, entry ? { ...loop, folder: entry.to } : loop]
+      })
+    )
+  }))
+}
+
+// Once per window, when both the work folder location and my inAX tasks are known.
+if (typeof window !== 'undefined' && window.api?.fs) {
+  let done = false
+  const stops: (() => void)[] = []
+  const tryMove = (): void => {
+    if (done || !useAppStore.getState().settings?.workspaceDir || !useInaxStore.getState().tasks) {
+      return
+    }
+    done = true
+    stops.forEach((stop) => stop())
+    void moveInaxTaskFoldersOutOfSample()
+  }
+  stops.push(useInaxStore.subscribe(tryMove), useAppStore.subscribe(tryMove))
+  tryMove()
+}
+
 /** Starting the sample over: the workspaces the sample's tasks made, and their folders, go to the trash. */
 export async function removeSampleTaskWorkspaces(): Promise<void> {
   const root = useAppStore.getState().settings?.workspaceDir
@@ -96,7 +156,7 @@ export async function ensureSampleFolderWorkspace({
     return null
   }
   const sample = `${root}${pathSeparator(root)}${sampleFolder}`
-  const folder = `${sample}${pathSeparator(root)}${name.replace(/[\\/:*?"<>|]/g, ' ').trim()}`
+  const folder = `${sample}${pathSeparator(root)}${taskFolderName(name)}`
   await window.api.fs.createDir({ dirPath: sample }).catch(() => undefined)
   // An existing folder of that name is the same sample's folder from an earlier start.
   await window.api.fs.createDir({ dirPath: folder }).catch(() => undefined)

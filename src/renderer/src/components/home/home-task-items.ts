@@ -4,7 +4,13 @@
 import type { BotItemAsk } from '../../../../shared/bots/bot-item-ask'
 import type { BotItemActor } from '../../../../shared/bots/bot-items'
 import { homeDayEndMove, type HomeDayEndCard } from './home-day-end'
-import { homeLoopDraftAt, homeLoopQuestionAt, type InaxStatus } from './home-task-loop'
+import {
+  HOME_LOOP_FOLLOW_UP_MS,
+  homeLoopDraftAt,
+  homeLoopFollowUps,
+  homeLoopQuestionAt,
+  type InaxStatus
+} from './home-task-loop'
 import {
   buildHomeLoopScript,
   homeLoopAnswerText,
@@ -222,6 +228,7 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
       } else if (task.loop === 'question') {
         open = { ask, at: askAt, answer }
       }
+      const followUps = homeLoopFollowUps(loop)
       for (const said of loop.said) {
         if (!(task.notes ?? []).some((note) => note.at === said.at)) {
           drafts.push({
@@ -229,6 +236,16 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
             actor: ME,
             data: { text: said.text },
             at: said.at
+          })
+        }
+        // The agent's step for a line I wrote after its result, as the chat has it.
+        const stepAt = said.at + HOME_LOOP_FOLLOW_UP_MS
+        if (script.followUp && followUps.includes(said) && stepAt <= now) {
+          drafts.push({
+            kind: 'commented',
+            actor: bot,
+            data: { text: script.followUp(said.text) },
+            at: stepAt
           })
         }
       }

@@ -64,6 +64,8 @@ export type HomeLoopPhase = 'working' | 'question' | 'result' | 'confirmed'
 // real agent reports its own progress.
 export const HOME_LOOP_FIRST_WORK_MS = 25_000
 export const HOME_LOOP_SECOND_WORK_MS = 20_000
+/** How long the agent works on a line I wrote after its result before its next step shows. */
+export const HOME_LOOP_FOLLOW_UP_MS = 2_500
 
 export function homeLoopQuestionAt(loop: HomeTaskLoop): number {
   return loop.startedAt + HOME_LOOP_FIRST_WORK_MS
@@ -72,6 +74,12 @@ export function homeLoopQuestionAt(loop: HomeTaskLoop): number {
 /** When the result arrives; null until I have answered the question. */
 export function homeLoopDraftAt(loop: HomeTaskLoop): number | null {
   return loop.answer ? loop.answer.at + HOME_LOOP_SECOND_WORK_MS : null
+}
+
+/** The lines I wrote after the agent's result: each one the agent takes and works on, oldest first. */
+export function homeLoopFollowUps(loop: HomeTaskLoop): HomeTaskLoop['said'] {
+  const draftAt = homeLoopDraftAt(loop)
+  return loop.chatOnly || draftAt === null ? [] : loop.said.filter((said) => said.at >= draftAt)
 }
 
 export function homeLoopPhase(loop: HomeTaskLoop, now: number): HomeLoopPhase {
@@ -85,7 +93,8 @@ export function homeLoopPhase(loop: HomeTaskLoop, now: number): HomeLoopPhase {
   if (draftAt === null) {
     return 'question'
   }
-  if (now < draftAt) {
+  const taken = homeLoopFollowUps(loop).at(-1)
+  if (now < draftAt || (taken && now < taken.at + HOME_LOOP_FOLLOW_UP_MS)) {
     return 'working'
   }
   return loop.final ? 'confirmed' : 'result'

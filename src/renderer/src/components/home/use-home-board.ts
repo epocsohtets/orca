@@ -106,6 +106,8 @@ export function useHomeBoard() {
     myApps,
     app,
     phase,
+    // Signed in to inAX, 오늘 업무 정리 opens at any hour; the sample keeps its evening.
+    dayEndOpen: phase === 'evening' || real,
     sampleDay,
     duration,
     now,

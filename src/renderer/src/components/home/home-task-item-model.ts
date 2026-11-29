@@ -60,6 +60,8 @@ export type HomeItemEntry = {
   own?: BotItemStatus
   /** inAX's own status, for a task read from inAX: its chip and menu offer inAX's five. */
   inaxStatus?: string
+  /** Its agent is working on it now: the row shows it working, in its own status group. */
+  agentWorking?: true
   /** Where its chat row goes: the task's conversation, the meeting, or Home. */
   chat: { kind: 'task'; taskId: string } | { kind: 'meeting'; meetingId: string } | { kind: 'home' }
   /** Opened from elsewhere only, never a row of the list: the day's records, a colleague's view of a task. */
@@ -253,5 +255,20 @@ export function homeItemAnswerWrite(
       })
       return answers.length > 0 ? { kind: 'records', save: { kind: 'records', answers } } : null
     }
+  }
+}
+
+/** A row's status by the task's own name, and whether its agent works on it now: a spinner in its own group. */
+export function homeItemRowStatus(entries: () => readonly HomeItemEntry[]): {
+  entryOf: (item: BotItem) => HomeItemEntry | undefined
+  statusOf: (item: BotItem) => BotItemStatus | undefined
+  live: (item: BotItem) => boolean
+} {
+  const entryOf = (item: BotItem): HomeItemEntry | undefined =>
+    entries().find((entry) => entry.item.uid === item.uid)
+  return {
+    entryOf,
+    statusOf: (item) => (entryOf(item)?.agentWorking ? 'working' : entryOf(item)?.own),
+    live: (item) => entryOf(item)?.agentWorking === true
   }
 }

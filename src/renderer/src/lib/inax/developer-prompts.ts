@@ -20,3 +20,11 @@ export function useShowsDeveloperPrompts(): boolean {
   const inaxSignedIn = useInaxStore((state) => state.connection === 'signedIn')
   return useAppStore((state) => showsDeveloperPrompts(state.settings, inaxSignedIn))
 }
+
+/** The same, read once outside React, for prompts that arrive as events. */
+export function showsDeveloperPromptsNow(): boolean {
+  return showsDeveloperPrompts(
+    useAppStore.getState().settings,
+    useInaxStore.getState().connection === 'signedIn'
+  )
+}

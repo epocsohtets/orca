@@ -10,6 +10,8 @@ export type LocalBotItems = {
   statuses?: readonly { status: BotItemStatus; label: string }[]
   /** Which of `statuses` the item is in, when Orca's status (which groups it) says something else. */
   statusOf?: (item: BotItem) => BotItemStatus | undefined
+  /** An agent of this window's own is working on the item now, with no worker link to say so. */
+  live?: (item: BotItem) => boolean
   /** An item whose tracker has statuses of its own, other than `statuses`: its chip and menu use these. */
   itemStatuses?: (item: BotItem) => LocalItemStatuses | undefined
   /** The server's own groups after Needs you, in order, and which one an item is in (null: Orca's group). */
@@ -55,4 +57,9 @@ export function localBotItemStatus(
   const own = localBotItems(item.owner.botId)
   const status = own?.statusOf?.(item) ?? item.status
   return own?.statuses?.find((entry) => entry.status === status)
+}
+
+/** Whether this window's own agent is working on the item now. */
+export function localBotItemLive(item: BotItem): boolean {
+  return localBotItems(item.owner.botId)?.live?.(item) ?? false
 }

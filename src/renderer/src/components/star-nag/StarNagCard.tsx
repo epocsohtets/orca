@@ -4,6 +4,7 @@ import { Card } from '../ui/card'
 import { Button } from '../ui/button'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useTranslate } from '@/i18n/use-translate'
+import { showsDeveloperPromptsNow } from '@/lib/inax/developer-prompts'
 
 const ORCA_REPO_URL = 'https://github.com/stablyai/orca'
 type StarNagMode = 'gh' | 'web'
@@ -18,7 +19,8 @@ export function StarNagCard(): React.JSX.Element | null {
 
   useEffect(() => {
     const unsubscribeShow = window.api.starNag.onShow((payload) => {
-      if (payload?.surface && payload.surface !== 'card') {
+      // The star request is a developer's prompt: none without Code or signed in to inAX.
+      if ((payload?.surface && payload.surface !== 'card') || !showsDeveloperPromptsNow()) {
         setBusy(false)
         setVisible(false)
         return

@@ -181,6 +181,7 @@ export function makeHomeItemEntry(
     taskId: rest.taskId,
     ...(rest.taskId ? { own: task.done ? 'done' : ownStatus } : {}),
     ...(task.inaxStatus ? { inaxStatus: task.inaxStatus } : {}),
+    ...(task.who === 'agentWorking' && !task.done ? { agentWorking: true as const } : {}),
     chat: rest.chat
   }
 }

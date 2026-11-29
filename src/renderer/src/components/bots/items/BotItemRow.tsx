@@ -20,7 +20,12 @@ import {
   type BotItem
 } from '../../../../../shared/bots/bot-items'
 import type { Bot } from '../../../../../shared/bot-types'
-import { localBotItemGlyph, localBotItemStatus, localBotItems } from '@/lib/local-bot-items'
+import {
+  localBotItemGlyph,
+  localBotItemLive,
+  localBotItemStatus,
+  localBotItems
+} from '@/lib/local-bot-items'
 import { botItemQuestionLine } from '../../../../../shared/bots/bot-item-ask'
 import { structuralValuesEqual } from '../../../../../shared/collections/structural-value-equality'
 import { BotRowHoverCard } from '../BotPanelRow'
@@ -185,7 +190,7 @@ function BotItemRowView({
           <BotItemStatusIcon
             status={shownStatus}
             glyph={shownStatus === 'planned' ? localBotItemGlyph(item) : undefined}
-            live={itemLive(item)}
+            live={itemLive(item) || localBotItemLive(item)}
             stale={stale || snoozed}
           />
         </span>

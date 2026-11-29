@@ -11,7 +11,7 @@ import type { NativeChatTimedRow } from '@/components/native-chat/conversation/s
 import type { NativeChatLiveSession } from '@/components/native-chat/session/terminal/read/native-chat-live-session-contract'
 import { BotItemStatusIcon } from '@/components/bots/items/BotItemStatusIcon'
 import type { HomeTask } from '@/components/home/home-board'
-import type { HomeTaskLoop } from '@/components/home/home-task-loop'
+import { homeLoopFollowUps, type HomeTaskLoop } from '@/components/home/home-task-loop'
 import {
   HOME_LOOP_ANSWER_ROW,
   HOME_LOOP_ASKED_ROW,
@@ -167,7 +167,7 @@ export function WorkTaskChat({
           ref={messageListRef}
           session={session}
           isWorking={working}
-          workingStartedAt={loop.answer?.at ?? loop.startedAt}
+          workingStartedAt={homeLoopFollowUps(loop).at(-1)?.at ?? loop.answer?.at ?? loop.startedAt}
           expandSignal={false}
           timedRows={timedRows}
           // The task agent's picture, as the item panel draws it (homeTasksBot): one mark for one agent.

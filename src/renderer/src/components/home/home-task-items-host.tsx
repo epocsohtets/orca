@@ -14,7 +14,7 @@ import { declineMinutesRequest, shareMinutes } from '@/components/meetings/meeti
 import { useAppStore } from '@/store'
 import { mascotAvatar } from '../../../../shared/bot-avatar'
 import type { Bot } from '../../../../shared/bot-types'
-import type { BotItem, BotItemEvent, BotItemStatus } from '../../../../shared/bots/bot-items'
+import type { BotItem, BotItemEvent } from '../../../../shared/bots/bot-items'
 import { BOT_ITEM_STATUSES, parseBotItemEventId } from '../../../../shared/bots/bot-items'
 import { isRecord } from '../../../../shared/agent-status/child-work/agent-status-child-work-value-guards'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
@@ -39,6 +39,7 @@ import {
   homeItemAnswerWords,
   homeItemAnswerWrite,
   inaxStatusOfItem,
+  homeItemRowStatus,
   type HomeItemEntry,
   type HomeSentComment
 } from './home-task-item-model'
@@ -369,11 +370,9 @@ function numbered(input: Parameters<typeof buildHomeTaskItems>[0]): HomeItemEntr
 /** Keeps the 업무 bot's items in step with the board; mount once. */
 export function HomeTaskItemsHost(): null {
   const t = useTranslate()
-  const { view, board, phase, real, viewerId } = useHomeBoard()
+  const { view, board, dayEndOpen, viewerId } = useHomeBoard()
   const team = useTeamMemberHomeTasks()
   const agentName = t('taskLoop.agent.name', 'Task agent')
-  // Signed in to inAX, 오늘 업무 정리 is open at any hour.
-  const dayEndOpen = phase === 'evening' || real
   useEffect(() => {
     evening = dayEndOpen
     viewer = viewerId
@@ -404,11 +403,9 @@ export function HomeTaskItemsHost(): null {
       label: labels[status]
     }))
     // The chip names the task's own status; Orca's status (Needs you, Waiting for 검토 요청) keeps grouping it.
-    const statusOf = (item: BotItem): BotItemStatus | undefined =>
-      listed().find((entry) => entry.item.uid === item.uid)?.own
-    // An inAX task has inAX's five statuses, by the board's words, and moves on inAX at once (owner, item 155).
+    const { entryOf, statusOf, live } = homeItemRowStatus(listed)
     const itemStatuses = (item: BotItem): LocalItemStatuses | undefined => {
-      const entry = listed().find((candidate) => candidate.item.uid === item.uid)
+      const entry = entryOf(item)
       const taskId = entry?.taskId
       if (!taskId || !entry.inaxStatus) {
         return undefined
@@ -429,6 +426,7 @@ export function HomeTaskItemsHost(): null {
       openChat,
       statuses,
       statusOf,
+      live,
       itemStatuses,
       groups: () => homeItemGroups(t, listed())
     })
