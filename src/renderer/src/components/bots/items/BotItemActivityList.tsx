@@ -293,6 +293,10 @@ export function BotItemActivityList({
   const wait = botItemShownWait(item)
   const waitKey = wait ? botItemWaitEntryKey(item, entries) : null
   const liveAskId = botItemLiveAskKey(entries)
+  // Nothing to list once the wait line took the move to Waiting: the view then draws no Activity head.
+  const empty =
+    !pending?.shown.length &&
+    entries.every((entry) => (entry.kind === 'comment' && entry.onAsk) || entry.key === waitKey)
   const list = useRef<HTMLDivElement | null>(null)
   // A reply's quote leads to its question, focused so Tab goes on from there.
   const jump = useCallback(
@@ -306,6 +310,7 @@ export function BotItemActivityList({
         ref={list}
         // Comments and events quote into the item's comment box, as replies do into chat's composer.
         {...NATIVE_CHAT_QUOTE_SOURCE_PROPS}
+        data-bot-item-activity-empty={empty ? '' : undefined}
         className="relative flex flex-col before:absolute before:inset-y-2.5 before:left-[9.5px] before:w-px before:bg-foreground/12"
       >
         {entries.map((entry) => {

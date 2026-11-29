@@ -8,6 +8,7 @@ import {
 } from '@/components/native-chat/NativeChatCardFrame'
 import { openMeeting, openMeetingTask } from './meeting-navigation'
 import { personName } from './meeting-people'
+import { SIDEBAR_CHAT_SELF } from '@/components/sidebar-chat/sidebar-chat-mock-data'
 import { followUpState, meetingAccess } from './meeting-rules'
 import { MinutesRequestControl } from './MeetingSharing'
 import { InaxStatusBadge } from '@/components/task-page/inax/inax-status-badge'
@@ -25,10 +26,12 @@ function SourceQuote({
   meeting: Meeting
   turnId: string
 }): React.JSX.Element | null {
+  const viewerId = useMeetings((state) => state.viewerId)
   const turn = meeting.minutes?.transcript.find((entry) => entry.id === turnId)
   return turn ? (
     <p className="mt-1 text-xs text-muted-foreground">
-      {personName(turn.speakerId)}: “{turn.text}”
+      {/* The one reading is 나, as chat calls them. */}
+      {turn.speakerId === viewerId ? SIDEBAR_CHAT_SELF : personName(turn.speakerId)}: “{turn.text}”
     </p>
   ) : null
 }

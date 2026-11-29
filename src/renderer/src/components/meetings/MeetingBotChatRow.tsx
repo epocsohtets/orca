@@ -1,11 +1,11 @@
 import React from 'react'
-import { Bot } from 'lucide-react'
 import { WORKTREE_CARD_SURFACE_CLASS_NAME } from '@/components/sidebar/workspace-card/surface/worktree-card-surface'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
 import { MEETING_AGENT_CHAT_ID, selectActiveChatId } from '@/components/sidebar-chat/chat-workspace'
 import { openMeetingBot } from './meeting-navigation'
+import { MeetingAgentMark } from './MeetingAgentMark'
 import { botItemsFor } from './meeting-rules'
 import { unreadBotItemCount, useMeetings } from './meetings-store'
 
@@ -32,9 +32,7 @@ export function MeetingBotChatRow(): React.JSX.Element {
       )}
       onClick={openMeetingBot}
     >
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-background text-muted-foreground">
-        <Bot aria-hidden className="size-4" />
-      </span>
+      <MeetingAgentMark className="size-8 text-sm" />
       <span className="flex min-w-0 flex-1 flex-col justify-center">
         <span className={cn('truncate text-[13px] leading-5', unread > 0 && 'font-semibold')}>
           {t('meetings.bot.name', 'Meeting agent')}

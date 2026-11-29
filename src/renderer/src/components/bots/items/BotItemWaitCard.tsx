@@ -1,10 +1,11 @@
 // What a Waiting item waits on, as one line at the top of its body: the Needs you card's calm sibling, on
 // the comment card's surface with nothing to answer. Once the item moves on, the line goes and the move
 // reads as a plain line in Activity again.
-import { useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { formatUiRelativeTime } from '@/i18n/relative-time-format'
+import { useNow } from '@/lib/window-activity/use-now'
 import { localBotItemStatus } from '@/lib/local-bot-items'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
-import { NativeChatMessageTimestamp } from '../../native-chat/messages/rows/NativeChatMessageTimestamp'
 import { Hourglass } from 'lucide-react'
 
 /** What the item waits on; none when it only repeats the status the header names. */
@@ -18,6 +19,8 @@ export function botItemShownWait(item: BotItem): BotItem['wait'] | null {
 
 export function BotItemWaitCard({ item }: { item: BotItem }): React.JSX.Element | null {
   const t = useTranslate()
+  const intlLocale = useIntlLocale()
+  const now = useNow(60_000)
   const wait = botItemShownWait(item)
   const title = t('bots.items.activity.waitingOn', 'Waiting on')
   return wait ? (
@@ -34,10 +37,13 @@ export function BotItemWaitCard({ item }: { item: BotItem }): React.JSX.Element 
       <span className="min-w-0 flex-1 truncate text-[13px] leading-[19px] text-foreground">
         {wait.text}
       </span>
-      <NativeChatMessageTimestamp
-        timestamp={wait.at}
-        className="shrink-0 text-2xs text-muted-foreground"
-      />
+      {/* How long it has waited, as an agent's last activity reads elsewhere ("5시간 전"). */}
+      <time
+        dateTime={new Date(wait.at).toISOString()}
+        className="shrink-0 text-2xs text-muted-foreground tabular-nums"
+      >
+        {formatUiRelativeTime(Math.min(-60_000, wait.at - now), intlLocale)}
+      </time>
     </div>
   ) : null
 }

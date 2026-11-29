@@ -3,6 +3,9 @@ import { REPO_COLORS } from '../../../../shared/repository/appearance/repo-badge
 import type { HomeProjectId, HomeTask } from './home-board'
 import type { HomePhase } from './home-day'
 
+/** When the notice's agent began waiting on the logistics team: its last activity on the sample day. */
+export const HOME_NOTICE_WAIT_SINCE = 8 * 60 + 55
+
 // shortcut: one working day of a marketing and operations team, all sample; each part names its real source in
 // the PoC report. Names of tasks, projects, meetings and people must stay consistent across this file, and no name
 // may carry a season or a month: the page shows the real date. The one exception is the year-end promotion, which
@@ -167,6 +170,7 @@ export function buildHomeTasks(t: Translate, sample: HomeSampleContext): HomeTas
       who: 'blocked',
       whoLabel: t('home.task.noticeWho', 'Awaiting a reply · logistics team'),
       waitLabel: t('home.task.noticeWait', 'Awaiting the logistics team’s reply'),
+      waitSince: HOME_NOTICE_WAIT_SINCE,
       agentId: 'triage',
       detail: t(
         'home.task.noticeDetail',

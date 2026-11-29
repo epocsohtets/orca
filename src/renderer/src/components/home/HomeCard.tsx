@@ -20,6 +20,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { nameTintStyle } from '@/lib/name-tint'
+import { cn } from '@/lib/class-names'
 import type { HomeAgentState, HomeTaskWho } from './home-board'
 import type { HomeProject } from './home-board-mock'
 
@@ -155,13 +156,23 @@ export function HomeProjectDot({ project }: { project: HomeProject }): React.JSX
 }
 
 /** A person or an agent: the first character of the name, on a tint that is fixed per name. */
-export function HomeAvatar({ name }: { name: string }): React.JSX.Element {
+export function HomeAvatar({
+  name,
+  className
+}: {
+  name: string
+  /** Its size where it stands larger or smaller than a row's. */
+  className?: string
+}): React.JSX.Element {
   return (
     <span
       role="img"
       aria-label={name}
       title={name}
-      className="flex size-5 shrink-0 items-center justify-center rounded-full text-xs leading-4"
+      className={cn(
+        'flex size-5 shrink-0 items-center justify-center rounded-full text-xs leading-4',
+        className
+      )}
       // Why inline: the tint is data, as a project's colour is.
       style={nameTintStyle(name)}
     >

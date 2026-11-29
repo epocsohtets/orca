@@ -5,7 +5,9 @@ export function nameTintStyle(name: string): { backgroundColor: string; color: s
   // Why mixed: a rolling hash keeps names with one suffix ("… 에이전트") in its low bits, so they shared a tint.
   let hash = Array.from(name).reduce(
     (total, char) => (total * 31 + (char.codePointAt(0) ?? 0)) >>> 0,
-    7
+    // shortcut: a seed under which the sample's five agents each get their own tint; give agents a stored
+    // tint when people can name them.
+    21
   )
   hash ^= hash >>> 16
   hash = Math.imul(hash, 0x85ebca6b)

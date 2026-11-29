@@ -1,5 +1,6 @@
 import React from 'react'
-import { Bot, Hash } from 'lucide-react'
+import { Hash } from 'lucide-react'
+import { MeetingAgentMark } from '@/components/meetings/MeetingAgentMark'
 import { NativeChatPaneHeader } from '@/components/native-chat/pane/actions/NativeChatPaneHeader'
 import { MeetingAgentChat } from '@/components/meetings/MeetingAgentChat'
 import { ScheduleMeetingFromChatButton } from '@/components/meetings/ScheduleMeetingFromChatButton'
@@ -56,11 +57,11 @@ export function ChatRoomTab({
 /** A conversation tab's icon: the person's initial, a group's hash, the agent's glyph. */
 export function ChatRoomTabIcon({ chatId }: { chatId: string }): React.JSX.Element {
   const conversation = chatConversation(chatId)
-  return (
+  return !conversation ? (
+    <MeetingAgentMark className="size-3 text-[8px] leading-none" />
+  ) : (
     <span className="flex size-3 shrink-0 items-center justify-center rounded-[3px] bg-muted text-3xs text-muted-foreground">
-      {!conversation ? (
-        <Bot aria-hidden className="size-2.5" />
-      ) : conversation.kind === 'group' ? (
+      {conversation.kind === 'group' ? (
         <Hash aria-hidden className="size-2.5" />
       ) : (
         conversation.name.charAt(0)

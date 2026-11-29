@@ -1,4 +1,3 @@
-import { Bot } from 'lucide-react'
 import React from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
@@ -9,6 +8,7 @@ import { botItemsFor } from './meeting-rules'
 import { openHomeNeedsYou } from '@/components/home/home-task-items-host'
 import { taskItemUid } from '@/components/home/home-task-item-model'
 import { useMeetingText } from './MeetingParts'
+import { MeetingAgentMark } from './MeetingAgentMark'
 import { useMeetings } from './meetings-store'
 
 /** What waits on me: the same rows as Home's 내 확인 필요. Each opens its item in Home's panel. */
@@ -92,7 +92,7 @@ export function MeetingAgentCard({ onOpen }: { onOpen: () => void }): React.JSX.
               <HomeRow
                 key={item.key}
                 button={{ 'data-meeting-agent-item': item.key }}
-                icon={<Bot aria-hidden />}
+                icon={<MeetingAgentMark className="size-4 text-3xs" />}
                 title={title}
                 tip={`${title} · ${text.day(item.at)} ${text.time(item.at)}`}
                 chip={

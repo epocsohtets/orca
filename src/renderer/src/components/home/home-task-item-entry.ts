@@ -39,6 +39,7 @@ export function makeHomeItemEntry(
     who?: HomeTask['who']
     whoLabel?: string
     waitLabel?: string
+    waitAt?: number
   },
   drafts: Draft[],
   open: { ask: BotItemAsk; at: number; answer: HomeItemAnswer } | null,
@@ -129,7 +130,7 @@ export function makeHomeItemEntry(
                 task.who === 'blocked'
                   ? (task.waitLabel ?? task.whoLabel ?? labels.review)
                   : labels.review,
-              at: lastAt
+              at: task.waitAt ?? lastAt
             }
           : null,
       links: [],

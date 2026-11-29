@@ -46,6 +46,7 @@ import { useBotsSidebarReveal } from './bots-sidebar-reveal'
 import { BotsRevealProvider } from './bots-sidebar-reveal-context'
 import { SidebarBotsEmptyState } from './SidebarBotsEmptyState'
 import { BotSidebarVirtualRows } from './BotSidebarVirtualRows'
+import { MeetingBotChatRow } from '../meetings/MeetingBotChatRow'
 import { botSidebarVirtualScrollers } from './bot-sidebar-virtual-scroll'
 
 /** Lists bots from this computer and paired servers in the sidebar. */
@@ -329,6 +330,8 @@ export function SidebarBotsSection({
                 ) : null}
               </>
             )}
+            {/* The meeting agent is an agent: it lists here, not among the people's direct messages. */}
+            {collapsed ? null : <MeetingBotChatRow />}
           </div>
         </BotsRevealProvider>
       </BotSidebarSearchHost>

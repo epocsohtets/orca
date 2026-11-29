@@ -373,8 +373,8 @@ export function BotItemBody({
                             </>
                           ) : null}
                         </dl>
-                        <section className="pb-2">
-                          <h3 className="mb-1.5 text-xs text-muted-foreground">
+                        <section className="group/activity pb-2">
+                          <h3 className="mb-1.5 text-xs text-muted-foreground group-has-[[data-bot-item-activity-empty]]/activity:hidden">
                             {t('bots.items.view.activity', 'Activity')}
                           </h3>
                           {view.hasEarlier ? (

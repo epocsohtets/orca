@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react'
-import { Bot, CalendarClock, FileText } from 'lucide-react'
+import { CalendarClock, FileText } from 'lucide-react'
+import { MeetingAgentMark } from '@/components/meetings/MeetingAgentMark'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { BotPanelSection } from '@/components/bots/BotPanelSection'
@@ -151,14 +152,7 @@ function MeetingAgentPanel(): React.JSX.Element {
   const mine = tasks.filter((task) => task.assigneeId === viewerId && sentIds.has(task.meetingId))
   const name = t('meetings.bot.name', 'Meeting agent')
   return (
-    <ChatPanelFrame
-      avatar={
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-[9px] border border-border bg-background text-muted-foreground">
-          <Bot aria-hidden className="size-4" />
-        </span>
-      }
-      name={name}
-    >
+    <ChatPanelFrame avatar={<MeetingAgentMark className="size-9 text-sm" />} name={name}>
       <BotPanelSection title={t('meetings.minutes.card', 'Minutes')}>
         {sent.map((item) => (
           <BotPanelRow

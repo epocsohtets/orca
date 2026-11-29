@@ -1,5 +1,5 @@
 import React from 'react'
-import { EyeOff, Sparkles } from 'lucide-react'
+import { EyeOff } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { Badge } from '@/components/ui/badge'
@@ -9,6 +9,7 @@ import { openScheduleForm } from './meeting-navigation'
 import { personName } from './meeting-people'
 import { whisperMeetingDraft, type MeetingWhisper } from './meeting-whisper'
 import { useMeetingText } from './MeetingParts'
+import { MeetingAgentMark } from './MeetingAgentMark'
 import { dismissWhisper, scheduleMeeting, useMeetings } from './meetings-store'
 
 const DETAILS = '\u0000'
@@ -47,7 +48,7 @@ export function MeetingWhisperLine({
       className="ml-[42px] flex flex-col items-start gap-2 border-l-2 border-border py-1 pl-3"
     >
       <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-        <Sparkles aria-hidden className="size-3.5" />
+        <MeetingAgentMark className="size-4 text-3xs" />
         <span className="font-medium">{t('meetings.bot.name', 'Meeting agent')}</span>
         <Badge variant="outline">
           <EyeOff aria-hidden />

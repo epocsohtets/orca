@@ -29,6 +29,10 @@ export type HomeTask = {
   whoLabel?: string
   /** What a blocked task waits on, as its item's wait line says it. */
   waitLabel?: string
+  /** The minute of the sample day it began waiting: its agent's last activity. */
+  waitSince?: number
+  /** That moment on today's clock, so the item's wait line says it as Home's agent table does. */
+  waitAt?: number
   agentId?: string
   /** A question waiting on me; the row answers it in place. */
   question?: string

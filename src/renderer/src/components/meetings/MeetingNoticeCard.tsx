@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react'
-import { Bot, CalendarClock, X } from 'lucide-react'
+import { CalendarClock, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -9,6 +9,7 @@ import { openMeeting, openMeetingBot } from './meeting-navigation'
 import { personName } from './meeting-people'
 import { botItemsFor, isParticipant } from './meeting-rules'
 import { useMeetingText } from './MeetingParts'
+import { MeetingAgentMark } from './MeetingAgentMark'
 import { isSeen, markSeen, scenarioNow, useMeetings } from './meetings-store'
 
 const SOON_MS = 10 * 60_000
@@ -50,7 +51,7 @@ export function MeetingNoticeCard(): React.JSX.Element | null {
     .find(
       ({ meeting, request }) => !isSeen(state, `notice:request:${meeting.id}:${request.personId}`)
     )
-  const bot = <Bot aria-hidden className="size-4 text-muted-foreground" />
+  const bot = <MeetingAgentMark className="size-4 text-3xs" />
   const notice = recording
     ? {
         key: `notice:recording:${recording.id}:${recording.recordingStartedAt}`,

@@ -160,7 +160,11 @@ export function buildHomeBoardView(
     }),
     ...fromMeetings.waiting,
     ...fromMeetings.tasks
-  ])
+  ]).map((task) =>
+    task.waitSince === undefined
+      ? task
+      : { ...task, waitAt: args.now - Math.max(1, minutes - task.waitSince) * 60_000 }
+  )
   const recording = fromMeetings.recording !== null
   const loopAgents: HomeAgent[] = tasks.flatMap((task) =>
     task.loop
