@@ -61,7 +61,19 @@ export function teamRoute(url: URL): FakeAnswer | null {
   }
   if (path === '/api/v1/organization-people') {
     const orgs = many(url, 'organizationIds')
-    return ok(TEAM_PEOPLE.filter((person) => orgs.includes(person.organizationId)))
+    const rows = TEAM_PEOPLE.filter((person) => orgs.includes(person.organizationId))
+    if (orgs.length < 2) {
+      return ok(rows)
+    }
+    // As the real inAX does (mako, 2026-11-30): asked with several organizations, one row per person, their
+    // primary membership when asked, so inAX TF's leader (primary elsewhere) is not in the TF's rows.
+    const kept = new Map<string, (typeof rows)[number]>()
+    for (const person of rows) {
+      if (!kept.has(person.userId) || person.primary) {
+        kept.set(person.userId, person)
+      }
+    }
+    return ok([...kept.values()])
   }
   if (path === '/api/v1/organization-tasks') {
     const org = url.searchParams.get('organizationId')

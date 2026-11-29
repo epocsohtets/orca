@@ -57,7 +57,13 @@ export async function readInaxTeam(
     return { organizations, organizationId: null, orgTasks: [], members: [], briefDate: null }
   }
   const settled = <T>(work: Promise<T>, empty: T): Promise<T> => work.catch(() => empty)
-  const [orgTasks, brief, totals, late] = await Promise.all([
+  const [orgPeople, orgTasks, brief, totals, late] = await Promise.all([
+    // On its own: asked with several organizations, inAX answers one row per person and drops the rest of
+    // their memberships (inAX TF's leader, whose primary organization is another).
+    settled<RawPerson[]>(
+      api.get<RawPerson[]>(`/api/v1/organization-people?organizationIds=${enc(chosen)}`).then(list),
+      []
+    ),
     settled(
       api
         .get<RawOrgTask[]>(`/api/v1/organization-tasks?organizationId=${enc(chosen)}`)
@@ -100,7 +106,7 @@ export async function readInaxTeam(
         .length
     ])
   )
-  const members: InaxTeamMember[] = people
+  const members: InaxTeamMember[] = orgPeople
     .filter((person) => person.organizationId === chosen)
     .map((person) => {
       const id = membershipOf(person)

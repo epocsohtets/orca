@@ -88,13 +88,14 @@ describe('inAX classic client against a server that answers like inAX', () => {
     const api = createInaxClient(FAKE_INAX_TOKEN, server.baseUrl)
     const asked = server.requests.length
     const team = await api.team('m-me', null, Date.parse('2026-11-29T10:00:00+09:00'))
+    // Asked with every organization, inAX keeps one row per person: my 재무팀 membership is not in it.
     expect(team.organizations).toEqual([
-      { id: 'org-tf', name: 'SK상품전략실 inAX TF', primary: true },
-      { id: 'org-fin', name: '재무팀', primary: false }
+      { id: 'org-tf', name: 'SK상품전략실 inAX TF', primary: true }
     ])
     expect(team.organizationId).toBe('org-tf')
     expect(team.orgTasks).toHaveLength(185)
     expect(team.orgTasks.filter((task) => task.status === 'DONE')).toHaveLength(142)
+    // The leader's primary organization is another: only the TF's own answer holds him.
     expect(team.members).toHaveLength(23)
     const leader = team.members.find((member) => member.leader)
     expect(leader).toMatchObject({ membershipId: 'm-kbs', name: '김병석', position: 'CP' })
