@@ -1,9 +1,9 @@
 import React, { useId, useState } from 'react'
 import {
+  Bot,
   Circle,
   CircleAlert,
   CircleCheckBig,
-  CircleDashed,
   Clock,
   FileText,
   MoreHorizontal
@@ -211,7 +211,8 @@ export type HomeRowState = NonNullable<HomeTaskWho> | 'done' | null
 const STATE_ICON = {
   waiting: CircleAlert,
   blocked: Clock,
-  agentWorking: CircleDashed,
+  // The agent, not a dashed ring: the panel draws 할 일 as a dashed ring.
+  agentWorking: Bot,
   // A sheet, not a check: a check read as done.
   draft: FileText,
   done: CircleCheckBig

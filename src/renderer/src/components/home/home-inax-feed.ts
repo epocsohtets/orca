@@ -1,5 +1,6 @@
 // Home's other sections from what inAX holds, signed in: 다가오는 일, 최근 활동, 에이전트 (Pola) and 내 하루.
 // Read only; nothing here writes to inAX.
+import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { formatUiRelativeTime } from '@/i18n/relative-time-format'
 import { inaxStatusName, inaxStatusToWords } from '@/lib/inax/inax-status-map'
@@ -12,7 +13,8 @@ import { calendarDaysBetween, formatHomeClock, inSameWeek } from './home-day'
 
 /** As many rows as Home's other lists show: the rest is one click away. */
 export const HOME_FEED_ROWS = 8
-const POLA = 'Pola'
+// inAX's agent, in the reader's words (폴라).
+const polaName = (): string => translate('home.agents.pola', 'Pola')
 const DAY_MS = 86_400_000
 
 const dayOf = (at: number): number => new Date(at).setHours(0, 0, 0, 0)
@@ -217,7 +219,7 @@ export function inaxAgents(args: {
     const task = args.tasks.find((entry) => entry.id === thread.taskId)
     return {
       id: `pola:${thread.id}`,
-      name: POLA,
+      name: polaName(),
       ...(task ? { taskId: task.id } : {}),
       doing: thread.title || thread.taskTitle || '',
       state: thread.awaiting ? 'waiting' : thread.active ? 'working' : 'idle',
@@ -244,12 +246,12 @@ export function withPolaAsks(
   feed: InaxHomeFeed | null
 ): HomeTask[] {
   const waiting = (feed?.threads ?? []).filter((thread) => thread.awaiting)
-  const whoLabel = t('taskLoop.who.question', 'Needs me · {{agent}}', { agent: POLA })
+  const whoLabel = t('taskLoop.who.question', 'Needs me · {{agent}}', { agent: polaName() })
   const asked = (thread: (typeof waiting)[number]): Partial<HomeTask> => ({
     who: 'waiting',
     whoLabel,
     agentId: `pola:${thread.id}`,
-    askedBy: POLA,
+    askedBy: polaName(),
     polaAsk: { threadId: thread.id, title: thread.title, at: thread.lastActiveAt ?? Date.now() }
   })
   const linked = tasks.map((task) => {

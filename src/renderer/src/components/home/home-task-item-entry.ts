@@ -219,12 +219,17 @@ export function homeDayEndAnswer(
 /** The day-end question: the question, the agent's note under it as its evidence, then the statuses. */
 export function homeDayEndAsk(
   t: Translate,
-  task: Pick<HomeTask, 'inaxStatus'>,
+  task: Pick<HomeTask, 'inaxStatus' | 'status'>,
   note: string | null,
   proposed: InaxStatus | null
 ): BotItemAsk {
   const choices = homeStatusChoices(t, task)
-  const key = proposed && task.inaxStatus ? inaxStatusFor(proposed) : proposed
+  // With nothing proposed, the status the task has now is the marked one: five equal chips hid where it stands.
+  const key = proposed
+    ? task.inaxStatus
+      ? inaxStatusFor(proposed)
+      : proposed
+    : (task.inaxStatus ?? task.status ?? null)
   const recommended = choices.findIndex((choice) => choice.key === key)
   return {
     questions: [

@@ -11,14 +11,14 @@ import {
   HomeCard
 } from '@/components/home/HomeCard'
 import { openMeeting } from './meeting-navigation'
-import { MeetingAsk } from './MeetingAsk'
 import { MeetingMyPart } from './MeetingFollowUps'
 import { useMeetingText } from './MeetingParts'
 import { MeetingTranscript } from './MeetingTranscript'
 import type { Meeting, MeetingMinutes as Minutes } from './meeting-types'
 import { useMeetings, type MinutesDepth } from './meetings-store'
 
-const DEPTHS: MinutesDepth[] = ['brief', 'summary', 'full', 'ask']
+// Asking the agent is an act, not a way to read: it is its own card on the meeting page, not a tab.
+const DEPTHS: Exclude<MinutesDepth, 'ask'>[] = ['brief', 'summary', 'full']
 
 /** The minutes by what each view holds: key points, summary by topic, the transcript, or a question. */
 export function MeetingMinutes({
@@ -45,11 +45,10 @@ export function MeetingMinutes({
     return turn ? text.time(meeting.startsAt + turn.at * 1000) : ''
   }
   const markedTurnId = focus?.meetingId === meeting.id ? focus.turnId : null
-  const labels: Record<MinutesDepth, string> = {
+  const labels: Record<Exclude<MinutesDepth, 'ask'>, string> = {
     brief: t('meetings.minutes.brief', 'Key points'),
     summary: t('meetings.minutes.summary', 'Summary'),
-    full: t('meetings.minutes.full', 'Transcript'),
-    ask: t('meetings.minutes.ask', 'Ask the agent')
+    full: t('meetings.minutes.full', 'Transcript')
   }
   // Key points holds two lists, each with its own count, so the tab itself carries none.
   const counts: Partial<Record<MinutesDepth, number>> = {
@@ -64,7 +63,7 @@ export function MeetingMinutes({
       data-meeting-card="minutes"
       tabs={{
         label: t('meetings.minutes.depth', 'What to read'),
-        value: depth,
+        value: depth === 'ask' ? 'brief' : depth,
         onValueChange: (value) => {
           const next = DEPTHS.find((id) => id === value)
           if (next) {
@@ -170,11 +169,6 @@ export function MeetingMinutes({
                 markNonce={focus?.nonce}
               />
             ) : null}
-          </div>
-        </TabsContent>
-        <TabsContent value="ask">
-          <div className="px-4">
-            <MeetingAsk meeting={meeting} />
           </div>
         </TabsContent>
       </>

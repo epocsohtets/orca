@@ -226,7 +226,7 @@ export function buildHomeBoardView(
           taskId
         }
       }),
-    ...buildHomeLoopActivity(t, { board, tasks, minutes, me, agent: loopAgent }),
+    ...buildHomeLoopActivity(t, { board, tasks, me, agent: loopAgent }),
     ...(fromMeetings.recording
       ? [
           {

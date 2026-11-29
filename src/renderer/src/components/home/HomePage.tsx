@@ -9,7 +9,12 @@ import { openInaxTask, openInaxTaskList } from '@/components/task-page/inax/inax
 import { useAllAgentPaneThreads } from '@/components/activity/threads/use-agent-pane-threads'
 import { openInaxSignIn } from '@/components/integrations/task-trackers/inax-account-pointer'
 import { useBots } from '@/lib/bot-catalog'
-import { loadInaxHomeFeed, loadInaxTasks, useInaxStore } from '@/lib/inax/inax-store'
+import {
+  loadInaxHomeFeed,
+  loadInaxTasks,
+  refreshInaxConnection,
+  useInaxStore
+} from '@/lib/inax/inax-store'
 import { homeTaskTab, type HomeTaskTab } from './home-board'
 import { useHomeBoardStore } from './home-board-store'
 import {
@@ -32,7 +37,7 @@ import { HomeActivityCard, type HomeActivityFilter } from './HomeActivityCard'
 import { HomeMyDayCard } from './HomeMyDayCard'
 import { HomeNewTaskButton } from './HomeNewTaskButton'
 import { HomePreviewMenu } from './HomePreviewMenu'
-import { HOME_DAY_END_PASS_UID, HomeItemsPanel } from './HomeItemsPanel'
+import { HomeItemsPanel } from './HomeItemsPanel'
 import { openHomeItem } from './home-task-items-host'
 import { taskItemUid } from './home-task-item-model'
 import { HomeDayEndResult, useHomeDayEndRows } from './HomeDayEndResult'
@@ -70,6 +75,10 @@ export default function HomePage(): React.JSX.Element {
   // Signed in, Home reads inAX each time it opens; in between, the app session keeps the last answer.
   useEffect(() => {
     if (real) {
+      // inAX unreachable when the app started left no account: ask again, or the greeting has no name.
+      if (!useInaxStore.getState().account) {
+        void refreshInaxConnection()
+      }
       void loadInaxTasks()
       void loadInaxHomeFeed()
     }
@@ -147,11 +156,9 @@ export default function HomePage(): React.JSX.Element {
       answers={board.records}
       tasks={view.openTasks}
       onAnswer={answerHomeRecord}
-      cardsLeft={tasks.some((task) => task.pass) ? 1 : 0}
       result={dayEndRows.length > 0 ? <HomeDayEndResult rows={dayEndRows} /> : null}
       onManageApps={() => openSettings('my-apps')}
       onManageBrowser={() => openSettings('browser', 'browser-activity-suggestions')}
-      onWrapUp={() => openHomeItem(HOME_DAY_END_PASS_UID())}
     />
   )
 
@@ -185,7 +192,7 @@ export default function HomePage(): React.JSX.Element {
               >
                 {recordingMeetingId
                   ? t('home.header.openMeeting', 'Meeting in progress')
-                  : t('home.header.startMeeting', 'Start meeting')}
+                  : t('home.header.startMeeting', 'New meeting')}
               </Button>
               <HomeNewTaskButton
                 label={t('home.header.newTask', 'New task')}

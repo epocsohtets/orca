@@ -13,7 +13,7 @@ import {
   type HomeDayEndSave
 } from './home-day-end'
 import { assignFollowUps, useMeetings } from '@/components/meetings/meetings-store'
-import { isInaxTask } from '@/lib/inax/inax-store'
+import { isInaxTask, moveInaxTask, useInaxStore } from '@/lib/inax/inax-store'
 
 /** A status I set by hand goes to inAX at once: no card, no confirmation. */
 function withStatus(
@@ -47,8 +47,8 @@ export function setHomeTaskStatus(taskId: string, status: InaxStatus, title?: st
 }
 
 /**
- * Hands a task to its agent: the conversation starts, a "to do" task is in progress at once (a real inAX task
- * keeps its status until the day-end confirm), and its workspace is made. Starting again keeps the conversation that exists.
+ * Hands a task to its agent: the conversation starts, a "to do" task is in progress at once (on inAX too), and
+ * its workspace is made. Starting again keeps the conversation that exists.
  */
 export function startHomeLoop(
   taskId: string,
@@ -60,8 +60,13 @@ export function startHomeLoop(
   if (known && !known.chatOnly) {
     return
   }
-  // On a real inAX task nothing goes to inAX before the day-end confirm, not even the start's move to 진행 중.
-  const keepStatus = isInaxTask(taskId)
+  // Starting is my own act: a real inAX task still to do moves to 진행 중 on inAX; any other status stays.
+  const inax = isInaxTask(taskId)
+  const inaxStatus = inax
+    ? useInaxStore.getState().tasks?.find((task) => task.id === taskId)?.status
+    : undefined
+  const moveOnInax = inaxStatus === 'PENDING' || inaxStatus === 'BACKLOG'
+  const keepStatus = inax && !moveOnInax
   useHomeBoardStore.setState((state) => ({
     // Handed over after a line I wrote: the same conversation, now with the agent on the task.
     loops: {
@@ -74,8 +79,11 @@ export function startHomeLoop(
         ...(keepStatus ? { keepStatus: true as const } : {})
       }
     },
-    ...(status === 'todo' && !keepStatus ? withStatus(state, taskId, 'inProgress', at) : {})
+    ...(status === 'todo' && !inax ? withStatus(state, taskId, 'inProgress', at) : {})
   }))
+  if (moveOnInax) {
+    void moveInaxTask(taskId, 'IN_PROGRESS')
+  }
   void ensureTaskWorkspace(taskId, title)
 }
 

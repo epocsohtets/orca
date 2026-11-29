@@ -12,6 +12,7 @@ import { chatConversation, openChatConversation } from '@/components/sidebar-cha
 import { openMeetingTask } from './meeting-navigation'
 import { personName } from './meeting-people'
 import { excerptAround, meetingAccess } from './meeting-rules'
+import { MeetingAsk } from './MeetingAsk'
 import { MeetingFollowUps } from './MeetingFollowUps'
 import { MeetingMinutes } from './MeetingMinutes'
 import { useMeetingText } from './MeetingParts'
@@ -228,6 +229,12 @@ export function MeetingDetail({
           </div>
           {/* The whole width: a follow-up's words get the room, and stay on one line. */}
           <MeetingFollowUps meeting={meeting} />
+          <HomeCard title={t('meetings.minutes.ask', 'Ask the agent')} data-meeting-card="ask">
+            {/* The composer keeps chat's own width: the suggestions start where it starts. */}
+            <div className="mx-auto w-full max-w-[768px] px-4">
+              <MeetingAsk meeting={meeting} />
+            </div>
+          </HomeCard>
         </>
       ) : (
         <div className={HOME_BOARD_COLUMNS_CLASS} data-meeting-state={state}>

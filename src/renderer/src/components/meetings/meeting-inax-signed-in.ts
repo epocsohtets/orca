@@ -1,7 +1,7 @@
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { loadInaxTasks, useInaxStore } from '@/lib/inax/inax-store'
-import type { Meeting, MeetingTask } from './meeting-types'
+import type { Meeting, MeetingFollowUp, MeetingTask } from './meeting-types'
 
 // Follow-ups already sent to inAX this session, so giving one back and taking it again makes no second task.
 const sent = new Set<string>()
@@ -17,7 +17,7 @@ export async function createMyInaxTask(task: MeetingTask, meetingTitle: string):
   }
   sent.add(key)
   const result = await window.api.inax.createTask({
-    title: `[시험] ${task.title}`,
+    title: inaxDemoTitle(task.title),
     dueDate: task.due,
     description: translate(
       'meetings.inaxTask.description',
@@ -31,6 +31,23 @@ export async function createMyInaxTask(task: MeetingTask, meetingTitle: string):
     return
   }
   await loadInaxTasks()
+}
+
+/** A title as it goes to real inAX in the demo: 「[시험] 」 once. */
+function inaxDemoTitle(title: string): string {
+  return title.startsWith('[시험] ') ? title : `[시험] ${title}`
+}
+
+/** Signed in, my follow-ups become inAX tasks titled 「[시험] 」: the minutes name those the same way. */
+export function withInaxDemoTitles(
+  followUps: MeetingFollowUp[],
+  viewerId: string
+): MeetingFollowUp[] {
+  return useInaxStore.getState().connection === 'signedIn'
+    ? followUps.map((f) =>
+        f.suggestedOwnerId === viewerId ? { ...f, text: inaxDemoTitle(f.text) } : f
+      )
+    : followUps
 }
 
 /** When an ask of the meeting agent is answered: the sample's fall after its minutes; signed in, it is now. */

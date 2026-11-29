@@ -12,6 +12,9 @@ import {
 } from '../navigation/file-explorer-operation-owner'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { fileExplorerNodeTabRelativePath } from '../tree/file-explorer-directory-listing'
+import { SYSTEM_APP_FILE } from '@/lib/office-file-system-app'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
+import { parseWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
 
 type UseFileExplorerHandlersParams = {
   activeWorktreeId: string | null
@@ -127,6 +130,15 @@ export async function activateFileExplorerNode(args: {
     fileRuntimeEnvironmentId = runtimeTargetEnvironmentId(route.target)
   } catch {
     toast.error(getFileExplorerOwnerUnresolvedMessage())
+    return
+  }
+  // A folder workspace's office file or mail (a task's 엑셀, a dropped .eml) opens in its own app, not as binary.
+  if (
+    fileRuntimeEnvironmentId === null &&
+    parseWorkspaceKey(activeWorktreeId)?.type === 'folder' &&
+    SYSTEM_APP_FILE.test(node.name)
+  ) {
+    void window.api.shell.openFilePath(node.path, LOCAL_EXECUTION_HOST_ID)
     return
   }
   openFile(

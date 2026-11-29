@@ -155,9 +155,8 @@ export function WorkSurface(): React.JSX.Element {
             </Button>
           </span>
         ) : null}
-        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-          {t('auto.components.TaskPage.inaxSource', 'inAX')}
-        </span>
+        {/* The source chip above already names inAX; this only pushes the tabs to the right. */}
+        <span className="min-w-0 flex-1" />
         {real ? (
           <Tabs
             value={scope}

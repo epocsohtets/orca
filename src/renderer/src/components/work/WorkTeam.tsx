@@ -41,7 +41,8 @@ const ORG_TASK_COLUMNS =
   'grid-cols-[minmax(0,1fr)_5rem_11.5rem_3rem_4.5rem_4.5rem] @max-[44rem]/home-card:grid-cols-[minmax(0,1fr)_5rem_11.5rem_3rem]'
 const MEMBER_COLUMNS =
   'grid-cols-[10rem_minmax(0,1fr)_repeat(6,2.75rem)] @max-[44rem]/home-card:grid-cols-[10rem_minmax(0,1fr)_2.75rem_2.75rem]'
-const TABLE_HEAD = `grid h-8 items-center gap-x-4 border-b border-border px-4 ${HOME_META_CLASS}`
+// Sticky: a long table scrolled down keeps its column names over the numbers.
+const TABLE_HEAD = `sticky top-0 z-10 grid h-8 items-center gap-x-4 border-b border-border bg-card px-4 ${HOME_META_CLASS}`
 const TABLE_ROW = 'grid min-h-9 items-start gap-x-4 px-4 py-2 text-[13px] leading-5'
 /** Columns a narrow card leaves out: the 조직과제's 업무 counts, and a member's counts but 진행 중 and 지연. */
 const WIDE_ONLY = '@max-[44rem]/home-card:hidden'
@@ -258,29 +259,25 @@ function WorkTeamOverview({ team }: { team: InaxTeam | null }): React.JSX.Elemen
                   ) : null}
                 </span>
                 <span role="cell" className="flex min-w-0 items-start gap-2">
+                  {/* Only a member at risk or to watch has a line: the same "on track" sentence on every row said nothing. */}
                   {member.headline?.level === 'CONCERN' || member.headline?.level === 'WATCH' ? (
-                    <HomeChip
-                      className={
-                        member.headline.level === 'CONCERN'
-                          ? 'border-destructive/40 text-destructive'
-                          : undefined
-                      }
-                    >
-                      {member.headline.level === 'CONCERN'
-                        ? t('work.team.concern', 'At risk')
-                        : t('work.team.watch', 'Watch')}
-                    </HomeChip>
+                    <>
+                      <HomeChip
+                        className={
+                          member.headline.level === 'CONCERN'
+                            ? 'border-destructive/40 text-destructive'
+                            : undefined
+                        }
+                      >
+                        {member.headline.level === 'CONCERN'
+                          ? t('work.team.concern', 'At risk')
+                          : t('work.team.watch', 'Watch')}
+                      </HomeChip>
+                      <span className="min-w-0 break-keep wrap-break-word text-foreground">
+                        {member.headline.summary}
+                      </span>
+                    </>
                   ) : null}
-                  <span
-                    className={cn(
-                      'min-w-0 break-keep wrap-break-word',
-                      member.headline?.level === 'CONCERN' || member.headline?.level === 'WATCH'
-                        ? 'text-foreground'
-                        : 'text-muted-foreground'
-                    )}
-                  >
-                    {member.headline?.summary ?? ''}
-                  </span>
                 </span>
                 {countColumns.map((status) => (
                   <span

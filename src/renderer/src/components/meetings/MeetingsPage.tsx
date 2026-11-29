@@ -3,6 +3,7 @@ import { CalendarPlus, ChevronLeft } from 'lucide-react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { TabsContent } from '@/components/ui/tabs'
 import { RailPage, RailPageScroll } from '@/components/rail-page/RailPage'
 import {
@@ -14,7 +15,6 @@ import { HomePageHeading } from '@/components/home/HomeHeader'
 import { useHomeBoard } from '@/components/home/use-home-board'
 import { openMeetingBot, openScheduleForm } from './meeting-navigation'
 import { isParticipant, meetingAccess } from './meeting-rules'
-import { sameDay } from './meeting-schedule'
 import { MeetingAgenda } from './MeetingAgenda'
 import { MeetingCreateForm } from './MeetingCreateForm'
 import { MeetingDetail } from './MeetingDetail'
@@ -57,16 +57,15 @@ export default function MeetingsPage(): React.JSX.Element {
   }
   const mine = visible.filter((m) => isParticipant(m, viewerId))
   // Today's meetings that ended stay in the list, marked 종료.
-  const upcoming = mine
-    .filter((m) => !m.minutes || sameDay(m.startsAt, day))
-    .sort((a, b) => a.startsAt - b.startsAt)
+  // A meeting with minutes is over: it is in 지난 회의 only, so the tab's number is the rows it shows.
+  const upcoming = mine.filter((m) => !m.minutes).sort((a, b) => a.startsAt - b.startsAt)
   const past = visible.filter((m) => m.minutes).sort((a, b) => b.startsAt - a.startsAt)
   // The same 내 확인 필요 as Home's: one number, the same rows.
   const waiting = view.tasks.filter((task) => task.who === 'waiting' && !task.done)
   const setPane = (value: MeetingsPane): void => {
     useMeetings.setState({ pane: value })
   }
-  const createLabel = t('meetings.schedule', 'Create meeting')
+  const createLabel = t('meetings.schedule', 'New meeting')
   const back = (
     <Button
       type="button"
@@ -94,15 +93,16 @@ export default function MeetingsPage(): React.JSX.Element {
           {composing ? (
             <>
               <HomePageHeading title={createLabel} before={back} />
-              <HomeCard title={t('meetings.form.card', 'New meeting')} data-meeting-card="create">
-                <div className="px-4">
+              {/* No card title: the page heading above already names it 「새 회의」. */}
+              <Card size="board" data-meeting-card="create">
+                <div className="px-4 py-4">
                   <MeetingCreateForm
                     key={composing.conversationId ?? 'blank'}
                     composing={composing}
                     onCancel={() => useMeetings.setState({ composing: null })}
                   />
                 </div>
-              </HomeCard>
+              </Card>
             </>
           ) : selected ? (
             <MeetingDetail key={selected.id} meeting={selected} projects={projects} before={back} />
@@ -139,7 +139,7 @@ export default function MeetingsPage(): React.JSX.Element {
                         key === 'agenda'
                           ? undefined
                           : key === 'upcoming'
-                            ? upcoming.filter((m) => !m.minutes).length
+                            ? upcoming.length
                             : past.length,
                       data: { 'data-meeting-pane': key }
                     }))

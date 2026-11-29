@@ -13,11 +13,10 @@ const MAX_AXIS_PX = 288
 const BLOCK_MIN_PX = 20
 
 const BLOCK_CLASS: Record<HomeDayBlock['kind'], string> = {
-  // Filled; in dark a quiet fill, since the light one inverted to a white bar that outshone the page.
-  meeting:
-    'border-foreground bg-foreground text-background dark:border-transparent dark:bg-foreground/20 dark:text-foreground',
+  // A quiet fill in both themes: a solid bar was the strongest mark on the page.
+  meeting: 'border-transparent bg-foreground/10 text-foreground dark:bg-foreground/20',
   app: 'border-border bg-background text-foreground',
-  mark: 'rounded-none border-0 border-l-2 border-muted-foreground/60 bg-transparent text-muted-foreground',
+  mark: 'rounded-none border-0 border-l-2 border-muted-foreground/60 bg-card text-muted-foreground',
   record:
     'border-dashed border-muted-foreground/60 bg-[repeating-linear-gradient(135deg,transparent_0_4px,var(--muted)_4px_8px)] text-foreground'
 }
@@ -84,10 +83,12 @@ export function HomeDayColumn({
       <div className="relative ml-8 border-l border-border" style={{ height: columnHeight }}>
         {hours.map((hour) => (
           <React.Fragment key={hour}>
-            {(hour - start / 60) % 3 === 0 ? (
+            {/* An hour's label near now gives its place to the time on the now line. */}
+            {(hour - start / 60) % 3 === 0 &&
+            !(now > start && now < end && Math.abs(y(hour * 60) - y(now)) < 16) ? (
               <span
                 aria-hidden
-                className="absolute -left-8 w-6 -translate-y-2 text-right text-xs leading-4 text-muted-foreground/70 tabular-nums"
+                className="absolute -left-8 w-6 -translate-y-2 text-right text-xs leading-4 text-muted-foreground tabular-nums"
                 style={{ top: y(hour * 60) }}
               >
                 {String(hour).padStart(2, '0')}
@@ -100,6 +101,21 @@ export function HomeDayColumn({
             />
           </React.Fragment>
         ))}
+        {now > start && now < end ? (
+          // Now: one line across the whole column, under the blocks, so it never strikes through a name; the time
+          // on the axis says what the line is (a bare line read as nothing).
+          <span
+            aria-hidden
+            data-home-day-now=""
+            style={{ top: y(now) }}
+            className="absolute inset-x-0"
+          >
+            <span className="absolute inset-x-0 h-px bg-destructive" />
+            <span className="absolute right-full mr-0.5 -translate-y-1/2 bg-card pl-0.5 text-right text-xs leading-4 font-medium text-destructive tabular-nums">
+              {formatHomeClock(now)}
+            </span>
+          </span>
+        ) : null}
         <ol aria-label={t('home.day.title', 'My day')} data-home-day-column="">
           {placed.map(({ block, top, height }) => {
             const when =
@@ -128,7 +144,7 @@ export function HomeDayColumn({
                         className={cn(
                           'shrink-0 tabular-nums',
                           block.kind === 'meeting'
-                            ? 'text-background/70 dark:text-foreground/60'
+                            ? 'text-foreground/60'
                             : 'text-muted-foreground/70'
                         )}
                       >
@@ -145,18 +161,6 @@ export function HomeDayColumn({
             )
           })}
         </ol>
-        {now > start && now < end ? (
-          // On the axis only, up to where the blocks start: across the column it struck through a block's name.
-          <span
-            aria-hidden
-            data-home-day-now=""
-            className="absolute -left-1 flex -translate-y-1/2 items-center"
-            style={{ top: y(now) }}
-          >
-            <span className="size-1.5 rounded-full bg-destructive" />
-            <span className="h-px w-1 bg-destructive" />
-          </span>
-        ) : null}
       </div>
     </div>
   )

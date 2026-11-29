@@ -31,27 +31,10 @@ const ROW_CLASS =
   'grid grid-cols-[minmax(280px,1fr)_120px_88px_88px_32px] items-center gap-x-3 border-t border-border @max-[700px]/home-card:grid-cols-[minmax(280px,1fr)_120px_88px_32px] @max-[590px]/home-card:grid-cols-[minmax(280px,1fr)_28px_88px_32px] @max-[470px]/home-card:grid-cols-[minmax(0,1fr)_28px_88px_32px]'
 const STATE_CELL_CLASS = 'min-w-0 @max-[700px]/home-card:hidden'
 const OWNER_NAME_CLASS = '@max-[590px]/home-card:hidden'
-const STATE_PILL_CLASS =
-  'inline-flex shrink-0 items-center rounded-full border border-dashed border-border px-2 py-0.5 text-xs leading-none whitespace-nowrap text-muted-foreground'
 
-/** The one state of a follow-up: its task's status, or that it has no owner. */
+/** The one state of a follow-up: its task's status; one with no task yet is still to do (the owner column says who). */
 function FollowUpStateCell({ state }: { state: FollowUpState }): React.JSX.Element {
-  const t = useTranslate()
-  return state.kind === 'task' ? (
-    <InaxStatusBadge status={state.task.status} />
-  ) : (
-    // The same pill as a task's status: a warning mark here read as an error of the row.
-    <span
-      className={STATE_PILL_CLASS}
-      title={
-        state.kind === 'declined'
-          ? t('meetings.followUps.stateDeclined', 'Says not theirs')
-          : undefined
-      }
-    >
-      {t('meetings.followUps.stateUnasked', 'No owner')}
-    </span>
-  )
+  return <InaxStatusBadge status={state.kind === 'task' ? state.task.status : 'todo'} />
 }
 
 function Person({ id }: { id: string }): React.JSX.Element {

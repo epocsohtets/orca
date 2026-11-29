@@ -47,7 +47,7 @@ export function MeetingBotChatRow(): React.JSX.Element {
                       title: last.meeting.title
                     })
                   : t('meetings.bot.rowTask', 'New task: {{title}}', { title: last.task.title })
-              : t('meetings.bot.rowEmpty', 'Minutes and your tasks arrive here')}
+              : null}
           </span>
           {unread > 0 ? (
             <span

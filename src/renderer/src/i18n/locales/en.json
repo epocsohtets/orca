@@ -31452,13 +31452,12 @@
     "recording": {
       "statusAria": "Open the meeting being recorded: {{title}}",
       "on": "Recording",
-      "everyoneSees": "All {{count}} people in the meeting see this.",
       "start": "Start recording",
       "stop": "End recording",
       "card": "Recording"
     },
     "title": "Meetings",
-    "schedule": "Create meeting",
+    "schedule": "New meeting",
     "pane": {
       "agenda": "Schedule",
       "upcoming": "Coming up",
@@ -31505,8 +31504,7 @@
       "people": "People",
       "noPerson": "Nobody is called “{{query}}”. Check the name.",
       "everyoneIn": "Everyone is already in.",
-      "inChat": "In this chat",
-      "card": "New meeting"
+      "inChat": "In this chat"
     },
     "cancel": "Cancel",
     "day": {
@@ -31556,7 +31554,6 @@
       "rowMinutes": "Minutes: {{title}}",
       "rowShared": "Shared minutes: {{title}}",
       "rowTask": "New task: {{title}}",
-      "rowEmpty": "Minutes and your tasks arrive here",
       "heardMessage": "A task for you from **{{title}}**."
     },
     "source": "Where it was said",
@@ -31570,13 +31567,11 @@
       "title": "Follow-up tasks",
       "mine": "Mine",
       "accepted": "Taken by the owner",
-      "stateDeclined": "Says not theirs",
       "owner": "Owner of “{{text}}”",
       "chooseOwner": "Choose owner",
       "colTask": "Task",
       "colOwner": "Owner",
       "colActions": "Actions",
-      "stateUnasked": "No owner",
       "assignedByMe": "Assigned by me",
       "heard": "Made by the meeting agent",
       "unassign": "Remove owner",
@@ -31786,6 +31781,7 @@
       "heardFollowUp": "put “{{task}}” from the meeting “{{title}}” into My work"
     },
     "agents": {
+      "pola": "Pola",
       "waiting": "Needs me",
       "working": "Working",
       "blocked": "Blocked",
@@ -31801,7 +31797,7 @@
     "header": {
       "day": "Hello, {{name}}",
       "handOff": "Hand to an agent",
-      "startMeeting": "Start meeting",
+      "startMeeting": "New meeting",
       "newTask": "New task",
       "me": "Mako",
       "openMeeting": "Meeting in progress"

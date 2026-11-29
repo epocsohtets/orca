@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Circle, Square } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
-import { HOME_META_CLASS, HomeCard } from '@/components/home/HomeCard'
+import { HomeCard } from '@/components/home/HomeCard'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useMeetingText } from './MeetingParts'
 import type { Meeting } from './meeting-types'
@@ -36,7 +36,6 @@ export function MeetingRecordingCard({
   const text = useMeetingText()
   const elapsed = useElapsedSeconds(meeting.recordingStartedAt)
   const recording = meeting.recordingStartedAt !== null
-  const people = meeting.attendeeIds.length + 1
   // An attendee before the recording has nothing to do with it: no card, not an empty one.
   if (!isHost && !recording) {
     return null
@@ -66,17 +65,6 @@ export function MeetingRecordingCard({
               </span>
             </p>
           ) : null}
-          <p className={HOME_META_CLASS}>
-            {recording
-              ? t(
-                  'meetings.recording.everyoneSees',
-                  'All {{count}} people in the meeting see this.',
-                  {
-                    count: people
-                  }
-                )
-              : null}
-          </p>
         </div>
         {isHost && !recording ? (
           <Button

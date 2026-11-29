@@ -33,6 +33,8 @@ export function BotItemClampedText({
   const t = useTranslate()
   const [open, setOpen] = useState(false)
   const [clamped, setClamped] = useState(false)
+  const [cut, setCut] = useState<number | undefined>(undefined)
+  const limitRef = useRef<number | null>(null)
   const opening = useRef(startOpen)
   const body = useRef<HTMLDivElement | null>(null)
   const id = useId()
@@ -44,7 +46,32 @@ export function BotItemClampedText({
     if (!node || open) {
       return
     }
-    const measure = (): void => setClamped(node.scrollHeight > node.clientHeight + 1)
+    // The cut falls under the last whole line that fits: never half a line, never a faded one.
+    // The class's own max height, read while no cut of ours is set on the node.
+    if (!node.style.maxHeight) {
+      const max = Number.parseFloat(getComputedStyle(node).maxHeight)
+      limitRef.current = Number.isFinite(max) ? max : null
+    }
+    const limit = limitRef.current ?? node.clientHeight
+    const measure = (): void => {
+      const cutNow = node.scrollHeight > limit + 1
+      setClamped(cutNow)
+      if (!cutNow) {
+        setCut(undefined)
+        return
+      }
+      const top = node.getBoundingClientRect().top
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      let bottom = 0
+      for (const rect of range.getClientRects()) {
+        const lineBottom = rect.bottom - top
+        if (rect.height > 0 && lineBottom <= limit + 0.5 && lineBottom > bottom) {
+          bottom = lineBottom
+        }
+      }
+      setCut(bottom > 0 ? Math.ceil(bottom) : undefined)
+    }
     measure()
     if (opening.current) {
       opening.current = false
@@ -65,6 +92,7 @@ export function BotItemClampedText({
       <div
         ref={body}
         id={id}
+        style={open || cut === undefined ? undefined : { maxHeight: cut }}
         className={
           open
             ? undefined
@@ -73,6 +101,7 @@ export function BotItemClampedText({
                 clampClassName,
                 fade &&
                   clamped &&
+                  cut === undefined &&
                   '[mask-image:linear-gradient(to_bottom,#000_calc(100%-44px),transparent)]',
                 // List markers hang left of the text: room for them inside the clip and mask.
                 quietToggle && '-ml-4 pl-4'

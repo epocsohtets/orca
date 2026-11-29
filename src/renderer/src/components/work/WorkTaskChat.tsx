@@ -101,7 +101,7 @@ export function WorkTaskChat({
         className={`${NATIVE_CHAT_INLINE_CHIP} max-w-full flex-none`}
         onClick={onOpenQuestion}
       >
-        <BotItemStatusIcon status={answered ? 'working' : 'needs_you'} />
+        <BotItemStatusIcon status={answered ? 'done' : 'needs_you'} />
         {/* The item's words here are the question: the task's title read as if it were the question. */}
         <span className="min-w-0 truncate">{question}</span>
       </button>

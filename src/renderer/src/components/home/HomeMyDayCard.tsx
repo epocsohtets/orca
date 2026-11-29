@@ -21,11 +21,9 @@ export function HomeMyDayCard({
   answers,
   tasks,
   onAnswer,
-  cardsLeft,
   result,
   onManageApps,
-  onManageBrowser,
-  onWrapUp
+  onManageBrowser
 }: {
   blocks: readonly HomeDayBlock[]
   /** Minutes from midnight now: the line on the column. */
@@ -34,13 +32,10 @@ export function HomeMyDayCard({
   answers: Readonly<Record<string, HomeRecordAnswer>>
   tasks: readonly HomeTask[]
   onAnswer: (recordId: string, answer: HomeRecordAnswer | null) => void
-  /** Day-end cards still to go through. */
-  cardsLeft: number
   /** What the cards I saved sent to colleagues. */
   result: React.ReactNode
   onManageApps: () => void
   onManageBrowser: () => void
-  onWrapUp: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   // A block and its record row light up together.
@@ -99,23 +94,6 @@ export function HomeMyDayCard({
             ))}
           </ul>
         </section>
-      ) : null}
-      {/* Only while records wait for a task: under an empty list the button read as having nothing to do.
-          The day-end cards also wait in the panel's Needs me. With no records at all (signed in to inAX) it is
-          the way in at any hour. */}
-      {(open.length > 0 || records.length === 0) && cardsLeft > 0 ? (
-        <div className="mx-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
-          {/* Outline: the page's one primary is in its header. */}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            data-home-wrap-up-open=""
-            onClick={onWrapUp}
-          >
-            {t('home.wrapUp.today', 'Today’s wrap-up')}
-          </Button>
-        </div>
       ) : null}
       {result}
     </HomeCard>

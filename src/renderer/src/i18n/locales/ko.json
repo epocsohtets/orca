@@ -29148,13 +29148,12 @@
     "recording": {
       "statusAria": "녹음 중인 회의 {{title}} 열기",
       "on": "녹음 중",
-      "everyoneSees": "회의에 있는 {{count}}명 모두에게 이 표시가 보입니다.",
       "start": "녹음 시작",
       "stop": "녹음 종료",
       "card": "녹음"
     },
     "title": "회의",
-    "schedule": "회의 생성",
+    "schedule": "새 회의",
     "pane": {
       "agenda": "일정",
       "upcoming": "다가오는 회의",
@@ -29196,13 +29195,12 @@
       "saving": "생성 중",
       "submitNow": "생성 · 녹음 시작",
       "removePerson": "{{name}} 제외",
-      "host": "주최자",
+      "host": "주최",
       "findPerson": "이름 검색",
       "people": "사람",
       "noPerson": "“{{query}}” 이름이 없습니다. 이름을 다시 입력하세요.",
       "everyoneIn": "모두 들어 있습니다.",
-      "inChat": "이 채팅",
-      "card": "새 회의"
+      "inChat": "이 채팅"
     },
     "cancel": "취소",
     "day": {
@@ -29252,7 +29250,6 @@
       "rowMinutes": "회의록: {{title}}",
       "rowShared": "공유받은 회의록: {{title}}",
       "rowTask": "새 업무: {{title}}",
-      "rowEmpty": "회의록과 내 업무가 여기로 옵니다",
       "heardMessage": "**{{title}}**에서 나온 업무입니다."
     },
     "source": "나온 부분 보기",
@@ -29266,13 +29263,11 @@
       "title": "후속 업무",
       "mine": "내 몫",
       "accepted": "본인이 받음",
-      "stateDeclined": "본인 몫이 아니라고 답함",
       "owner": "“{{text}}”의 담당자",
       "chooseOwner": "담당자 선택",
       "colTask": "업무",
       "colOwner": "담당자",
       "colActions": "동작",
-      "stateUnasked": "담당자 없음",
       "assignedByMe": "내가 할당함",
       "heard": "회의 에이전트가 만듦",
       "unassign": "담당자 해제",
@@ -29482,6 +29477,7 @@
       "heardFollowUp": "· 회의 「{{title}}」에서 나온 「{{task}}」 업무를 ‘내 업무’에 넣었습니다"
     },
     "agents": {
+      "pola": "폴라",
       "waiting": "내 확인 필요",
       "working": "작업 중",
       "blocked": "막힘",
@@ -29497,7 +29493,7 @@
     "header": {
       "day": "안녕하세요, {{name}} 님",
       "handOff": "에이전트에게 맡기기",
-      "startMeeting": "회의 시작",
+      "startMeeting": "새 회의",
       "newTask": "새 업무",
       "me": "마코",
       "openMeeting": "진행 중인 회의"
@@ -29786,7 +29782,7 @@
       "confirmedBy": "{{status}} · 에이전트가 쓰고 {{name}} 님이 확인함"
     },
     "notice": {
-      "title": "확인이 필요합니다",
+      "title": "내 확인 필요",
       "open": "답변"
     }
   },

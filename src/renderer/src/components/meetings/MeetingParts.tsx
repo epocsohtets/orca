@@ -132,9 +132,13 @@ export function useMeetingText(): MeetingText {
           ? t('meetings.day.yesterday', 'Yesterday')
           : date(timestamp)
   }
+  // A due date reads as Home's: 오늘, 내일, 12월 2일 (no weekday).
   const dueDate = (dateKey: string): string => {
     const [year, month, dayOfMonth] = dateKey.split('-').map(Number)
-    return day(new Date(year, month - 1, dayOfMonth).getTime())
+    const at = new Date(year, month - 1, dayOfMonth).getTime()
+    return Math.abs(dayDistance(today, at)) <= 1
+      ? day(at)
+      : uiDateTimeFormat({ month: 'long', day: 'numeric' }, intlLocale).format(at)
   }
   // A meeting that ends on another day says so.
   const span = (meeting: Pick<Meeting, 'startsAt' | 'endsAt'>): string =>

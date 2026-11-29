@@ -92,7 +92,9 @@ export function HomeAgentsCard({
                         label={agent.stateLabel ?? stateLabels[agent.state]}
                       />
                     </td>
-                    <td className={`${CELL_CLASS} text-right whitespace-nowrap ${HOME_META_CLASS}`}>
+                    <td
+                      className={`${CELL_CLASS} text-right whitespace-nowrap tabular-nums ${HOME_META_CLASS}`}
+                    >
                       {agent.last}
                     </td>
                   </tr>

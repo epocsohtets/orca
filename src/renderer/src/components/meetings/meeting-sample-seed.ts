@@ -144,10 +144,10 @@ export function askSuggestionsFor(target: Pick<Meeting, 'id' | 'sample'>): strin
   return target.sample === 'promo'
     ? PROMO_QUESTIONS
     : target.id === 'newsletter-review'
-      ? ['구독 해지는 어떻게 하기로 했어?', '발송 시간은 언제로 바꿔?']
+      ? ['구독 해지는 어떻게 하기로 했나요?', '발송 시간은 언제로 바꾸나요?']
       : target.id === 'weekly'
         ? ['캠페인은 언제 시작해?', '견적은 누가 비교해?']
-        : ['무엇을 정했어?']
+        : ['무엇을 정했나요?']
 }
 
 /** The meetings and tasks the app starts with, relative to the scenario day. */

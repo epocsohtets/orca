@@ -36,7 +36,12 @@ export function MeetingNoticeCard(): React.JSX.Element | null {
       m.startsAt - now <= SOON_MS &&
       !isSeen(state, `notice:soon:${m.id}`)
   )
-  const item = onBotPage || !onBoard ? undefined : unread.at(-1)
+  const onMeetingsPage = useAppStore((s) => s.activeView === 'meetings')
+  // The meeting open in front of me already shows what its agent sent: no second notice over it.
+  const item =
+    onBotPage || !onBoard
+      ? undefined
+      : unread.findLast((entry) => !(onMeetingsPage && entry.meeting.id === state.selectedId))
   // Recording that someone else started on a meeting I am in.
   const recording = state.meetings.find(
     (m) =>
@@ -140,6 +145,7 @@ export function MeetingNoticeCard(): React.JSX.Element | null {
           <div className="mt-0.5 flex gap-2">
             <Button
               type="button"
+              variant="outline"
               size="sm"
               onClick={() => {
                 markSeen([notice.key])

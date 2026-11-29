@@ -17,6 +17,7 @@ import { nativeChatOpenFileLinkClick } from '@/components/native-chat/links/acti
 import { detectLanguage } from '../../../../shared/editor-language/editor-language-detect'
 import { homeLoopQuestionAt } from '@/components/home/home-task-loop'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
+import { SYSTEM_APP_FILE } from '@/lib/office-file-system-app'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 
 // shortcut: a task's conversation is a room tab (Orca's chat tab with no provider session behind it), because
@@ -271,7 +272,6 @@ export async function openTaskWorkspace(taskId: string): Promise<boolean> {
 }
 
 // Files Orca shows only as "cannot display": they go to the app this OS registers for them.
-const SYSTEM_APP_FILE = /\.(xlsx|xlsm|xls|docx|doc|pptx|ppt|hwp|hwpx)$/i
 
 /**
  * A file an agent wrote into a task's or a meeting's folder, opened as the folder's 파일 tab opens it: in the folder's

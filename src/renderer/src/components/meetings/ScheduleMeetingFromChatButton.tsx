@@ -23,7 +23,7 @@ export function ScheduleMeetingFromChatButton({
       onClick={() => openScheduleForm(conversationId, title ? { title } : {})}
     >
       <CalendarPlus aria-hidden />
-      {t('meetings.schedule', 'Create meeting')}
+      {t('meetings.schedule', 'New meeting')}
     </Button>
   )
 }

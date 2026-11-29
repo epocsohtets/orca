@@ -98,15 +98,17 @@ export function NativeChatWorkingStatus({
     verdict
   })
   const duration = formatTurnDuration(workedSeconds ?? elapsedSeconds, locale)
-  // A scripted turn's time is made up: working says so with no clock, and a settled turn names its agent only.
+  // A scripted turn's time is made up: its head names its agent only; working shows once, in the row below.
   const label =
     pendingLabel ??
     (scripted
-      ? workedSeconds == null
-        ? t('components.native-chat.status.working', NATIVE_CHAT_TURN_STATUS_COPY.working)
-        : bot?.showName
+      ? bot
+        ? bot.showName
           ? ''
-          : (bot?.name ?? '')
+          : bot.name
+        : workedSeconds == null
+          ? t('components.native-chat.status.working', NATIVE_CHAT_TURN_STATUS_COPY.working)
+          : ''
       : turnStatusLabel(key, duration, t))
   const detailsLabel = t(
     'components.native-chat.status.toggleDetails',
