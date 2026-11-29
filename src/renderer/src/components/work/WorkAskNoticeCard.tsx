@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useAppStore } from '@/store'
 import { useHomeBoard } from '@/components/home/use-home-board'
-import { taskIdOfWorkspace } from './work-task-workspace'
+import { taskIdOfWorkspace } from './work-task-workspace-owner'
 import { isSeen, markSeen, useMeetings } from '@/components/meetings/meetings-store'
 import {
   openInaxTask,

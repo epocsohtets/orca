@@ -7,6 +7,11 @@ import { activateAndRevealFolderWorkspaceWithOutcome } from '@/lib/workspace/act
 import { openRoomTab } from '@/lib/bot-group-catalog'
 import { isInaxTask, useInaxStore } from '@/lib/inax/inax-store'
 import { moveInaxTaskFolders, taskFolderName } from './inax-task-folder-move'
+import {
+  ownTaskFolderName,
+  ownTaskWorkspaceId,
+  taskIdOfWorkspace
+} from './work-task-workspace-owner'
 import { useHomeBoardStore } from '@/components/home/home-board-store'
 import { nativeChatOpenFileLinkClick } from '@/components/native-chat/links/actions/native-chat-open-file-link-click'
 import { detectLanguage } from '../../../../shared/editor-language/editor-language-detect'
@@ -25,23 +30,6 @@ export function taskRoomId(taskId: string): string {
 /** The task a room tab holds; null for a bot group's room. */
 export function taskIdOfRoom(roomId: string): string | null {
   return roomId.startsWith(TASK_ROOM_PREFIX) ? roomId.slice(TASK_ROOM_PREFIX.length) : null
-}
-
-/** The task whose workspace this is; null for every other workspace. */
-export function taskIdOfWorkspace(
-  loops: Record<string, { workspaceId?: string }>,
-  workspaceKey: string | null
-): string | null {
-  if (!workspaceKey) {
-    return null
-  }
-  return (
-    Object.keys(loops).find(
-      (taskId) =>
-        loops[taskId].workspaceId !== undefined &&
-        folderWorkspaceKey(loops[taskId].workspaceId) === workspaceKey
-    ) ?? null
-  )
 }
 
 const creating = new Map<string, Promise<string | null>>()
@@ -188,9 +176,20 @@ export async function ensureSampleFolderWorkspace({
 }
 
 async function createTaskWorkspace(taskId: string, title: string): Promise<string | null> {
+  const root = useAppStore.getState().settings?.workspaceDir
+  if (!root) {
+    return null
+  }
+  const sampleFolder = isInaxTask(taskId) ? INAX_TASK_FOLDER : SAMPLE_TASK_FOLDER
   const workspaceId = await ensureSampleFolderWorkspace({
-    sampleFolder: isInaxTask(taskId) ? INAX_TASK_FOLDER : SAMPLE_TASK_FOLDER,
-    name: title,
+    sampleFolder,
+    // Each task has a folder of its own, so two tasks of one title never share a workspace or a chat.
+    name: ownTaskFolderName(
+      useHomeBoardStore.getState().loops,
+      taskId,
+      title,
+      `${root}${pathSeparator(root)}${sampleFolder}`
+    ),
     title,
     groupName: translate('appRail.work', 'Work')
   })
@@ -216,7 +215,7 @@ async function createTaskWorkspace(taskId: string, title: string): Promise<strin
 
 /** A workspace per task, in a folder under the work folder location, made without asking. */
 export function ensureTaskWorkspace(taskId: string, title: string): Promise<string | null> {
-  const known = useHomeBoardStore.getState().loops[taskId]?.workspaceId
+  const known = ownTaskWorkspaceId(useHomeBoardStore.getState().loops, taskId)
   if (known) {
     return Promise.resolve(known)
   }
@@ -239,7 +238,9 @@ export function ensureTaskWorkspace(taskId: string, title: string): Promise<stri
  */
 export async function openTaskWorkspace(taskId: string): Promise<boolean> {
   const workspaceId =
-    useHomeBoardStore.getState().loops[taskId]?.workspaceId ?? (await creating.get(taskId)) ?? null
+    ownTaskWorkspaceId(useHomeBoardStore.getState().loops, taskId) ??
+    (await creating.get(taskId)) ??
+    null
   if (!workspaceId) {
     return false
   }
