@@ -311,20 +311,17 @@ function BotItemGroup({
       <BotPanelSectionHeader
         title={botItemGroupName(id, t)}
         fold={{ open, onOpenChange: setOpen }}
-        // Open, the rows count themselves; folded, nothing else says what it hides. Needs you always says how
-        // many: the number the owner checks against the badge.
+        // Every group says how many, open or folded: a count on some heads and not others read as a difference.
         summary={
-          open && id !== 'needs_you' ? null : (
-            <>
-              {count}
-              {fresh.length > 0 ? (
-                <span className="text-foreground">
-                  {' · '}
-                  {t('bots.items.group.new', '{{count}} new', { count: fresh.length })}
-                </span>
-              ) : null}
-            </>
-          )
+          <>
+            {count}
+            {fresh.length > 0 ? (
+              <span className="text-foreground">
+                {' · '}
+                {t('bots.items.group.new', '{{count}} new', { count: fresh.length })}
+              </span>
+            ) : null}
+          </>
         }
         actions={
           onCancelAll && items.length > 0 ? (

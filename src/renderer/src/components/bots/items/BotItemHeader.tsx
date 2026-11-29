@@ -31,7 +31,6 @@ import { botItemPickName, botItemStatusName } from './bot-item-status-name'
 import { botHostTakes } from '../bot-host-capability'
 import { localBotItems } from '@/lib/local-bot-items'
 import { BOTS_ITEM_WAITING_CAPABILITY } from '../../../../../shared/bot-runtime-capabilities'
-import { NativeChatMessageTimestamp } from '../../native-chat/messages/rows/NativeChatMessageTimestamp'
 
 export function BotItemHeader({
   bot,
@@ -80,31 +79,14 @@ export function BotItemHeader({
             onStatus={onStatus}
             snoozing={snoozing}
           />
-          {/* The date stays whole; the chat title truncates, and a narrow pane drops it (the title's
-              number and the Chat row already say both); so does Needs you beside the status. */}
-          <p className="flex min-w-0 gap-1 text-xs text-muted-foreground">
-            {item.due ? (
-              <span
-                className={
-                  item.due.late
-                    ? 'shrink-0 font-medium text-destructive'
-                    : 'shrink-0 text-foreground'
-                }
-              >
-                {item.due.label}
-                <span className="font-normal text-muted-foreground"> ·</span>
-              </span>
-            ) : null}
-            {/* The number is the title's already. */}
-            <span className="min-w-0 truncate @max-[360px]:hidden [[data-needs-you]~p_&]:hidden">
-              {chatTitle}
-              {Number.isNaN(new Date(item.createdAt).getTime()) ? null : ' ·'}
+          {/* Only the due date: when it was made is the activity's first line, and its chat is the Chat row. */}
+          {item.due ? (
+            <span
+              className={`shrink-0 text-xs ${item.due.late ? 'font-medium text-destructive' : 'text-foreground'}`}
+            >
+              {item.due.label}
             </span>
-            <NativeChatMessageTimestamp
-              timestamp={item.createdAt}
-              className="shrink-0 text-muted-foreground"
-            />
-          </p>
+          ) : null}
         </div>
         {snoozed && item.snoozedUntil !== null ? (
           <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
@@ -218,14 +200,19 @@ function StatusMenu({
           ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
-      {shown !== item.status && item.status === 'needs_you' ? (
+      {/* Beside the chip, what Orca's status adds to it: Needs you, or what it waits on (the words Home's row
+          shows), so the task reads the same in both places. */}
+      {shown !== item.status && (item.status === 'needs_you' || item.status === 'waiting') ? (
         <span
-          data-needs-you=""
-          className="flex shrink-0 items-center gap-1 text-xs text-foreground"
+          data-needs-you={item.status === 'needs_you' ? '' : undefined}
+          className="flex min-w-0 items-center gap-1 text-xs text-foreground"
         >
-          <BotItemStatusIcon status="needs_you" />
-          {botItemStatusName('needs_you', t)}
-          <span className="text-muted-foreground">·</span>
+          <BotItemStatusIcon status={item.status} />
+          <span className="truncate">
+            {item.status === 'waiting' && item.wait
+              ? item.wait.text
+              : botItemStatusName(item.status, t)}
+          </span>
         </span>
       ) : null}
     </>
