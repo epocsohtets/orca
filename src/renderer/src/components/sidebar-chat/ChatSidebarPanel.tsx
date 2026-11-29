@@ -12,6 +12,7 @@ import type { MeetingTaskStatus } from '@/components/meetings/meeting-types'
 import { useMeetings } from '@/components/meetings/meetings-store'
 import type { BotItemStatus } from '../../../../shared/bots/bot-items'
 import { SidebarChatAvatar } from './SidebarChatAvatar'
+import { SIDEBAR_CHAT_SELF } from './sidebar-chat-mock-data'
 import {
   MEETING_AGENT_CHAT_ID,
   chatConversation,
@@ -121,21 +122,20 @@ function SharedMeetings({ personId }: { personId: string }): React.JSX.Element |
 
 function Members({ ids }: { ids: readonly string[] }): React.JSX.Element {
   const t = useTranslate()
+  const viewerId = useMeetings((state) => state.viewerId)
   return (
     <BotPanelSection title={t('sidebarChat.panel.members', 'Members')}>
-      {ids.map((id) => (
-        <BotPanelRow
-          key={id}
-          icon={
-            <SidebarChatAvatar
-              name={personName(id)}
-              kind="dm"
-              className="size-4 rounded-[4px] border-0 bg-muted text-3xs"
-            />
-          }
-          title={personName(id)}
-        />
-      ))}
+      {ids.map((id) => {
+        // As the conversation calls the one looking.
+        const name = id === viewerId ? SIDEBAR_CHAT_SELF : personName(id)
+        return (
+          <BotPanelRow
+            key={id}
+            icon={<SidebarChatAvatar name={name} kind="dm" className="size-5 rounded text-3xs" />}
+            title={name}
+          />
+        )
+      })}
     </BotPanelSection>
   )
 }

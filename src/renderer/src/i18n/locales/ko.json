@@ -29222,7 +29222,7 @@
     "status": {
       "todo": "할 일",
       "inProgress": "진행 중",
-      "done": "완료"
+      "done": "종료"
     },
     "chat": {
       "setUp": "{{name}} 님이 회의를 생성했습니다: {{title}}",

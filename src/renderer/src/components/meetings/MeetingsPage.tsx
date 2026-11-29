@@ -56,7 +56,7 @@ export default function MeetingsPage(): React.JSX.Element {
     useMeetings.setState({ selectedId: id, composing: null, focus: null, depth: 'brief' })
   }
   const mine = visible.filter((m) => isParticipant(m, viewerId))
-  // Today's meetings that ended stay in the list, marked 완료.
+  // Today's meetings that ended stay in the list, marked 종료.
   const upcoming = mine
     .filter((m) => !m.minutes || sameDay(m.startsAt, day))
     .sort((a, b) => a.startsAt - b.startsAt)

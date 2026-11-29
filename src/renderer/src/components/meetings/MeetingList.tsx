@@ -42,7 +42,7 @@ export function MeetingList({
   meetings: readonly Meeting[]
   projects: Record<HomeProjectId, HomeProject>
   onSelect: (id: string) => void
-  /** A meeting that ended carries 완료: the list is of meetings to come and today's. */
+  /** A meeting that ended carries 종료: the list is of meetings to come and today's. */
   markEnded?: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()

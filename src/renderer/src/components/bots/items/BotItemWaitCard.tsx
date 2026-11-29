@@ -5,7 +5,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { localBotItemStatus } from '@/lib/local-bot-items'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
 import { NativeChatMessageTimestamp } from '../../native-chat/messages/rows/NativeChatMessageTimestamp'
-import { BotItemStatusIcon } from './BotItemStatusIcon'
+import { Hourglass } from 'lucide-react'
 
 /** What the item waits on; none when it only repeats the status the header names. */
 export function botItemShownWait(item: BotItem): BotItem['wait'] | null {
@@ -27,8 +27,9 @@ export function BotItemWaitCard({ item }: { item: BotItem }): React.JSX.Element 
       aria-label={title}
       className="-mx-2 flex min-w-0 items-center gap-2 rounded-[10px] bg-foreground/[0.035] px-2 py-1.5 inset-ring inset-ring-border dark:bg-muted"
     >
-      <span className="flex size-5 shrink-0 items-center justify-center">
-        <BotItemStatusIcon status="waiting" />
+      {/* Not the Waiting status glyph: beside the header's status, that read as a second status. */}
+      <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
+        <Hourglass aria-hidden className="size-3.5" />
       </span>
       <span className="min-w-0 flex-1 truncate text-[13px] leading-[19px] text-foreground">
         {wait.text}
