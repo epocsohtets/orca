@@ -6,7 +6,7 @@ import {
   type BotItemAsk
 } from '../../../../shared/bots/bot-item-ask'
 import type { BotItemActor, BotItemStatus } from '../../../../shared/bots/bot-items'
-import type { HomeTask } from './home-board'
+import { homeTaskNeedsMe, type HomeTask } from './home-board'
 import type { HomeDayEndCard } from './home-day-end'
 import { INAX_STATUSES, type InaxStatus } from './home-task-loop'
 import { inaxStatusLabels } from './home-task-loop-script'
@@ -103,7 +103,7 @@ export function makeHomeItemEntry(
     : BOT_STATUS[task.status ?? 'todo']
   const status: BotItemStatus = task.done
     ? 'done'
-    : open || task.who === 'waiting'
+    : homeTaskNeedsMe(task)
       ? 'needs_you'
       : task.who === 'agentWorking'
         ? 'working'

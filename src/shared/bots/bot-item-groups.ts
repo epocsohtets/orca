@@ -67,6 +67,8 @@ export function regroupBotItems(
   own: {
     columns: readonly Omit<BotItemListGroup, 'items'>[]
     keyOf: (item: BotItem) => string | null
+    /** The server's own order within a group (its board's); unset, Orca's. */
+    rank?: (item: BotItem) => number
   },
   now: number,
   seenEventId: string
@@ -85,7 +87,12 @@ export function regroupBotItems(
     })
   }
   for (const group of placed) {
-    group.items.sort(byChange((item) => isBotItemUnseen(item, seenEventId), now))
+    const { rank } = own
+    group.items.sort(
+      rank
+        ? (a, b) => rank(a) - rank(b)
+        : byChange((item) => isBotItemUnseen(item, seenEventId), now)
+    )
   }
   return next
 }

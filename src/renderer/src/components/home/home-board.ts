@@ -180,6 +180,12 @@ export function sortHomeTasks(tasks: readonly HomeTask[]): HomeTask[] {
   return [...tasks].sort((a, b) => rank(a) - rank(b))
 }
 
+/** 내 확인 필요: my answer or decision is awaited (an agent's question, a meeting's invitation). One rule for Home's
+ *  tab, the item panel's group and the board's chip; a task waiting on someone else or with a draft up is not it. */
+export function homeTaskNeedsMe(task: { who?: HomeTaskWho; done: boolean }): boolean {
+  return task.who === 'waiting' && !task.done
+}
+
 export function homeTaskTab(task: HomeTask): HomeTaskTab[] {
   if (task.done) {
     return ['done']
@@ -189,7 +195,7 @@ export function homeTaskTab(task: HomeTask): HomeTaskTab[] {
   if (!task.meetingAsk) {
     tabs.push('today')
   }
-  if (task.who === 'waiting') {
+  if (homeTaskNeedsMe(task)) {
     tabs.push('waiting')
   }
   // One kind per count: late is past its date. Awaiting a reply is the row's chip, not a second kind here.

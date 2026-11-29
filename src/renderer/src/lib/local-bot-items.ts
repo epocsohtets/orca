@@ -16,6 +16,7 @@ export type LocalBotItems = {
   groups?: () => {
     columns: readonly Omit<BotItemListGroup, 'items'>[]
     keyOf: (item: BotItem) => string | null
+    rank?: (item: BotItem) => number
   }
 }
 

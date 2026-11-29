@@ -65,7 +65,8 @@ type MeetingsState = {
   tick: number
 }
 
-function initialState(): MeetingsState {
+/** The sample as it first was, today. */
+export function initialState(): MeetingsState {
   const day = scenarioDay(Date.now())
   return {
     day,

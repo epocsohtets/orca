@@ -13,6 +13,7 @@ export function homeItemGroups(
 ): {
   columns: { key: string; title: string; folded: boolean }[]
   keyOf: (item: BotItem) => string | null
+  rank: (item: BotItem) => number
 } {
   const tasks = entries.filter((entry) => entry.taskId)
   const inax = tasks.flatMap((entry) => (entry.inaxStatus ? [entry.inaxStatus] : []))
@@ -21,6 +22,7 @@ export function homeItemGroups(
     inax.length > 0
       ? inaxBoardColumns(t, inax)
       : INAX_STATUSES.map((id) => ({ id, label: labels[id] }))
+  const order = new Map(tasks.map((entry, index) => [entry.item.uid, index]))
   const keys = new Map(
     tasks.map((entry) => [
       entry.item.uid,
@@ -33,6 +35,8 @@ export function homeItemGroups(
       title: label,
       folded: id === 'done' || id === 'DONE'
     })),
-    keyOf: (item) => keys.get(item.uid) ?? null
+    keyOf: (item) => keys.get(item.uid) ?? null,
+    // The Work board's order: the board lists the tasks as Home builds them.
+    rank: (item) => order.get(item.uid) ?? Infinity
   }
 }
