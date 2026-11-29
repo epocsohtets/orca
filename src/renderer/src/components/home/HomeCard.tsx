@@ -8,6 +8,7 @@ import {
   FileText,
   MoreHorizontal
 } from 'lucide-react'
+import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -79,7 +80,8 @@ export function HomeCard({
   const headingId = useId()
   const section = (
     <section aria-labelledby={headingId} className="@container/home-card flex min-w-0 flex-col">
-      <div className="flex h-11 items-center gap-3 px-4">
+      {/* Why wrap: a narrow card puts its tabs on a line under the title rather than squeezing them over it. */}
+      <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5">
         <h2
           id={headingId}
           title={titleTip}
@@ -95,18 +97,25 @@ export function HomeCard({
         {/* Why a group pushed right: a narrow header drops the aside, and the tabs keep their place. */}
         <div className="ml-auto flex min-w-0 items-center gap-3">
           {tabs ? (
-            <TabsList size="sm" aria-label={tabs.label} className="min-w-0 shrink">
+            // A very narrow card wraps its tabs to a second line rather than cutting their names.
+            <TabsList
+              size="sm"
+              aria-label={tabs.label}
+              className="min-w-0 shrink @max-[20rem]/home-card:h-auto! @max-[20rem]/home-card:flex-wrap @max-[20rem]/home-card:justify-start"
+            >
               {tabs.items.map((item) => (
                 <TabsTrigger
                   key={item.value}
                   value={item.value}
-                  className="min-w-0 flex-[0_1_auto]"
+                  className="min-w-0 flex-[0_1_auto] @max-[20rem]/home-card:h-6 @max-[20rem]/home-card:flex-none"
                   {...item.data}
                 >
                   {/* A narrow header cuts a long tab name before it pushes the link out of the card. */}
                   <span className="min-w-[2em] truncate">{item.label}</span>
                   {item.count === undefined ? null : (
-                    <span className="text-muted-foreground tabular-nums">{item.count}</span>
+                    <span className="shrink-0 text-muted-foreground tabular-nums">
+                      {item.count}
+                    </span>
                   )}
                 </TabsTrigger>
               ))}
@@ -203,6 +212,17 @@ export function HomeStateIcon({ state }: { state: HomeRowState }): React.JSX.Ele
   return <Icon aria-hidden className={state === 'waiting' ? 'text-status-warning' : undefined} />
 }
 
+/** The one word for where a task stands, as its row's chip says it on Home and its card says it on Work. */
+export function useHomeChipWords(): Record<NonNullable<HomeTaskWho>, string> {
+  const t = useTranslate()
+  return {
+    waiting: t('home.chip.waiting', 'Needs me'),
+    blocked: t('home.chip.blocked', 'Awaiting reply'),
+    agentWorking: t('home.chip.working', 'Working'),
+    draft: t('home.chip.draft', 'Draft ready')
+  }
+}
+
 /** A row's one state word, after its title. */
 export function HomeChip({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
@@ -266,14 +286,19 @@ export function HomeRow({
           {icon}
         </span>
       )}
+      {/* The title is the last thing cut: the project goes first, then (a very narrow card) the chip and date. */}
       <span className="min-w-0 truncate text-foreground">{title}</span>
-      {chip ? <HomeChip>{chip}</HomeChip> : null}
+      {chip ? (
+        <span className="contents @max-[20rem]/home-card:hidden">
+          <HomeChip>{chip}</HomeChip>
+        </span>
+      ) : null}
       <span className="min-w-0 flex-1" />
       <span className="flex shrink-0 items-center gap-6">
         {project ? (
           // A narrow card leaves the project to the item's own page: a dot alone says nothing.
           // Why two spans: `flex` on the same span would win over the container rule that hides it.
-          <span className="@max-[30rem]/home-card:hidden">
+          <span className="@max-[40rem]/home-card:hidden">
             <span className="flex w-[140px] items-center gap-1.5">
               <span
                 aria-hidden
@@ -287,7 +312,7 @@ export function HomeRow({
         {people}
         {date === undefined ? null : (
           <span
-            className={`w-[72px] text-right text-xs leading-4 whitespace-nowrap tabular-nums ${dateAlert ? 'text-destructive' : 'text-muted-foreground'}`}
+            className={`w-[72px] text-right @max-[20rem]/home-card:hidden text-xs leading-4 whitespace-nowrap tabular-nums ${dateAlert ? 'text-destructive' : 'text-muted-foreground'}`}
           >
             {date}
           </span>
@@ -312,7 +337,9 @@ export function HomeRow({
         main
       )}
       {action === undefined ? null : (
-        <span className="ml-6 flex min-w-12 shrink-0 justify-end">{action}</span>
+        <span className="ml-6 flex min-w-12 shrink-0 justify-end @max-[20rem]/home-card:ml-2 @max-[20rem]/home-card:min-w-0">
+          {action}
+        </span>
       )}
     </li>
   )

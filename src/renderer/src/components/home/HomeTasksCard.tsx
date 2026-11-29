@@ -2,7 +2,7 @@ import React from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { TabsContent } from '@/components/ui/tabs'
-import { HomeCard, HomeRow, HomeStateIcon } from './HomeCard'
+import { HomeCard, HomeRow, HomeStateIcon, useHomeChipWords } from './HomeCard'
 import {
   homeTaskTab,
   sortHomeTasks,
@@ -45,12 +45,7 @@ export function HomeTasksCard({
     late: t('home.tasks.late', 'Late'),
     done: t('home.tasks.done', 'Done')
   }
-  const chips: Record<NonNullable<HomeTask['who']>, string> = {
-    waiting: t('home.chip.waiting', 'Needs me'),
-    blocked: t('home.chip.blocked', 'Awaiting reply'),
-    agentWorking: t('home.chip.working', 'Working'),
-    draft: t('home.chip.draft', 'Draft ready')
-  }
+  const chips = useHomeChipWords()
   const byTab = (key: HomeTaskTab): HomeTask[] =>
     sortHomeTasks(tasks.filter((task) => homeTaskTab(task).includes(key)))
   const shown = byTab(tab)
@@ -77,9 +72,13 @@ export function HomeTasksCard({
         }))
       }}
       action={
-        <Button type="button" variant="ghost-muted" size="xs" onClick={onOpenTaskList}>
-          {t('home.tasks.openList', 'Task list')}
-        </Button>
+        // A very narrow card leaves the list to the rail's 업무, so its tabs keep their names. Why the span: the
+        // button's own `inline-flex` wins over the container rule that hides it.
+        <span className="@max-[20rem]/home-card:hidden">
+          <Button type="button" variant="ghost-muted" size="xs" onClick={onOpenTaskList}>
+            {t('home.tasks.openList', 'Task list')}
+          </Button>
+        </span>
       }
     >
       <TabsContent value={tab}>
@@ -102,14 +101,14 @@ export function HomeTasksCard({
                 onClick={go}
                 action={
                   // One width for every row's slot, so the date column stays on one line.
-                  <span className="flex w-[104px] justify-end">
+                  <span className="flex w-[104px] justify-end @max-[20rem]/home-card:w-auto!">
                     {waiting ? (
                       <Button type="button" variant="outline" size="xs" onClick={go}>
                         {t('home.tasks.answer', 'Answer')}
                       </Button>
                     ) : startable(task) ? (
                       // Shown on the row's hover or focus only (R3); its slot stays, so dates keep their column.
-                      <span className="flex opacity-0 group-focus-within/home-row:opacity-100 group-hover/home-row:opacity-100 pointer-coarse:opacity-100">
+                      <span className="flex opacity-0 group-focus-within/home-row:opacity-100 group-hover/home-row:opacity-100 pointer-coarse:opacity-100 @max-[20rem]/home-card:hidden!">
                         <Button
                           type="button"
                           variant="outline"
