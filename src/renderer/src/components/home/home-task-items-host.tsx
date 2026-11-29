@@ -4,7 +4,9 @@ import { useEffect, useMemo } from 'react'
 import { create } from 'zustand'
 import { useTranslate } from '@/i18n/use-translate'
 import { emitBotsChangedWindowEvent } from '@/lib/bots-changed-window-event'
-import { serveLocalBotItems } from '@/lib/local-bot-items'
+import { serveLocalBotItems, type LocalItemStatuses } from '@/lib/local-bot-items'
+import { INAX_CLASSIC_STATUSES, inaxItemStatus, inaxStatusName } from '@/lib/inax/inax-status-map'
+import { moveInaxTask, moveInaxTaskWithNotice } from '@/lib/inax/inax-store'
 import { openInaxTask } from '@/components/task-page/inax/inax-source-selection'
 import { openMeeting } from '@/components/meetings/meeting-navigation'
 import { respondToInvitation } from '@/components/meetings/meetings-store'
@@ -255,6 +257,12 @@ function applyWrite(write: NonNullable<ReturnType<typeof homeItemAnswerWrite>>):
       }
       return
     case 'dayEnd':
+      saveHomeDayEnd(write.save)
+      // 백로그 and 보류 are inAX's alone: no 업무 status carries them, so the move goes to inAX here.
+      if (write.inaxStatus && write.save.kind === 'task') {
+        void moveInaxTask(write.save.taskId, write.inaxStatus)
+      }
+      return
     case 'records':
       saveHomeDayEnd(write.save)
   }
@@ -385,15 +393,41 @@ export function HomeTaskItemsHost(): null {
     // The chip names the task's own status; Orca's status (Needs you, Waiting for 검토 요청) keeps grouping it.
     const statusOf = (item: BotItem): BotItemStatus | undefined =>
       listed().find((entry) => entry.item.uid === item.uid)?.own
-    return serveLocalBotItems(HOME_TASKS_BOT_ID, { call, openChat, statuses, statusOf })
+    // An inAX task has inAX's five statuses, by the board's words, and moves on inAX at once (owner, item 155).
+    const itemStatuses = (item: BotItem): LocalItemStatuses | undefined => {
+      const entry = listed().find((candidate) => candidate.item.uid === item.uid)
+      const taskId = entry?.taskId
+      if (!taskId || !entry.inaxStatus) {
+        return undefined
+      }
+      return {
+        current: entry.inaxStatus,
+        options: INAX_CLASSIC_STATUSES.map((key) => ({
+          key,
+          label: inaxStatusName(t, key),
+          icon: inaxItemStatus(key),
+          ...(key === 'BACKLOG' ? { glyph: 'backlog' as const } : {})
+        })),
+        select: (key) => moveInaxTaskWithNotice(taskId, key, entry.item.title)
+      }
+    }
+    return serveLocalBotItems(HOME_TASKS_BOT_ID, {
+      call,
+      openChat,
+      statuses,
+      statusOf,
+      itemStatuses
+    })
   }, [t])
   useEffect(() => {
     const before = JSON.stringify(
-      entries.map((entry) => [entry.item, entry.events.length, entry.own])
+      entries.map((entry) => [entry.item, entry.events.length, entry.own, entry.inaxStatus])
     )
     entries = built
     if (
-      JSON.stringify(built.map((entry) => [entry.item, entry.events.length, entry.own])) !== before
+      JSON.stringify(
+        built.map((entry) => [entry.item, entry.events.length, entry.own, entry.inaxStatus])
+      ) !== before
     ) {
       changed()
     }

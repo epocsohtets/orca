@@ -32094,5 +32094,36 @@
       "hours": "{{count}}h",
       "days": "{{count}}d"
     }
+  },
+  "inax": {
+    "status": {
+      "backlog": "Backlog",
+      "onHold": "On hold"
+    },
+    "error": {
+      "unauthorized": "This token is wrong or has expired.",
+      "forbidden": "This inAX account cannot change this task.",
+      "offline": "Cannot reach inAX. Check your network.",
+      "failed": "inAX returned an error. Try again.",
+      "noReview": "inAX has no \"Review requested\" status. The task did not move."
+    },
+    "demo": {
+      "showSample": "Show sample tasks"
+    },
+    "signIn": {
+      "tokenLabel": "Personal API token",
+      "where": "Create a token in inAX settings.",
+      "storage": "The token is stored encrypted on this device.",
+      "tokenPlaceholder": "inax_pat_..."
+    },
+    "statusTo": {
+      "backlog": "to Backlog",
+      "onHold": "to On hold"
+    }
+  },
+  "work": {
+    "board": {
+      "showAll": "Show all {{count}}"
+    }
   }
 }

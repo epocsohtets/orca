@@ -12,24 +12,60 @@ import {
 import { MeetingViewerRadioGroup } from '@/components/meetings/MeetingViewerMenu'
 import { MAKO } from '@/components/meetings/meeting-people'
 import { signInInaxMock } from '@/lib/inax-mock-account'
+import {
+  loadInaxComments,
+  loadInaxTasks,
+  moveInaxTaskWithNotice,
+  useInaxStore
+} from '@/lib/inax/inax-store'
+import { InaxErrorLine } from '@/components/integrations/task-trackers/inax-error-line'
+import { inaxBoardColumns } from '@/lib/inax/inax-status-map'
+import { INAX_STATUSES } from '@/components/home/home-task-loop'
 import { useHomeBoard } from '@/components/home/use-home-board'
 import { resetSample } from '@/components/home/home-sample-reset'
 import { setHomeTaskStatus, startHomeLoop } from '@/components/home/home-board-actions'
 import { homeAgentName, type HomeTask } from '@/components/home/home-board'
 import { WorkBoard } from './WorkBoard'
+import { openInaxSignIn } from '@/components/integrations/task-trackers/inax-account-pointer'
 import { HomeTaskItem } from '@/components/home/HomeItemsPanel'
 
 /**
  * Work: the board of my tasks. A task I started with an agent opens its workspace; any other task opens
  * beside the board.
  */
+const DONE_SHOWN_MS = 14 * 24 * 60 * 60 * 1000
+
 export function WorkSurface(): React.JSX.Element {
   const t = useTranslate()
   const taskId = useInaxSourceSelection((state) => state.taskId)
-  const { view, viewerId, projects, signedIn } = useHomeBoard()
-  const own = viewerId === MAKO
+  const { view, viewerId, projects, signedIn, real, now } = useHomeBoard()
+  const own = real || viewerId === MAKO
+  const inaxError = useInaxStore((state) => state.error)
+  const inaxTasks = useInaxStore((state) => state.tasks)
+  // inAX gives every task I ever finished; the 완료 column shows the last two weeks and folds the rest.
+  const oldDone = new Set(
+    (inaxTasks ?? []).flatMap((entry) =>
+      entry.status === 'DONE' &&
+      entry.updatedAt &&
+      Date.parse(entry.updatedAt) < now - DONE_SHOWN_MS
+        ? [entry.id]
+        : []
+    )
+  )
+  useEffect(() => {
+    // Opening the board reads inAX again: a change made on inAX's own site shows here.
+    if (real) {
+      void loadInaxTasks()
+    }
+  }, [real])
   // A follow-up task of a meeting that is someone else's opens too, as its panel beside the board.
   const task = [...view.boardTasks, ...view.otherTasks].find((entry) => entry.id === taskId)
+  const openTaskId = task?.id ?? null
+  useEffect(() => {
+    if (real && openTaskId) {
+      void loadInaxComments(openTaskId)
+    }
+  }, [real, openTaskId])
   useEffect(() => {
     if (taskId !== null && !task && signedIn) {
       useInaxSourceSelection.setState({ taskId: null })
@@ -54,13 +90,20 @@ export function WorkSurface(): React.JSX.Element {
     return (
       <>
         <RailPageBand>
-          <h1 className="text-[15px] font-semibold tracking-tight">{title}</h1>
+          <h1 className="min-w-0 flex-1 truncate text-[15px] font-semibold tracking-tight">
+            {title}
+          </h1>
+          <DemoMenu>
+            <DropdownMenuItem onSelect={signInInaxMock}>
+              {t('inax.demo.showSample', 'Show sample tasks')}
+            </DropdownMenuItem>
+          </DemoMenu>
         </RailPageBand>
         <div className="flex flex-col items-start gap-3 p-6">
           <p className="text-sm text-foreground">
             {t('taskLoop.gate.line', 'Sign in to inAX and your tasks appear here.')}
           </p>
-          <Button type="button" size="sm" data-inax-sign-in="" onClick={signInInaxMock}>
+          <Button type="button" size="sm" data-inax-sign-in="" onClick={openInaxSignIn}>
             {t('auto.components.settings.inaxAccount.signIn', 'Sign in with inAX')}
           </Button>
         </div>
@@ -78,7 +121,7 @@ export function WorkSurface(): React.JSX.Element {
         <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
           {t('auto.components.TaskPage.inaxSource', 'inAX')}
         </span>
-        {demo}
+        {real ? inaxError ? <InaxErrorLine error={inaxError} /> : null : demo}
       </RailPageBand>
       <div className="flex min-h-0 flex-1">
         <WorkBoard
@@ -87,11 +130,28 @@ export function WorkSurface(): React.JSX.Element {
           readOnly={!own}
           openId={task?.id ?? null}
           onOpen={openInaxTask}
-          onMove={(id, status) =>
-            setHomeTaskStatus(id, status, view.boardTasks.find((entry) => entry.id === id)?.title)
-          }
+          onMove={(id, column) => {
+            const title = view.boardTasks.find((entry) => entry.id === id)?.title
+            if (real) {
+              moveInaxTaskWithNotice(id, column, title ?? '')
+              return
+            }
+            const status = INAX_STATUSES.find((entry) => entry === column)
+            if (status) {
+              setHomeTaskStatus(id, status, title)
+            }
+          }}
           onStart={start}
           agentOf={(entry) => homeAgentName(view.agents, entry)}
+          folded={real ? oldDone : undefined}
+          columns={
+            real
+              ? inaxBoardColumns(
+                  t,
+                  view.boardTasks.flatMap((entry) => (entry.inaxStatus ? [entry.inaxStatus] : []))
+                )
+              : undefined
+          }
         />
         {panel}
       </div>

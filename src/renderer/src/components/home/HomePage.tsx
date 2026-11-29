@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { RailPage, RailPageScroll } from '@/components/rail-page/RailPage'
 import { openInaxTask } from '@/components/task-page/inax/inax-source-selection'
 import { useAllAgentPaneThreads } from '@/components/activity/threads/use-agent-pane-threads'
-import { signInInaxMock } from '@/lib/inax-mock-account'
+import { openInaxSignIn } from '@/components/integrations/task-trackers/inax-account-pointer'
 import { useBots } from '@/lib/bot-catalog'
 import { homeTaskTab, type HomeTaskTab } from './home-board'
 import { useHomeBoardStore } from './home-board-store'
@@ -192,7 +192,7 @@ export default function HomePage(): React.JSX.Element {
                       'Your tasks, their deadlines and what waits on you'
                     ),
                     action: t('auto.components.settings.inaxAccount.signIn', 'Sign in with inAX'),
-                    run: signInInaxMock
+                    run: openInaxSignIn
                   },
                   {
                     id: 'app',
@@ -261,7 +261,7 @@ export default function HomePage(): React.JSX.Element {
                           type="button"
                           size="sm"
                           data-inax-sign-in=""
-                          onClick={signInInaxMock}
+                          onClick={openInaxSignIn}
                         >
                           {t('auto.components.settings.inaxAccount.signIn', 'Sign in with inAX')}
                         </Button>

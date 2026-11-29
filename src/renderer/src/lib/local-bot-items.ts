@@ -9,6 +9,14 @@ export type LocalBotItems = {
   statuses?: readonly { status: BotItemStatus; label: string }[]
   /** Which of `statuses` the item is in, when Orca's status (which groups it) says something else. */
   statusOf?: (item: BotItem) => BotItemStatus | undefined
+  /** An item whose tracker has statuses of its own, other than `statuses`: its chip and menu use these. */
+  itemStatuses?: (item: BotItem) => LocalItemStatuses | undefined
+}
+
+export type LocalItemStatuses = {
+  current: string
+  options: readonly { key: string; label: string; icon: BotItemStatus; glyph?: 'backlog' }[]
+  select: (key: string) => void
 }
 
 const served = new Map<string, LocalBotItems>()
@@ -24,6 +32,12 @@ export function serveLocalBotItems(botId: string, items: LocalBotItems): () => v
 
 export function localBotItems(botId: unknown): LocalBotItems | undefined {
   return typeof botId === 'string' ? served.get(botId) : undefined
+}
+
+/** The glyph of the status the item is in, when its server draws that status apart (inAX's 백로그). */
+export function localBotItemGlyph(item: BotItem): 'backlog' | undefined {
+  const own = localBotItems(item.owner.botId)?.itemStatuses?.(item)
+  return own?.options.find((option) => option.key === own.current)?.glyph
 }
 
 /** The item's status by its server's own name, when its server has statuses of its own. */

@@ -79,6 +79,8 @@ export function buildHomeBoardView(
     app: string | undefined
     duration: (minutes: number) => string
     meetings: HomeMeetingsInput
+    /** My tasks read from inAX; null shows the sample. */
+    inaxTasks: HomeTask[] | null
   }
 ): HomeBoardView {
   const { board, minutes, phase, sampleDay, intlLocale } = args
@@ -106,7 +108,8 @@ export function buildHomeBoardView(
     at: (workdays, clock) => addWorkdays(sampleDay, workdays) + clock * 60_000
   }
   // The written sample is 마코's day. Seen as someone else, the board holds only what the meetings give them.
-  const own = args.meetings.viewerId === MAKO
+  // Signed in to inAX, the board is mine: the sample's "who is looking" is a demo control.
+  const own = args.inaxTasks !== null || args.meetings.viewerId === MAKO
   const dayLabel = (dayStart: number): string => {
     const away = calendarDaysBetween(sampleDay, dayStart)
     return away === 0
@@ -150,7 +153,7 @@ export function buildHomeBoardView(
             )
     })
   // 마코's tasks as inAX holds them: her own list, and what a colleague sees of it on the board.
-  const sampleTasks = buildHomeTasks(t, sample)
+  const sampleTasks = args.inaxTasks ?? buildHomeTasks(t, sample)
   const tasks = withLoops([
     ...applyHomeBoardState(own ? sampleTasks : [], board, {
       resumed: t('home.task.resumed', 'Agent working · picked up my answer'),
@@ -159,7 +162,8 @@ export function buildHomeBoardView(
       doneReport: t('home.report.done', 'I finished this task.')
     }),
     ...fromMeetings.waiting,
-    ...fromMeetings.tasks
+    // The sample meetings' follow-ups are not on inAX.
+    ...(args.inaxTasks ? [] : fromMeetings.tasks)
   ]).map((task) =>
     task.waitSince === undefined
       ? task

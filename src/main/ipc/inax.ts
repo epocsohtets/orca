@@ -1,0 +1,93 @@
+import { ipcMain } from 'electron'
+import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
+import { InaxApiError, createInaxClient, inaxTokenPageUrl, type InaxClient } from '../inax/inax-api'
+import { clearInaxToken, readInaxToken, saveInaxToken } from '../inax/inax-token-store'
+import type {
+  InaxAccount,
+  InaxComment,
+  InaxConnection,
+  InaxResult,
+  InaxTask
+} from '../../shared/inax/inax-types'
+
+let account: InaxAccount | null = null
+
+async function run<T>(work: () => Promise<T>): Promise<InaxResult<T>> {
+  try {
+    return { ok: true, value: await work() }
+  } catch (error) {
+    if (error instanceof InaxApiError) {
+      return { ok: false, error: error.toResult() }
+    }
+    // Never echo the token: only the error's own message goes back.
+    return {
+      ok: false,
+      error: { kind: 'failed', message: error instanceof Error ? error.message : String(error) }
+    }
+  }
+}
+
+async function client(): Promise<{ api: InaxClient; me: InaxAccount }> {
+  const token = await readInaxToken()
+  if (!token) {
+    throw new InaxApiError('unauthorized', 'Not signed in to inAX')
+  }
+  const api = createInaxClient(token)
+  account ??= await api.me()
+  return { api, me: account }
+}
+
+export function registerInaxHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
+  ipc.handle('inax:getConnection', async (): Promise<InaxConnection> => {
+    const tokenPageUrl = inaxTokenPageUrl()
+    if (!(await readInaxToken().catch(() => null))) {
+      return { connected: false, tokenPageUrl }
+    }
+    const result = await run(async () => (await client()).me)
+    return result.ok
+      ? { connected: true, account: result.value, tokenPageUrl }
+      : { connected: true, account: null, error: result.error, tokenPageUrl }
+  })
+
+  ipc.handle('inax:connect', async (_event, token: unknown): Promise<InaxResult<InaxAccount>> => {
+    const trimmed = typeof token === 'string' ? token.trim() : ''
+    if (!trimmed) {
+      return { ok: false, error: { kind: 'unauthorized', message: 'Enter a personal API token' } }
+    }
+    // Check the token before keeping it: a token inAX refuses is never stored.
+    const result = await run(() => createInaxClient(trimmed).me())
+    if (result.ok) {
+      await saveInaxToken(trimmed)
+      account = result.value
+    }
+    return result
+  })
+
+  ipc.handle('inax:disconnect', async (): Promise<void> => {
+    account = null
+    await clearInaxToken()
+  })
+
+  ipc.handle('inax:listTasks', (): Promise<InaxResult<InaxTask[]>> =>
+    run(async () => (await client()).api.listMyTasks())
+  )
+
+  ipc.handle(
+    'inax:setStatus',
+    (_event, taskId: unknown, status: unknown): Promise<InaxResult<InaxTask>> =>
+      run(async () => (await client()).api.setStatus(String(taskId), String(status)))
+  )
+
+  ipc.handle('inax:listComments', (_event, taskId: unknown): Promise<InaxResult<InaxComment[]>> =>
+    run(async () => {
+      const { api, me } = await client()
+      return api.listComments(String(taskId), me.membershipId)
+    })
+  )
+
+  ipc.handle(
+    'inax:addComment',
+    (_event, taskId: unknown, text: unknown): Promise<InaxResult<void>> =>
+      run(async () => (await client()).api.addComment(String(taskId), String(text)))
+  )
+}

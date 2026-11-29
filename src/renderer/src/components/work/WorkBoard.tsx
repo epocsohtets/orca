@@ -21,8 +21,9 @@ import {
 } from '@/components/home/HomeCard'
 import type { HomeProjectId, HomeTask } from '@/components/home/home-board'
 import type { HomeProject } from '@/components/home/home-board-mock'
-import { INAX_STATUSES, type InaxStatus } from '@/components/home/home-task-loop'
+import { INAX_STATUSES } from '@/components/home/home-task-loop'
 import { inaxStatusLabels } from '@/components/home/home-task-loop-script'
+import { workStatusOf } from '@/lib/inax/inax-status-map'
 import { personName } from '@/components/meetings/meeting-people'
 
 /**
@@ -37,22 +38,31 @@ export function WorkBoard({
   onOpen,
   onMove,
   onStart,
-  agentOf
+  agentOf,
+  columns,
+  folded
 }: {
   tasks: readonly HomeTask[]
   projects: Record<HomeProjectId, HomeProject>
   readOnly: boolean
   openId: string | null
   onOpen: (taskId: string) => void
-  onMove: (taskId: string, status: InaxStatus) => void
+  /** A column id: the 업무 status, or inAX's own status for tasks read from inAX. */
+  onMove: (taskId: string, column: string) => void
   onStart: (task: HomeTask) => void
   /** The agent on a task, by the name Home's agent list gives it. */
   agentOf: (task: HomeTask) => string | undefined
+  /** inAX's statuses as columns; unset, a column per 업무 status. */
+  columns?: readonly { id: string; label: string }[]
+  /** Cards a column keeps behind its 「모두 보기 N」 until opened, such as inAX tasks done long ago. */
+  folded?: ReadonlySet<string>
 }): React.JSX.Element {
   const t = useTranslate()
   const chips = useHomeChipWords()
   const labels = inaxStatusLabels(t)
-  const [dragOver, setDragOver] = useState<InaxStatus | null>(null)
+  const shown = columns ?? INAX_STATUSES.map((id) => ({ id, label: labels[id] }))
+  const [dragOver, setDragOver] = useState<string | null>(null)
+  const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set())
   const statusLabel = t('taskLoop.detail.status', 'Status')
 
   return (
@@ -60,12 +70,14 @@ export function WorkBoard({
       data-work-board=""
       className="scrollbar-sleek grid min-h-0 flex-1 auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-3 overflow-x-auto px-(--rail-page-gutter) pt-4 pb-6"
     >
-      {INAX_STATUSES.map((status) => {
-        const cards = tasks.filter((task) => (task.status ?? 'todo') === status)
+      {shown.map(({ id: status, label }) => {
+        const cards = tasks.filter((task) => (task.inaxStatus ?? task.status ?? 'todo') === status)
+        const hidden = unfolded.has(status) ? [] : cards.filter((task) => folded?.has(task.id))
+        const visible = hidden.length > 0 ? cards.filter((task) => !hidden.includes(task)) : cards
         return (
           <section
             key={status}
-            aria-label={labels[status]}
+            aria-label={label}
             data-work-column={status}
             className={cn(
               'flex min-h-0 flex-col rounded-lg bg-muted/40',
@@ -87,11 +99,11 @@ export function WorkBoard({
             }}
           >
             <h2 className="flex shrink-0 items-center gap-2 px-3 pt-3 pb-2 text-xs font-medium text-foreground">
-              {labels[status]}
-              <span className="text-muted-foreground tabular-nums">{cards.length}</span>
+              {label}
+              <span className="text-muted-foreground tabular-nums">{visible.length}</span>
             </h2>
             <ul className="scrollbar-sleek flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
-              {cards.map((task) => {
+              {visible.map((task) => {
                 const mine = task.assignee === undefined
                 return (
                   <li
@@ -132,7 +144,9 @@ export function WorkBoard({
                           </span>
                         ) : null}
                         <span className="flex min-w-0 items-center justify-between gap-3">
-                          <HomeProjectDot project={projects[task.project]} />
+                          {task.project ? (
+                            <HomeProjectDot project={projects[task.project]} />
+                          ) : null}
                           <span
                             className={`shrink-0 tabular-nums ${
                               task.due === 'overdue' && !task.done
@@ -169,15 +183,14 @@ export function WorkBoard({
                             <DropdownMenuRadioGroup
                               value={status}
                               onValueChange={(value) => {
-                                const next = INAX_STATUSES.find((entry) => entry === value)
-                                if (next && next !== status) {
-                                  onMove(task.id, next)
+                                if (value !== status) {
+                                  onMove(task.id, value)
                                 }
                               }}
                             >
-                              {INAX_STATUSES.map((value) => (
-                                <DropdownMenuRadioItem key={value} value={value}>
-                                  {labels[value]}
+                              {shown.map((column) => (
+                                <DropdownMenuRadioItem key={column.id} value={column.id}>
+                                  {column.label}
                                 </DropdownMenuRadioItem>
                               ))}
                             </DropdownMenuRadioGroup>
@@ -185,7 +198,12 @@ export function WorkBoard({
                         </DropdownMenu>
                       )}
                     </div>
-                    {!readOnly && mine && status === 'todo' && task.loop === undefined ? (
+                    {!readOnly &&
+                    mine &&
+                    task.status === 'todo' &&
+                    // A task inAX keeps in a status 업무 has no name for (보류, 백로그) is not started from here.
+                    (task.inaxStatus === undefined || workStatusOf(task.inaxStatus) === 'todo') &&
+                    task.loop === undefined ? (
                       // On hover or focus only, as on Home's rows; its slot stays, so nothing moves and no date is covered.
                       <div className="px-3 pb-3 opacity-0 group-focus-within/work-card:opacity-100 group-hover/work-card:opacity-100 pointer-coarse:opacity-100">
                         <Button
@@ -202,6 +220,19 @@ export function WorkBoard({
                   </li>
                 )
               })}
+              {hidden.length > 0 ? (
+                <li className="px-1">
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="inlineText"
+                    data-work-column-show-all=""
+                    onClick={() => setUnfolded((current) => new Set(current).add(status))}
+                  >
+                    {t('work.board.showAll', 'Show all {{count}}', { count: hidden.length })}
+                  </Button>
+                </li>
+              ) : null}
             </ul>
           </section>
         )

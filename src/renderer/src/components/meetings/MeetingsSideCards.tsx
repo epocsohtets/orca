@@ -36,7 +36,7 @@ export function MeetingWaitingCard({
                 button={{ 'data-meeting-waiting': row.id }}
                 icon={<HomeStateIcon state="waiting" />}
                 title={row.title}
-                tip={[row.title, row.whoLabel, projects[row.project].name]
+                tip={[row.title, row.whoLabel, row.project && projects[row.project].name]
                   .filter(Boolean)
                   .join(' · ')}
                 chip={t('home.chip.waiting', 'Needs me')}

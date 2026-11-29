@@ -26,7 +26,7 @@ import { AgentSurfaceStep } from './AgentSurfaceStep'
 import { WorkStyleStep } from './WorkStyleStep'
 import { InaxStep } from './InaxStep'
 import { normalizeWorkStyles } from '../../../../shared/settings/work-styles'
-import { useInaxMockAccount } from '@/lib/inax-mock-account'
+import { useInaxStore } from '@/lib/inax/inax-store'
 import { stepCopy, stepTooltipLabels } from './onboarding-step-copy'
 import { STEPS } from './use-onboarding-flow-types'
 
@@ -71,7 +71,7 @@ export default function OnboardingFlow({
       ? stepCopy.agent_chat
       : stepCopy[currentStep.id]
   const shouldShowSetUpLater = currentStep.id !== 'notifications'
-  const inaxSignedIn = useInaxMockAccount((state) => state.signedIn)
+  const inaxSignedIn = useInaxStore((state) => state.connection === 'signedIn')
   const onInaxPage = currentStep.id === 'inax'
   const workStyles = normalizeWorkStyles(flow.settings?.workStyles)
   const worksWithCode = workStyles.includes('code')
@@ -265,7 +265,9 @@ export default function OnboardingFlow({
               {currentStep.id === 'work_style' && flow.settings ? (
                 <WorkStyleStep settings={flow.settings} updateSettings={flow.updateSettings} />
               ) : null}
-              {onInaxPage ? <InaxStep signedIn={inaxSignedIn} /> : null}
+              {onInaxPage ? (
+                <InaxStep signedIn={inaxSignedIn} onSignIn={() => void flow.next()} />
+              ) : null}
               {currentStep.id === 'agent_surface' && (
                 <AgentSurfaceStep
                   agentSurface={flow.agentSurface}

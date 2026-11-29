@@ -20,7 +20,7 @@ import {
   type BotItem
 } from '../../../../../shared/bots/bot-items'
 import type { Bot } from '../../../../../shared/bot-types'
-import { localBotItems } from '@/lib/local-bot-items'
+import { localBotItemGlyph, localBotItems } from '@/lib/local-bot-items'
 import { botItemQuestionLine } from '../../../../../shared/bots/bot-item-ask'
 import { structuralValuesEqual } from '../../../../../shared/collections/structural-value-equality'
 import { BotRowHoverCard } from '../BotPanelRow'
@@ -177,7 +177,12 @@ function BotItemRowView({
     >
       <span className="group/check flex h-5 w-4 shrink-0 items-center justify-center">
         <span className={cn('flex', checkbox ? 'hidden' : 'group-hover/check:hidden')}>
-          <BotItemStatusIcon status={item.status} live={itemLive(item)} stale={stale || snoozed} />
+          <BotItemStatusIcon
+            status={item.status}
+            glyph={item.status === 'planned' ? localBotItemGlyph(item) : undefined}
+            live={itemLive(item)}
+            stale={stale || snoozed}
+          />
         </span>
         <Checkbox
           tabIndex={tabbable ? undefined : -1}

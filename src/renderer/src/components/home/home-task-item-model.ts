@@ -21,6 +21,9 @@ import { INAX_STATUSES, type InaxStatus } from './home-task-loop'
 
 export const HOME_TASKS_BOT_ID = 'home-tasks'
 
+/** A status an ask offers: its key (an 업무 status, or inAX's own), its word, and the 업무 status it is, if any. */
+export type HomeStatusChoice = { key: string; label: string; work: InaxStatus | null }
+
 /** What answering an item's ask does, given each question's answer (a quick reply's label or my words). */
 export type HomeItemAnswer =
   | { kind: 'loop'; taskId: string; choices: { id: string; label: string }[] }
@@ -30,7 +33,10 @@ export type HomeItemAnswer =
   | {
       kind: 'dayEnd'
       card: Extract<HomeDayEndCard, { kind: 'task' }>
-      labels: Record<InaxStatus, string>
+      /** The statuses offered, in order: 업무's four, or inAX's five for an inAX task. */
+      choices: readonly HomeStatusChoice[]
+      /** The task's status among `choices`. */
+      current: string
     }
   | {
       kind: 'records'
@@ -52,6 +58,8 @@ export type HomeItemEntry = {
   taskId: string | null
   /** The task's own status (one of inAX's four) as an item status; Orca's `item.status` groups it. */
   own?: BotItemStatus
+  /** inAX's own status, for a task read from inAX: its chip and menu offer inAX's five. */
+  inaxStatus?: string
   /** Where its chat row goes: the task's conversation, the meeting, or Home. */
   chat: { kind: 'task'; taskId: string } | { kind: 'meeting'; meetingId: string } | { kind: 'home' }
   /** Opened from elsewhere only, never a row of the list: the day's records, a colleague's view of a task. */
@@ -132,6 +140,8 @@ export function withIds(drafts: Draft[]): BotItemEvent[] {
 }
 
 export const ME: BotItemActor = { kind: 'owner' }
+/** A colleague's comment on inAX: named by the event's `authorName`. */
+export const INAX_PERSON: BotItemActor = { kind: 'bot', botId: 'inax-person', chatId: '' }
 
 export function askData(ask: BotItemAsk): Record<string, unknown> {
   return { text: botItemAskText(ask), ask }
@@ -148,7 +158,12 @@ export type HomeItemAnswerWrite =
   | { kind: 'board'; taskId: string; choiceId: string }
   | { kind: 'invitation'; meetingId: string; yes: boolean }
   | { kind: 'request'; meetingId: string; personId: string; approve: boolean }
-  | { kind: 'dayEnd'; save: HomeDayEndSave }
+  | {
+      kind: 'dayEnd'
+      save: HomeDayEndSave
+      /** An inAX status with no 업무 status (백로그, 보류): moved on inAX directly. */
+      inaxStatus?: string
+    }
   | { kind: 'records'; save: HomeDayEndSave }
   | null
 
@@ -197,26 +212,27 @@ export function homeItemAnswerWrite(
           }
         : null
     case 'dayEnd': {
-      const { card, labels } = answer
-      const current = card.task.status ?? 'todo'
-      const status = INAX_STATUSES.find((entry) => labels[entry] === first)
+      const { card, choices } = answer
+      const choice = choices.find((entry) => entry.label === first)
       if (!first) {
         return null
       }
+      // Picked on a task waiting on someone's reply, even the status it has: the pick clears the wait.
+      const moved = choice && (choice.key !== answer.current || card.task.who === 'blocked')
       return {
         kind: 'dayEnd',
         save: {
           kind: 'task',
           taskId: card.task.id,
           // A status picked keeps the agent's note; my own words are the note and leave the status.
-          text: status ? (card.suggestion ?? '') : first,
-          byAgent: status !== undefined && Boolean(card.suggestion),
-          // Picked on a task waiting on someone's reply, even the status it has: the pick clears the wait.
-          status: status && (status !== current || card.task.who === 'blocked') ? status : null,
-          current,
+          text: choice ? (card.suggestion ?? '') : first,
+          byAgent: choice !== undefined && Boolean(card.suggestion),
+          status: moved ? choice.work : null,
+          current: card.task.status ?? 'todo',
           answersProposal: card.task.proposal !== undefined,
           answer: first
-        }
+        },
+        ...(moved && choice.work === null ? { inaxStatus: choice.key } : {})
       }
     }
     case 'records': {

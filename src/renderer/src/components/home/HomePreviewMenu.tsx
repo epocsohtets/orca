@@ -11,6 +11,8 @@ import {
 import { DemoMenu } from '@/components/task-page/inax/InaxDemoNote'
 import { MeetingViewerRadioGroup } from '@/components/meetings/MeetingViewerMenu'
 import { resetSample } from './home-sample-reset'
+import { signInInaxMock, useInaxMockAccount } from '@/lib/inax-mock-account'
+import { useInaxStore } from '@/lib/inax/inax-store'
 import type { HomePhase } from './home-day'
 
 /** Review tools for the sample: pretend a time of day, show the first-run page, start the sample over. */
@@ -26,6 +28,9 @@ export function HomePreviewMenu({
   onFirstRunChange: (firstRun: boolean) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  // The sample is for when nobody is signed in: inAX's own tasks replace it.
+  const signedIn = useInaxStore((state) => state.connection === 'signedIn')
+  const sampleShown = useInaxMockAccount((state) => state.signedIn)
   return (
     <DemoMenu>
       <DropdownMenuLabel>{t('home.preview.label', 'Time of day')}</DropdownMenuLabel>
@@ -52,6 +57,11 @@ export function HomePreviewMenu({
       <DropdownMenuCheckboxItem checked={firstRun} onCheckedChange={onFirstRunChange}>
         {t('home.preview.firstRun', 'Before sign-in')}
       </DropdownMenuCheckboxItem>
+      {signedIn || sampleShown ? null : (
+        <DropdownMenuItem onSelect={signInInaxMock}>
+          {t('inax.demo.showSample', 'Show sample tasks')}
+        </DropdownMenuItem>
+      )}
       <DropdownMenuItem onSelect={resetSample}>
         {t('home.preview.reset', 'Start over')}
       </DropdownMenuItem>

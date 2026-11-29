@@ -15,6 +15,7 @@ import {
   HOME_TASKS_BOT_ID,
   BOT_STATUS,
   ME,
+  INAX_PERSON,
   askData,
   taskItemUid,
   type Draft,
@@ -22,7 +23,12 @@ import {
   type HomeItemEntry,
   type HomeItemsInput
 } from './home-task-item-model'
-import { homeAnsweredLine, homeDayEndAsk, makeHomeItemEntry } from './home-task-item-entry'
+import {
+  homeAnsweredLine,
+  homeDayEndAnswer,
+  homeDayEndAsk,
+  makeHomeItemEntry
+} from './home-task-item-entry'
 import { buildPeerTaskItems, buildRecordsItem } from './home-task-items-unlisted'
 import { meetingRowAsk } from './home-task-item-asks'
 import { homeAgentName } from './home-board'
@@ -58,8 +64,6 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
     entries.push(entry)
     return entry
   }
-  const dayEndAsk = (note: string | null, proposed: InaxStatus | null): BotItemAsk =>
-    homeDayEndAsk(t, labels, note, proposed)
   const answered = (uid: string, key: string, words: string, at: number, to?: InaxStatus): Draft =>
     homeAnsweredLine(input.sent.get(`${uid}\u0000${key}`), words, at, to)
 
@@ -84,7 +88,7 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
       const savedAt = entry.at ?? now
       const note = (task.notes ?? []).find((candidate) => candidate.id === entry.noteId)
       const status = entry.status ?? task.status ?? 'todo'
-      const ask = dayEndAsk(note?.by === 'agentConfirmed' ? note.text : null, null)
+      const ask = homeDayEndAsk(t, task, note?.by === 'agentConfirmed' ? note.text : null, null)
       const askAt = Math.min(input.askedAt.get(uid) ?? savedAt - 2, savedAt - 2)
       drafts.push({
         kind: 'commented',
@@ -110,8 +114,12 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
       }
       drafts.push({
         kind: 'commented',
-        actor: note.by === 'me' ? ME : bot,
-        data: { text: note.text, ...(requestId ? { requestId } : {}) },
+        actor: note.by === 'me' ? ME : note.by === 'person' ? INAX_PERSON : bot,
+        data: {
+          text: note.text,
+          ...(requestId ? { requestId } : {}),
+          ...(note.author ? { authorName: note.author } : {})
+        },
         at: note.at
       })
       if (note.statusChanged !== false) {
@@ -265,10 +273,10 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
     if (!open && card) {
       open = {
         // A star only for a status the agent proposes: never on the one the task already has.
-        ask: dayEndAsk(card.suggestion, card.proposed),
+        ask: homeDayEndAsk(t, task, card.suggestion, card.proposed),
         // After what the task already holds: the ask is the day's last word on it.
         at: openDayEndAt(uid, drafts),
-        answer: { kind: 'dayEnd', card, labels }
+        answer: homeDayEndAnswer(t, card)
       }
     }
     const meetingAsk = task.meetingId

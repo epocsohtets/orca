@@ -20,7 +20,8 @@ export type HomeChoice = { id: string; label: string; recommended?: boolean }
 export type HomeTask = {
   id: string
   title: string
-  project: HomeProjectId
+  /** Unset for an inAX task: inAX classic tasks have no project here. */
+  project?: HomeProjectId
   due: HomeDue
   dueLabel: string
   done: boolean
@@ -56,6 +57,8 @@ export type HomeTask = {
   report?: string
   /** Its status on inAX; set for every task once the board is built. */
   status?: InaxStatus
+  /** inAX's own status value, for a task read from inAX: the board's column, mapped or not. */
+  inaxStatus?: string
   /** Progress notes on inAX, oldest first. */
   notes?: HomeTaskNote[]
   /** Where my conversation with its agent stands, when I started one. */

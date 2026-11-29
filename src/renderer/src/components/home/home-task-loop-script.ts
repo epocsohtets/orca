@@ -59,10 +59,12 @@ function asObject(title: string): string {
 
 /** The line a status change by my own hand leaves: in the conversation, and nowhere else. */
 export function homeStatusMovedLine(t: Translate, title: string, status: InaxStatus): string {
-  return t('taskLoop.chat.moved', 'Moved {{title}} {{to}}', {
-    title: asObject(title),
-    to: inaxStatusTo(t)[status]
-  })
+  return homeMovedToLine(t, title, inaxStatusTo(t)[status])
+}
+
+/** The same line for a status worded by its caller ("to On hold"), such as one of inAX's own. */
+export function homeMovedToLine(t: Translate, title: string, to: string): string {
+  return t('taskLoop.chat.moved', 'Moved {{title}} {{to}}', { title: asObject(title), to })
 }
 
 /** The sample tasks' own drafts, by task id. */
