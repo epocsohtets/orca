@@ -13,6 +13,8 @@ import { askSuggestionsFor } from './meeting-sample-seed'
 import type { Meeting } from './meeting-types'
 import { askMeetingBot, useMeetings } from './meetings-store'
 import { MEETING_REPORT_FILE, asksForReport, writeMeetingReport } from './meeting-report'
+import { agentFileLink } from '@/components/home/home-task-demo-scripts'
+import { openFolderWorkspaceFile } from '@/components/work/work-task-workspace'
 
 export function useAskFallback(): string {
   const t = useTranslate()
@@ -67,7 +69,7 @@ export function MeetingAsk({ meeting }: { meeting: Meeting }): React.JSX.Element
             ? t(
                 'meetings.ask.reportWritten',
                 'I wrote a report draft from the minutes and decisions of “{{title}}”: {{file}}, in the meeting’s folder. It is open beside this.',
-                { title: meeting.title, file: MEETING_REPORT_FILE }
+                { title: meeting.title, file: agentFileLink(MEETING_REPORT_FILE, path) }
               )
             : t('meetings.ask.reportNoFolder', 'There is no work folder to put the report in.')
         )
@@ -136,6 +138,7 @@ export function MeetingAsk({ meeting }: { meeting: Meeting }): React.JSX.Element
           conversationShown={asks.length > 0}
           placeholder={t('meetings.ask.label', 'Ask the meeting agent about this meeting')}
           onSend={ask}
+          onOpenFile={openFolderWorkspaceFile}
         >
           {(messageListRef) =>
             asks.length > 0 ? (

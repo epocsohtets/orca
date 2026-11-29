@@ -10,6 +10,7 @@ import { NATIVE_CHAT_INLINE_CHIP } from '@/components/native-chat/messages/event
 import type { NativeChatTimedRow } from '@/components/native-chat/conversation/slots/native-chat-timed-rows'
 import type { NativeChatLiveSession } from '@/components/native-chat/session/terminal/read/native-chat-live-session-contract'
 import { BotItemStatusIcon } from '@/components/bots/items/BotItemStatusIcon'
+import { openFolderWorkspaceFile } from './work-task-workspace'
 import type { HomeTask } from '@/components/home/home-board'
 import { homeLoopFollowUps, type HomeTaskLoop } from '@/components/home/home-task-loop'
 import {
@@ -160,6 +161,7 @@ export function WorkTaskChat({
           : t('home.chat.placeholder', 'Message')
       }
       onSend={onSay}
+      onOpenFile={openFolderWorkspaceFile}
       data-work-chat={task.id}
     >
       {(messageListRef) => (

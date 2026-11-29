@@ -8,6 +8,8 @@ import { openRoomTab } from '@/lib/bot-group-catalog'
 import { isInaxTask, useInaxStore } from '@/lib/inax/inax-store'
 import { moveInaxTaskFolders, taskFolderName } from './inax-task-folder-move'
 import { useHomeBoardStore } from '@/components/home/home-board-store'
+import { nativeChatOpenFileLinkClick } from '@/components/native-chat/links/actions/native-chat-open-file-link-click'
+import { detectLanguage } from '../../../../shared/editor-language/editor-language-detect'
 import { homeLoopQuestionAt } from '@/components/home/home-task-loop'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
@@ -256,6 +258,54 @@ export async function openTaskWorkspace(taskId: string): Promise<boolean> {
   state.setRightSidebarOpen(true)
   return true
 }
+
+// Files Orca shows only as "cannot display": they go to the app this OS registers for them.
+const SYSTEM_APP_FILE = /\.(xlsx|xlsm|xls|docx|doc|pptx|ppt|hwp|hwpx)$/i
+
+/**
+ * A file an agent wrote into a task's or a meeting's folder, opened as the folder's 파일 tab opens it: in the folder's
+ * workspace, the preview tab beside the 파일 tab. An office file opens with the system app instead.
+ */
+export function openFolderWorkspaceFile(filePath: string): void {
+  if (SYSTEM_APP_FILE.test(filePath)) {
+    void window.api.shell.openFilePath(filePath, LOCAL_EXECUTION_HOST_ID)
+    return
+  }
+  const state = useAppStore.getState()
+  const workspace = selectFolderWorkspaces(state)
+    .filter(
+      (entry) =>
+        !entry.connectionId &&
+        filePath.startsWith(`${entry.folderPath}${pathSeparator(entry.folderPath)}`)
+    )
+    .sort((a, b) => b.folderPath.length - a.folderPath.length)[0]
+  if (!workspace) {
+    void window.api.shell.openFilePath(filePath, LOCAL_EXECUTION_HOST_ID)
+    return
+  }
+  const outcome = activateAndRevealFolderWorkspaceWithOutcome(workspace.id, {
+    providesInitialSurface: true
+  })
+  if ('refused' in outcome) {
+    return
+  }
+  state.openFile(
+    {
+      filePath,
+      relativePath: filePath.slice(workspace.folderPath.length + 1),
+      worktreeId: folderWorkspaceKey(workspace.id),
+      runtimeEnvironmentId: null,
+      language: detectLanguage(filePath),
+      mode: 'edit'
+    },
+    { preview: true }
+  )
+  state.setRightSidebarTab('explorer')
+  state.setRightSidebarOpen(true)
+}
+
+/** The same for a file link, for a transcript with no folder of its own (a task item's). */
+export const openFolderWorkspaceFileLink = nativeChatOpenFileLinkClick(openFolderWorkspaceFile)
 
 export function useTaskIdOfWorkspace(workspaceKey: string | null): string | null {
   return useHomeBoardStore((state) => taskIdOfWorkspace(state.loops, workspaceKey))

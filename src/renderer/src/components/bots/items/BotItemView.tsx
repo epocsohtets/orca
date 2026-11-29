@@ -30,6 +30,7 @@ import { NativeChatFileLinkExistenceContext } from '../../native-chat/links/acti
 import { NativeChatLinkClickContext } from '../../native-chat/links/actions/native-chat-link-click-context'
 import { NativeChatLinkPeekProvider } from '../../native-chat/links/previews/native-chat-link-peek-context'
 import { useNativeChatLinkActions } from '../../native-chat/links/actions/use-native-chat-link-actions'
+import { openFolderWorkspaceFileLink as openTaskFileLink } from '@/components/work/work-task-workspace'
 import { BotItemActivityList } from './BotItemActivityList'
 import { useBotItemStatusNotes } from './BotItemStatusNoteDialog'
 import { BotItemClampedText } from './BotItemClampedText'
@@ -328,7 +329,7 @@ export function BotItemBody({
               hostId={bot.hostId}
             >
               <NativeChatFileLinkExistenceContext value={fileContext?.existence ?? null}>
-                <NativeChatLinkClickContext value={links.onLinkClick}>
+                <NativeChatLinkClickContext value={links.onLinkClick ?? openTaskFileLink}>
                   <div className="relative flex min-h-0 flex-1 flex-col">
                     <div
                       ref={scrollRef}

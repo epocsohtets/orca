@@ -17,6 +17,14 @@ export function homeDemoTaskKind(title: string): HomeDemoTaskKind | null {
 }
 
 export const WIKI_FILE = '목차안.md'
+
+/** A file as a link in an agent's markdown, which the chat opens; its bare name while it is not written yet. */
+export function agentFileLink(name: string, filePath: string | null | undefined): string {
+  return filePath ? `[${name}](<${filePath}>)` : `「${name}」`
+}
+
+const workFile = (loop?: HomeTaskLoop): string | null =>
+  loop?.work && 'file' in loop.work ? loop.work.file : null
 const won = (amount: number): string => `${amount.toLocaleString('ko-KR')}원`
 const byTeam = (loop?: HomeTaskLoop): boolean => loop?.answer?.choiceId === 'b'
 
@@ -90,7 +98,7 @@ function wikiScript(loop?: HomeTaskLoop): HomeLoopScript {
       { id: 'a', label: '하는 일로 나누기', recommended: true },
       { id: 'b', label: '팀으로 나누기' }
     ],
-    draft: `**사내 위키 목차안**\n\n${lead} 「${WIKI_FILE}」를 업무 폴더에 두었습니다.\n\n${sections
+    draft: `**사내 위키 목차안**\n\n${lead} ${agentFileLink(WIKI_FILE, workFile(loop))}를 업무 폴더에 두었습니다.\n\n${sections
       .map((section, index) => `${index + 1}. ${section.name}: ${section.docs.join(', ')}`)
       .join('\n')}\n\n${move}`,
     next: '',
@@ -126,9 +134,11 @@ function settlementResult(work: HomeLoopWork | undefined): { draft: string; note
           )
           .join('\n')}`
   return {
-    draft: `**${s.sourceName.replace(/\.xlsx$/i, '')} 정리**\n\n「${s.sourceName}」의 ${s.rowCount}줄을 읽었습니다. 합계는 ${won(s.total)}입니다.\n\n분류별 합계:\n${s.categories
+    draft: `**${s.sourceName.replace(/\.xlsx$/i, '')} 정리**\n\n${agentFileLink(s.sourceName, s.resultPath.replace(/[^\\/]+$/, s.sourceName))}의 ${s.rowCount}줄을 읽었습니다. 합계는 ${won(s.total)}입니다.\n\n분류별 합계:\n${s.categories
       .map((entry) => `- ${entry.name} ${entry.count}건 ${won(entry.sum)}`)
-      .join('\n')}\n\n${outliers}\n\n정리 파일 「${s.resultName}」를 업무 폴더에 두었습니다.`,
+      .join(
+        '\n'
+      )}\n\n${outliers}\n\n정리 파일 ${agentFileLink(s.resultName, s.resultPath)}를 업무 폴더에 두었습니다.`,
     note: `${s.sourceName}의 ${s.rowCount}줄을 정리했습니다. 합계 ${won(s.total)}, 이상값 ${s.outliers.length}줄${s.outliers.length ? `(${s.outliers.map((row) => `${row.memo} ${won(row.amount)}`).join(', ')})` : ''}. 검토를 부탁드립니다.`
   }
 }

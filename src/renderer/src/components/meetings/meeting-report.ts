@@ -1,10 +1,10 @@
 import { useAppStore } from '@/store'
 import { translate } from '@/i18n/i18n'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
-import { activateAndRevealFolderWorkspaceWithOutcome } from '@/lib/workspace/activation/worktree-activation'
-import { ensureSampleFolderWorkspace } from '@/components/work/work-task-workspace'
-import { detectLanguage } from '../../../../shared/editor-language/editor-language-detect'
-import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
+import {
+  ensureSampleFolderWorkspace,
+  openFolderWorkspaceFile
+} from '@/components/work/work-task-workspace'
 import { personName } from './meeting-people'
 import type { Meeting, MeetingTask } from './meeting-types'
 
@@ -92,18 +92,6 @@ export async function writeMeetingReport(
   }
   const filePath = `${folder}${folder.includes('\\') ? '\\' : '/'}${MEETING_REPORT_FILE}`
   await window.api.fs.writeFile({ filePath, content: meetingReportMarkdown(meeting, tasks) })
-  const outcome = activateAndRevealFolderWorkspaceWithOutcome(workspaceId, {
-    providesInitialSurface: true
-  })
-  if (!('refused' in outcome)) {
-    useAppStore.getState().openFile({
-      filePath,
-      relativePath: MEETING_REPORT_FILE,
-      worktreeId: folderWorkspaceKey(workspaceId),
-      runtimeEnvironmentId: null,
-      language: detectLanguage(filePath),
-      mode: 'edit'
-    })
-  }
+  openFolderWorkspaceFile(filePath)
   return filePath
 }

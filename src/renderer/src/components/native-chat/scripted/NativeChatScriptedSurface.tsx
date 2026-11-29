@@ -1,4 +1,6 @@
-import React, { useRef } from 'react'
+import React, { useMemo, useRef } from 'react'
+import { NativeChatLinkClickContext } from '../links/actions/native-chat-link-click-context'
+import { nativeChatOpenFileLinkClick } from '../links/actions/native-chat-open-file-link-click'
 import { NativeChatSurface } from '../NativeChatSurface'
 import { useNativeChatSurface } from '../use-native-chat-surface'
 import { NativeChatComposer } from '../composer/NativeChatComposer'
@@ -31,6 +33,7 @@ export function NativeChatScriptedSurface({
   placeholder,
   onSend,
   header,
+  onOpenFile,
   children,
   ...dataAttributes
 }: {
@@ -47,6 +50,8 @@ export function NativeChatScriptedSurface({
   onSend: (text: string) => void
   /** The pane's title actions, over the transcript as on every chat tab. */
   header?: React.ReactNode
+  /** Opens a file the scripted agent names as a link; without it a file link does nothing. */
+  onOpenFile?: (filePath: string) => void
   children: (messageListRef: MessageListRef) => React.ReactNode
 } & Record<`data-${string}`, string | undefined>): React.JSX.Element {
   const composerRef = useRef<NativeChatComposerHandle>(null)
@@ -80,12 +85,23 @@ export function NativeChatScriptedSurface({
     dispatchCommand: async () => ({ handled: false, accepted: false, error: null }),
     onError: () => {}
   }
+  const openFileLink = useMemo(
+    () => (onOpenFile ? nativeChatOpenFileLinkClick(onOpenFile) : undefined),
+    [onOpenFile]
+  )
+  const transcript = (
+    <NativeChatScriptedContext.Provider value={true}>
+      {children(messageListRef)}
+    </NativeChatScriptedContext.Provider>
+  )
   return (
     <NativeChatSurface surface={surface} working={working} className="relative" {...dataAttributes}>
       {header}
-      <NativeChatScriptedContext.Provider value={true}>
-        {children(messageListRef)}
-      </NativeChatScriptedContext.Provider>
+      {openFileLink ? (
+        <NativeChatLinkClickContext value={openFileLink}>{transcript}</NativeChatLinkClickContext>
+      ) : (
+        transcript
+      )}
       <NativeChatComposer
         ref={composerRef}
         terminalTabId={id}
