@@ -15,13 +15,14 @@ const BLOCK_MIN_PX = 20
 const BLOCK_CLASS: Record<HomeDayBlock['kind'], string> = {
   meeting: 'border-foreground bg-foreground text-background',
   app: 'border-border bg-background text-foreground',
+  mark: 'rounded-none border-0 border-l-2 border-muted-foreground/60 bg-transparent text-muted-foreground',
   record:
     'border-dashed border-muted-foreground/60 bg-[repeating-linear-gradient(135deg,transparent_0_4px,var(--muted)_4px_8px)] text-foreground'
 }
 
 /**
  * My day on a clock: each block sits at its real time and is as tall as it lasted. A meeting is filled, app use is
- * outlined, a record with no task is dashed; the record rows under the column are the dashed blocks.
+ * outlined, a record with no task is dashed, a status change is a mark at its minute; the record rows under the column are the dashed blocks.
  */
 export function HomeDayColumn({
   blocks,
@@ -99,7 +100,10 @@ export function HomeDayColumn({
         ))}
         <ol aria-label={t('home.day.title', 'My day')} data-home-day-column="">
           {placed.map(({ block, top, height }) => {
-            const when = `${formatHomeClock(block.from)}–${formatHomeClock(block.to)}`
+            const when =
+              block.kind === 'mark'
+                ? formatHomeClock(block.from)
+                : `${formatHomeClock(block.from)}–${formatHomeClock(block.to)}`
             return (
               <li key={block.id} className="absolute right-0 left-1.5" style={{ top, height }}>
                 <Tooltip>

@@ -20,7 +20,7 @@ function dueOf(
   intlLocale: string,
   dueDate: string | null,
   today: number
-): { due: HomeDue; dueLabel: string } {
+): { due: HomeDue; dueLabel: string; dueAt?: number } {
   if (!dueDate) {
     return { due: 'week', dueLabel: '' }
   }
@@ -35,12 +35,12 @@ function dueOf(
       : away === 1
         ? t('home.day.tomorrow', 'tomorrow')
         : uiDateTimeFormat({ month: 'short', day: 'numeric' }, intlLocale).format(at)
-  return { due, dueLabel }
+  return { due, dueLabel, dueAt: at }
 }
 
 /**
- * My inAX tasks as the board's tasks. inAX comments are the task's notes; a comment of mine that a note I
- * wrote here already shows is not listed twice.
+ * My inAX tasks as the board's tasks. inAX comments are the task's notes; a comment of mine that a note saved
+ * here already shows (my own, or the agent's I confirmed at day end) is not listed twice.
  */
 export function inaxHomeTasks(
   t: Translate,
@@ -56,7 +56,7 @@ export function inaxHomeTasks(
     const status = workStatusOf(task.status)
     const written = new Set(
       (args.board.inax[task.id]?.notes ?? []).flatMap((note) =>
-        note.by === 'me' ? [note.text] : []
+        note.by === 'person' ? [] : [note.text]
       )
     )
     const notes: HomeTaskNote[] = (args.comments[task.id] ?? [])
@@ -74,6 +74,7 @@ export function inaxHomeTasks(
       id: task.id,
       title: task.title,
       ...dueOf(t, intlLocale, task.dueDate, args.today),
+      ...(task.organizationTask ? { orgTask: task.organizationTask.title } : {}),
       done: status === 'done',
       who: null,
       detail: '',

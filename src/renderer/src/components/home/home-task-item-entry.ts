@@ -20,6 +20,7 @@ import {
 import {
   BOT_STATUS,
   HOME_TASKS_BOT_ID,
+  INAX_PERSON,
   ME,
   askData,
   withIds,
@@ -51,6 +52,7 @@ export function makeHomeItemEntry(
     waitLabel?: string
     waitAt?: number
     updatedAt?: number
+    orgTask?: string
   },
   drafts: Draft[],
   open: { ask: BotItemAsk; at: number; answer: HomeItemAnswer } | null,
@@ -157,7 +159,9 @@ export function makeHomeItemEntry(
       createdAt: first,
       updatedAt: lastAt,
       closedAt: status === 'done' ? lastAt : null,
-      ...(rest.withDue
+      ...(task.orgTask ? { context: task.orgTask } : {}),
+      ...(rest.taskId ? {} : { untracked: true as const }),
+      ...(rest.withDue && task.dueLabel
         ? {
             due: {
               label:
@@ -250,4 +254,49 @@ export function homeAnsweredLine(
     },
     at: sent?.at ?? at
   }
+}
+
+/** Where a row's item belongs: its 업무, a meeting's question, or a Pola thread with no 업무 of mine. */
+export function homeItemPlace(
+  t: Translate,
+  task: HomeTask,
+  agentOf: (taskId: string) => string
+): Parameters<typeof makeHomeItemEntry>[6] {
+  if (task.notWork) {
+    return {
+      taskId: null,
+      chat: { kind: 'home' },
+      chatTitle: task.askedBy ?? task.title,
+      withDue: false,
+      asker: task.askedBy
+    }
+  }
+  return task.meetingId
+    ? {
+        taskId: null,
+        chat: { kind: 'meeting', meetingId: task.meetingId },
+        chatTitle: task.meetingTitle ?? task.title,
+        withDue: Boolean(task.invitation),
+        asker: task.askedBy ?? t('meetings.bot.name', 'Meeting agent')
+      }
+    : {
+        taskId: task.id,
+        chat: { kind: 'task', taskId: task.id },
+        chatTitle: agentOf(task.id),
+        withDue: true
+      }
+}
+
+/** Pola asks in inAX, where it is answered: the item says what about, in Pola's name, and waits. */
+export function polaAskDrafts(task: HomeTask): Draft[] {
+  return task.polaAsk
+    ? [
+        {
+          kind: 'commented',
+          actor: INAX_PERSON,
+          data: { text: task.polaAsk.title, authorName: task.askedBy ?? '' },
+          at: task.polaAsk.at
+        }
+      ]
+    : []
 }

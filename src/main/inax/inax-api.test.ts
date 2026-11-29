@@ -40,6 +40,39 @@ describe('inAX classic client against a server that answers like inAX', () => {
     expect(after.at(-1)).toMatchObject({ text: '올렸습니다.\n확인 부탁드려요.', mine: true })
   })
 
+  it('reads Home from inAX: calendar times moved from UTC, recent history, notifications and Pola', async () => {
+    const api = createInaxClient(FAKE_INAX_TOKEN, server.baseUrl)
+    const tasks = await api.listMyTasks()
+    expect(tasks.find((task) => task.id === 't-1')?.organizationTask).toEqual({
+      id: 'org-1',
+      title: '2026 하반기 고객 경험 개선'
+    })
+    // 14:00 in Seoul on 11-29: inAX sends 2026-11-29T05:00:00 with no zone.
+    const feed = await api.homeFeed('m-me', tasks, Date.parse('2026-11-29T10:00:00+09:00'))
+    expect(
+      feed.events.map((event) => [event.title, new Date(event.startAt).toISOString()])
+    ).toEqual([
+      ['[시험] 주간 회의', '2026-11-29T05:00:00.000Z'],
+      ['[시험] 고객사 통화', '2026-11-29T07:00:00.000Z'],
+      ['[시험] 예산 검토', '2026-11-30T01:00:00.000Z'],
+      ['[시험] 출시 점검', '2026-12-02T06:00:00.000Z']
+    ])
+    expect(feed.changes.map((change) => [change.id, change.afterLabel, change.mine])).toEqual(
+      expect.arrayContaining([
+        ['fc-1', '대기', false],
+        ['fc-2', '진행 중', true]
+      ])
+    )
+    expect(feed.comments['t-2']?.[0]?.author).toBe('김하늘')
+    expect(feed.notifications.map((entry) => entry.referenceId)).toEqual(['t-1'])
+    // The archived thread is gone; waiting on me and running read apart.
+    expect(feed.threads.map((thread) => [thread.id, thread.awaiting, thread.active])).toEqual([
+      ['pt-1', true, false],
+      ['pt-2', false, true],
+      ['pt-3', false, false]
+    ])
+  })
+
   it('points at inAX web for the API in use', () => {
     expect(inaxTokenPageUrl({})).toBe('https://inax.midasin.com/settings?section=account')
     expect(inaxTokenPageUrl({ INAX_API_BASE_URL: 'https://api.inax.kr-dv-jainwon.com/' })).toBe(

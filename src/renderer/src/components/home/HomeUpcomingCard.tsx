@@ -74,7 +74,7 @@ export function HomeUpcomingCard({
                   title={item.title}
                   tip={[
                     item.title,
-                    projects[item.project].name,
+                    item.project ? projects[item.project].name : null,
                     item.meeting?.recording
                       ? t('home.upcoming.recording', 'Recording now')
                       : item.meeting
@@ -88,15 +88,20 @@ export function HomeUpcomingCard({
                       ? t('meetings.chip.recording', 'Recording')
                       : item.meeting?.note || undefined
                   }
-                  project={projects[item.project]}
+                  project={item.project ? projects[item.project] : undefined}
                   date={item.when}
-                  onClick={() => {
-                    if (item.taskId) {
-                      onRevealTask(item.taskId)
-                    } else if (item.meetingId) {
-                      onOpenMeeting(item.meetingId)
-                    }
-                  }}
+                  // An inAX calendar event opens nowhere here, and does not look as if it did.
+                  onClick={
+                    item.taskId || item.meetingId
+                      ? () => {
+                          if (item.taskId) {
+                            onRevealTask(item.taskId)
+                          } else if (item.meetingId) {
+                            onOpenMeeting(item.meetingId)
+                          }
+                        }
+                      : undefined
+                  }
                 />
               ))}
             </ul>

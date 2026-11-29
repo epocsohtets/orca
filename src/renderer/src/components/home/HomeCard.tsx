@@ -246,6 +246,7 @@ export function HomeRow({
   tip,
   chip,
   project,
+  context,
   people,
   date,
   dateAlert,
@@ -262,6 +263,8 @@ export function HomeRow({
   tip?: string
   chip?: string
   project?: HomeProject
+  /** What the row belongs to with no project colour (an inAX 조직과제), in the project's column. */
+  context?: string
   people?: React.ReactNode
   date?: string
   dateAlert?: boolean
@@ -308,6 +311,12 @@ export function HomeRow({
                 style={{ backgroundColor: project.color }}
               />
               <span className={`truncate ${HOME_META_CLASS}`}>{project.name}</span>
+            </span>
+          </span>
+        ) : context ? (
+          <span className="@max-[40rem]/home-card:hidden">
+            <span title={context} className={`block w-[140px] truncate ${HOME_META_CLASS}`}>
+              {context}
             </span>
           </span>
         ) : null}

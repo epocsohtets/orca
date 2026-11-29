@@ -292,7 +292,7 @@ export function homeLoopEventTimes(loop: HomeTaskLoop, now: number): Record<stri
   }
   const asked = homeLoopQuestionAt(loop)
   return {
-    [HOME_LOOP_MOVED_ROW]: loop.startedAt + 1,
+    ...(loop.keepStatus ? {} : { [HOME_LOOP_MOVED_ROW]: loop.startedAt + 1 }),
     ...(now >= asked ? { [HOME_LOOP_ASKED_ROW]: asked } : {}),
     ...(loop.answer ? { [HOME_LOOP_ANSWER_ROW]: loop.answer.at } : {})
   }

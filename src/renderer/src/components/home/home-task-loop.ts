@@ -41,6 +41,8 @@ export type HomeTaskLoop = {
   said: { at: number; text: string }[]
   /** Opened by a line I wrote on a task I had not handed over: no plan, no question, no draft. */
   chatOnly?: true
+  /** Started on a real inAX task: its status stays as inAX has it until I confirm the day end. */
+  keepStatus?: true
 }
 
 /**

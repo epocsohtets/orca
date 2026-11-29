@@ -3,7 +3,8 @@
 import type { Translate } from '@/i18n/use-translate'
 import { inaxBoardColumns } from '@/lib/inax/inax-status-map'
 import type { BotItem } from '../../../../shared/bots/bot-items'
-import { inaxStatusOfItem, type HomeItemEntry } from './home-task-item-model'
+import { inaxStatusOfItem, taskItemUid, type HomeItemEntry } from './home-task-item-model'
+import { HOME_DAY_END_PASS_ID } from './home-board-asks'
 import { INAX_STATUSES } from './home-task-loop'
 import { inaxStatusLabels } from './home-task-loop-script'
 
@@ -14,6 +15,7 @@ export function homeItemGroups(
   columns: { key: string; title: string; folded: boolean }[]
   keyOf: (item: BotItem) => string | null
   rank: (item: BotItem) => number
+  pinned: (item: BotItem) => boolean
 } {
   const tasks = entries.filter((entry) => entry.taskId)
   const inax = tasks.flatMap((entry) => (entry.inaxStatus ? [entry.inaxStatus] : []))
@@ -37,6 +39,8 @@ export function homeItemGroups(
     })),
     keyOf: (item) => keys.get(item.uid) ?? null,
     // The Work board's order: the board lists the tasks as Home builds them.
-    rank: (item) => order.get(item.uid) ?? Infinity
+    rank: (item) => order.get(item.uid) ?? Infinity,
+    // 오늘 업무 정리 leads 내 확인 필요, as on Home's tab (owner, item 156, drawing 가).
+    pinned: (item) => item.uid === taskItemUid(HOME_DAY_END_PASS_ID)
   }
 }

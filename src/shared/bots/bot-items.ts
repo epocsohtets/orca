@@ -261,6 +261,10 @@ export type BotItem = {
   closedAt: number | null
   /** A tracker task's due date as its tracker words it; bot hosts send none. */
   due?: { label: string; late: boolean }
+  /** What a tracker task belongs to, by its tracker's name for it (inAX's 조직과제). */
+  context?: string
+  /** No tracked work (a day's records, a meeting's question): it has no number and no status of its own. */
+  untracked?: true
 }
 
 /** How the Items list and item view show an item's number: `#35`. */

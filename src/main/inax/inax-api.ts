@@ -6,12 +6,12 @@ import type {
   InaxErrorKind,
   InaxTask
 } from '../../shared/inax/inax-types'
+import { inaxUtcMs, readInaxHomeFeed } from './inax-home-feed-read'
 
 // The same calls the inAX task MCP (@inax/task-mcp 0.3.0) makes: a personal API token as a Bearer header, and
 // every answer wrapped as { success, data, errorCode, message }.
 const DEFAULT_BASE_URL = 'https://api.inax.midasin.com'
 const REQUEST_TIMEOUT_MS = 15_000
-
 export function inaxBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
   return (env.INAX_API_BASE_URL?.trim() || DEFAULT_BASE_URL).replace(/\/+$/, '')
 }
@@ -138,7 +138,7 @@ export function createInaxClient(token: string, baseUrl = inaxBaseUrl()) {
         authorId: comment.userId ?? null,
         author: (comment.userId && names.get(comment.userId)) || '',
         text: commentText(comment),
-        createdAt: comment.createdAt ?? null,
+        createdAt: isoOrNull(comment.createdAt),
         mine: comment.userId === myMembershipId
       }))
       .sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''))
@@ -174,7 +174,17 @@ export function createInaxClient(token: string, baseUrl = inaxBaseUrl()) {
     })
   }
 
-  return { me, listMyTasks, setStatus, listComments, addComment }
+  /** Calendar, history, notifications and Pola for Home (inax-home-feed-read). */
+  const homeFeed = (myMembershipId: string, tasks: readonly InaxTask[], now?: number) =>
+    readInaxHomeFeed({ get: call, listComments }, myMembershipId, tasks, now)
+
+  return { me, listMyTasks, setStatus, listComments, addComment, homeFeed }
+}
+
+/** A time inAX sent, with its zone made explicit, so the renderer reads it as the same moment. */
+function isoOrNull(value: string | null | undefined): string | null {
+  const at = inaxUtcMs(value)
+  return Number.isFinite(at) ? new Date(at).toISOString() : (value ?? null)
 }
 
 type RawTask = {
@@ -185,6 +195,8 @@ type RawTask = {
   updatedAt?: string | null
   requester?: { displayName?: string } | null
   labels?: { name?: string }[]
+  organizationTaskId?: string | null
+  organizationTaskTitle?: string | null
 }
 
 type RawComment = {
@@ -204,9 +216,13 @@ function toTask(raw: RawTask): InaxTask {
     title: raw.title ?? '',
     status: raw.status ?? '',
     dueDate: raw.dueDate ?? null,
-    updatedAt: raw.updatedAt ?? null,
+    updatedAt: isoOrNull(raw.updatedAt),
     requester: raw.requester?.displayName ?? null,
-    labels: (raw.labels ?? []).flatMap((label) => (label.name ? [label.name] : []))
+    labels: (raw.labels ?? []).flatMap((label) => (label.name ? [label.name] : [])),
+    organizationTask:
+      raw.organizationTaskId && raw.organizationTaskTitle
+        ? { id: raw.organizationTaskId, title: raw.organizationTaskTitle }
+        : null
   }
 }
 

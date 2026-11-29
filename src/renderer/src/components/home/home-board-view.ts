@@ -10,7 +10,7 @@ import {
 } from './home-board'
 import { planHomeDayEnd, type HomeDayEndCard } from './home-day-end'
 import { homeSampleAsks, withDayEndPass, type HomeSampleAsk } from './home-board-asks'
-import { HOME_LOOP_AGENT_ID, applyHomeTaskLoops } from './home-board-loops'
+import { applyHomeTaskLoops, homeLoopAgents } from './home-board-loops'
 import { buildHomeLoopScript, inaxStatusLabels } from './home-task-loop-script'
 import { buildHomeLoopActivity } from './home-board-loop-activity'
 import { buildHomeAgents } from './home-board-agents-mock'
@@ -18,6 +18,8 @@ import { buildHomeActivity, type HomeActivity } from './home-board-activity-mock
 import { buildHomeTasks, type HomeSampleContext } from './home-board-mock'
 import { buildHomeMeetings, type HomeMeetingsInput } from './home-board-meetings'
 import { MAKO, personName } from '@/components/meetings/meeting-people'
+import type { InaxHomeFeed } from '../../../../shared/inax/inax-types'
+import { inaxHomeSections, withPolaAsks } from './home-inax-feed'
 import {
   buildHomeDay,
   buildHomeUpcoming,
@@ -81,6 +83,8 @@ export function buildHomeBoardView(
     meetings: HomeMeetingsInput
     /** My tasks read from inAX; null shows the sample. */
     inaxTasks: HomeTask[] | null
+    /** What else inAX holds for Home, signed in. */
+    inaxFeed?: InaxHomeFeed | null
   }
 ): HomeBoardView {
   const { board, minutes, phase, sampleDay, intlLocale } = args
@@ -156,7 +160,8 @@ export function buildHomeBoardView(
     })
   // 마코's tasks as inAX holds them: her own list, and what a colleague sees of it on the board.
   const sampleTasks = args.inaxTasks ?? buildHomeTasks(t, sample)
-  const tasks = withLoops([
+  const feed = args.inaxTasks ? (args.inaxFeed ?? null) : null
+  const looped = withLoops([
     ...applyHomeBoardState(own ? sampleTasks : [], board, {
       resumed: t('home.task.resumed', 'Agent working · picked up my answer'),
       addedDue: t('home.task.today', 'Today'),
@@ -166,35 +171,32 @@ export function buildHomeBoardView(
     ...fromMeetings.waiting,
     // The sample meetings' follow-ups are not on inAX.
     ...(args.inaxTasks ? [] : fromMeetings.tasks)
-  ]).map((task) =>
+  ])
+  const tasks = (args.inaxTasks ? withPolaAsks(t, looped, feed) : looped).map((task) =>
     task.waitSince === undefined
       ? task
       : { ...task, waitAt: args.now - Math.max(1, minutes - task.waitSince) * 60_000 }
   )
+  const fromInax = args.inaxTasks
+    ? inaxHomeSections(t, {
+        feed,
+        tasks,
+        today: sampleDay,
+        now: args.now,
+        minutes,
+        intlLocale,
+        weekday
+      })
+    : null
   const recording = fromMeetings.recording !== null
-  const loopAgents: HomeAgent[] = tasks.flatMap((task) =>
-    task.loop
-      ? [
-          {
-            id: `${HOME_LOOP_AGENT_ID}:${task.id}`,
-            name: loopAgent,
-            taskId: task.id,
-            doing: task.title,
-            state:
-              task.loop === 'working' ? 'working' : task.who === 'waiting' ? 'waiting' : 'idle',
-            stage: task.loop === 'working' ? 2 : task.loop === 'question' ? 1 : 3,
-            last: t('home.agent.justNow', 'Just now'),
-            lines: []
-          }
-        ]
-      : []
-  )
+  const loopAgents = homeLoopAgents(tasks, loopAgent, t('home.agent.justNow', 'Just now'))
   const agents = orderHomeAgents(
     [
       ...loopAgents,
       ...buildHomeAgents(t, tasks, sample, fromMeetings.agent).filter((agent) =>
         sampled ? true : agent.id === 'meeting' && (!own || recording)
-      )
+      ),
+      ...(fromInax?.agents ?? [])
     ],
     tasks,
     recording,
@@ -246,6 +248,7 @@ export function buildHomeBoardView(
   const activity: HomeActivityRow[] = [
     ...(own ? mine : mine.filter((entry) => entry.id === 'meeting-started')),
     ...(sampled ? buildHomeActivity(t) : []),
+    ...(fromInax?.activity ?? []),
     ...fromMeetings.activity
   ]
     .filter((entry) =>
@@ -260,7 +263,9 @@ export function buildHomeBoardView(
       when: entry.day === 0 ? formatHomeClock(entry.at) : sample.dayName(entry.day)
     }))
 
-  const day = sampled ? buildHomeDay(t, phase, args.app, minutes) : { blocks: [], records: [] }
+  const day = sampled
+    ? buildHomeDay(t, phase, args.app, minutes)
+    : { blocks: fromInax?.blocks ?? [], records: [] }
   const blocks = own
     ? placeHomeDayBlocks(day.blocks, tasks, board.records, { ...args.meetings, sampleDay, minutes })
     : []
@@ -291,7 +296,7 @@ export function buildHomeBoardView(
       : {},
     // Someone else looking sees 마코's tasks as inAX shows them: status, saved notes, and that an agent is on it.
     boardTasks: own
-      ? tasks.filter((task) => !task.meetingId)
+      ? tasks.filter((task) => !task.meetingId && !task.notWork)
       : withLoops(applyHomeBoardState(sampleTasks, board, BOARD_LABELS)).map((task) => ({
           ...task,
           assignee: MAKO,
@@ -302,11 +307,12 @@ export function buildHomeBoardView(
         })),
     otherTasks: withLoops(fromMeetings.otherTasks),
     recordingMeetingId: fromMeetings.recording?.id ?? null,
-    openTasks: tasks.filter((task) => !task.done && !task.meetingId),
+    openTasks: tasks.filter((task) => !task.done && !task.meetingId && !task.notWork),
     agents,
     activity,
     upcoming: [
       ...(sampled ? buildHomeUpcoming(t, { sampleDay, minutes, weekday }) : []),
+      ...(fromInax?.upcoming ?? []),
       ...fromMeetings.upcoming
     ]
       .filter((item) => args.signedIn || !item.taskId)

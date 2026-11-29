@@ -31850,8 +31850,7 @@
       "waiting": "Needs me",
       "late": "Late",
       "done": "Done",
-      "answer": "Answer",
-      "openList": "Task list"
+      "answer": "Answer"
     },
     "signedOut": {
       "line": "Sign in to inAX to see your work, what waits on you, and what your agents are doing."
@@ -31874,7 +31873,8 @@
       "calendar": "Calendar",
       "deadline": "Deadline",
       "endOfDay": "End of day",
-      "recording": "Recording now"
+      "recording": "Recording now",
+      "allDay": "All day"
     },
     "agent": {
       "research": "Research agent",
@@ -31980,6 +31980,12 @@
       "copy2": "Started drafts for two of the three directions.",
       "copy3": "Compared the drafts with competitors’ headlines.",
       "copy4": "Took out a phrase that needs a legal review."
+    },
+    "inaxActivity": {
+      "due": "changed the due date of “{{title}}” to {{date}}",
+      "org": "linked “{{title}}” to the organization task “{{org}}”",
+      "changed": "changed “{{title}}”",
+      "comment": "commented on “{{title}}”"
     }
   },
   "taskLoop": {

@@ -1,4 +1,4 @@
-import type { HomeBoardState, HomeChoice, HomeTask } from './home-board'
+import type { HomeAgent, HomeBoardState, HomeChoice, HomeTask } from './home-board'
 import { homeLoopPhase, type HomeTaskLoop, type InaxStatus } from './home-task-loop'
 
 export const HOME_LOOP_AGENT_ID = 'task-agent'
@@ -90,7 +90,8 @@ export function applyHomeTaskLoops(
         whoLabel: labels.result,
         hasDraft: true,
         outputName: scripted.output,
-        proposal: { status: 'review', note: scripted.note }
+        // inAX classic has no 검토 요청: on a real inAX task the agent proposes 진행 중.
+        proposal: { status: task.inaxStatus ? 'inProgress' : 'review', note: scripted.note }
       }
     }
     return {
@@ -101,4 +102,29 @@ export function applyHomeTaskLoops(
       whoLabel: labels.confirmed(status)
     }
   })
+}
+
+/** One task agent per task I started with an agent, in its task's state. */
+export function homeLoopAgents(
+  tasks: readonly HomeTask[],
+  name: string,
+  last: string
+): HomeAgent[] {
+  return tasks.flatMap((task) =>
+    task.loop
+      ? [
+          {
+            id: `${HOME_LOOP_AGENT_ID}:${task.id}`,
+            name,
+            taskId: task.id,
+            doing: task.title,
+            state:
+              task.loop === 'working' ? 'working' : task.who === 'waiting' ? 'waiting' : 'idle',
+            stage: task.loop === 'working' ? 2 : task.loop === 'question' ? 1 : 3,
+            last,
+            lines: []
+          }
+        ]
+      : []
+  )
 }

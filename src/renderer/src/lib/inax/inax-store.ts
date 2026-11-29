@@ -7,6 +7,7 @@ import type {
   InaxAccount,
   InaxComment,
   InaxError,
+  InaxHomeFeed,
   InaxTask
 } from '../../../../shared/inax/inax-types'
 
@@ -19,6 +20,8 @@ type InaxState = {
   /** My tasks as inAX last answered; null before the first answer. */
   tasks: InaxTask[] | null
   comments: Record<string, InaxComment[]>
+  /** Calendar, history, notifications and Pola for Home; null before the first answer. */
+  feed: InaxHomeFeed | null
   /** inAX web's page for making a personal API token; null until the main process has said. */
   tokenPageUrl: string | null
 }
@@ -29,6 +32,7 @@ export const useInaxStore = create<InaxState>(() => ({
   error: null,
   tasks: null,
   comments: {},
+  feed: null,
   tokenPageUrl: null
 }))
 
@@ -54,7 +58,13 @@ export async function refreshInaxConnection(): Promise<void> {
   const connection = await window.api.inax.getConnection()
   useInaxStore.setState({ tokenPageUrl: connection.tokenPageUrl })
   if (!connection.connected) {
-    useInaxStore.setState({ connection: 'signedOut', account: null, error: null, tasks: null })
+    useInaxStore.setState({
+      connection: 'signedOut',
+      account: null,
+      error: null,
+      tasks: null,
+      feed: null
+    })
     return
   }
   useInaxStore.setState({
@@ -85,8 +95,20 @@ export async function disconnectInax(): Promise<void> {
     account: null,
     error: null,
     tasks: null,
-    comments: {}
+    comments: {},
+    feed: null
   })
+}
+
+/** Home's other sections from inAX: read when Home opens, kept for the app session in between. */
+export async function loadInaxHomeFeed(): Promise<void> {
+  const result = await window.api.inax.homeFeed()
+  if (result.ok) {
+    useInaxStore.setState((state) => ({
+      feed: result.value,
+      comments: { ...result.value.comments, ...state.comments }
+    }))
+  }
 }
 
 const pendingWrites = new Set<string>()

@@ -73,25 +73,36 @@ export function BotItemHeader({
               : 'line-clamp-2 break-words [@media(max-height:620px)]:line-clamp-1'
           )}
         >
-          <span className="font-normal tabular-nums text-muted-foreground">
-            {formatBotItemNumber(item.number)}
-          </span>{' '}
+          {item.untracked ? null : (
+            <>
+              <span className="font-normal tabular-nums text-muted-foreground">
+                {formatBotItemNumber(item.number)}
+              </span>{' '}
+            </>
+          )}
           {item.title}
         </h2>
         <div className="flex min-w-0 items-center gap-2">
-          <StatusMenu
-            item={item}
-            waiting={botHostTakes(bot, BOTS_ITEM_WAITING_CAPABILITY)}
-            disabled={deleted}
-            onStatus={onStatus}
-            snoozing={snoozing}
-          />
+          {item.untracked ? null : (
+            <StatusMenu
+              item={item}
+              waiting={botHostTakes(bot, BOTS_ITEM_WAITING_CAPABILITY)}
+              disabled={deleted}
+              onStatus={onStatus}
+              snoozing={snoozing}
+            />
+          )}
           {/* Only the due date: when it was made is the activity's first line, and its chat is the Chat row. */}
           {item.due ? (
             <span
               className={`shrink-0 text-xs ${item.due.late ? 'font-medium text-destructive' : 'text-foreground'}`}
             >
               {item.due.label}
+            </span>
+          ) : null}
+          {item.context ? (
+            <span title={item.context} className="min-w-0 truncate text-xs text-muted-foreground">
+              {item.context}
             </span>
           ) : null}
         </div>

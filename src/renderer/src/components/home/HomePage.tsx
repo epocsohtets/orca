@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useAppStore } from '@/store'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
@@ -9,7 +9,7 @@ import { openInaxTask } from '@/components/task-page/inax/inax-source-selection'
 import { useAllAgentPaneThreads } from '@/components/activity/threads/use-agent-pane-threads'
 import { openInaxSignIn } from '@/components/integrations/task-trackers/inax-account-pointer'
 import { useBots } from '@/lib/bot-catalog'
-import { useInaxStore } from '@/lib/inax/inax-store'
+import { loadInaxHomeFeed, loadInaxTasks, useInaxStore } from '@/lib/inax/inax-store'
 import { homeTaskTab, type HomeTaskTab } from './home-board'
 import { useHomeBoardStore } from './home-board-store'
 import {
@@ -65,6 +65,13 @@ export default function HomePage(): React.JSX.Element {
   const { board, view, viewerId, projects, signedIn, real, myApps, phase, sampleDay, minutes } =
     useHomeBoard()
   const accountName = useInaxStore((state) => state.account?.name)
+  // Signed in, Home reads inAX each time it opens; in between, the app session keeps the last answer.
+  useEffect(() => {
+    if (real) {
+      void loadInaxTasks()
+      void loadInaxHomeFeed()
+    }
+  }, [real])
   const [previewFirstRun, setPreviewFirstRun] = useState(false)
   const [tab, setTab] = useState<HomeTaskTab>('today')
   const [openAgentId, setOpenAgentId] = useState<string | null>(null)

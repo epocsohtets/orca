@@ -69,12 +69,21 @@ export function regroupBotItems(
     keyOf: (item: BotItem) => string | null
     /** The server's own order within a group (its board's); unset, Orca's. */
     rank?: (item: BotItem) => number
+    /** Held at the top of Needs you, whatever changed last (the evening's 오늘 업무 정리). */
+    pinned?: (item: BotItem) => boolean
   },
   now: number,
   seenEventId: string
 ): BotItemGroups {
   const placed: BotItemListGroup[] = own.columns.map((column) => ({ ...column, items: [] }))
-  const next: BotItemGroups = { ...groups, own: placed }
+  const { pinned } = own
+  const next: BotItemGroups = {
+    ...groups,
+    own: placed,
+    needs_you: pinned
+      ? [...groups.needs_you].sort((a, b) => Number(pinned(b)) - Number(pinned(a)))
+      : groups.needs_you
+  }
   for (const id of BOT_ITEM_GROUP_IDS) {
     if (id === 'needs_you') {
       continue

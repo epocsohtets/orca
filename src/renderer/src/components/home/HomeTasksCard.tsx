@@ -13,6 +13,8 @@ import {
 import type { HomeProject } from './home-board-mock'
 
 const TABS: HomeTaskTab[] = ['today', 'waiting', 'late', 'done']
+/** Home shows what needs me today; the whole list is the board's. */
+const SHOWN_ROWS = 8
 
 function isTaskTab(value: string): value is HomeTaskTab {
   return TABS.some((tab) => tab === value)
@@ -48,7 +50,8 @@ export function HomeTasksCard({
   const chips = useHomeChipWords()
   const byTab = (key: HomeTaskTab): HomeTask[] =>
     sortHomeTasks(tasks.filter((task) => homeTaskTab(task).includes(key)))
-  const shown = byTab(tab)
+  const inTab = byTab(tab)
+  const shown = inTab.slice(0, SHOWN_ROWS)
   const startable = (task: HomeTask): boolean =>
     task.who === null && !task.done && !task.assignee && !task.meetingId && task.status === 'todo'
 
@@ -75,8 +78,14 @@ export function HomeTasksCard({
         // A very narrow card leaves the list to the rail's 업무, so its tabs keep their names. Why the span: the
         // button's own `inline-flex` wins over the container rule that hides it.
         <span className="@max-[20rem]/home-card:hidden">
-          <Button type="button" variant="ghost-muted" size="xs" onClick={onOpenTaskList}>
-            {t('home.tasks.openList', 'Task list')}
+          <Button
+            type="button"
+            variant="ghost-muted"
+            size="xs"
+            data-home-tasks-all=""
+            onClick={onOpenTaskList}
+          >
+            {t('home.activity.all', 'View all {{count}}', { count: inTab.length })}
           </Button>
         </span>
       }
@@ -96,6 +105,7 @@ export function HomeTasksCard({
                 tip={task.whoLabel}
                 chip={task.who && !task.done ? chips[task.who] : undefined}
                 project={task.project ? projects[task.project] : undefined}
+                context={task.orgTask}
                 date={task.dueLabel}
                 dateAlert={task.due === 'overdue' && !task.done}
                 onClick={go}

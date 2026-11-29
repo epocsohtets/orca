@@ -32,6 +32,7 @@ export function useHomeBoard() {
   const mockSignedIn = useInaxMockAccount((state) => state.signedIn)
   const inaxTasks = useInaxStore((state) => state.tasks)
   const inaxComments = useInaxStore((state) => state.comments)
+  const inaxFeed = useInaxStore((state) => state.feed)
   // Signed in to inAX, its tasks replace the sample; the sample stays for the demo when not.
   const real = useInaxStore((state) => state.connection === 'signedIn')
   const signedIn = real || mockSignedIn
@@ -92,7 +93,8 @@ export function useHomeBoard() {
           board,
           today: new Date(now).setHours(0, 0, 0, 0)
         })
-      : null
+      : null,
+    inaxFeed
   })
   return {
     board,

@@ -147,9 +147,16 @@ export function WorkBoard({
                         <span className="flex min-w-0 items-center justify-between gap-3">
                           {task.project ? (
                             <HomeProjectDot project={projects[task.project]} />
+                          ) : task.orgTask ? (
+                            <span
+                              className={`min-w-0 truncate ${HOME_META_CLASS}`}
+                              title={task.orgTask}
+                            >
+                              {task.orgTask}
+                            </span>
                           ) : null}
                           <span
-                            className={`shrink-0 tabular-nums ${
+                            className={`ml-auto shrink-0 tabular-nums ${
                               task.due === 'overdue' && !task.done
                                 ? 'text-xs text-destructive'
                                 : HOME_META_CLASS

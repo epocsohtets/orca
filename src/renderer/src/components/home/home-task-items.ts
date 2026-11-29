@@ -27,7 +27,9 @@ import {
   homeAnsweredLine,
   homeDayEndAnswer,
   homeDayEndAsk,
-  makeHomeItemEntry
+  homeItemPlace,
+  makeHomeItemEntry,
+  polaAskDrafts
 } from './home-task-item-entry'
 import { buildPeerTaskItems, buildRecordsItem } from './home-task-items-unlisted'
 import { buildDayEndPassItems } from './home-day-end-pass-item'
@@ -53,8 +55,11 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
   const ctx = { t, agentName, agentOf, snoozed: input.snoozed, now }
   /** The day-end ask comes after everything the task holds when it first shows, and stays there: a host never
    *  moves an event, and an item view reads only what comes after what it has. */
-  const openDayEndAt = (uid: string, drafts: readonly Draft[]): number => {
-    const at = stamp(`dayend:${uid}`, Math.max(now, ...drafts.map((draft) => draft.at + 1)))
+  const openDayEndAt = (uid: string, drafts: readonly Draft[], loopAt?: number): number => {
+    const at = stamp(
+      `dayend:${uid}${loopAt ? `:${loopAt}` : ''}`,
+      Math.max(now, ...drafts.map((draft) => draft.at + 1))
+    )
     input.askedAt.set(uid, at)
     return at
   }
@@ -274,12 +279,13 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
       (entry): entry is Extract<HomeDayEndCard, { kind: 'task' }> =>
         entry.kind === 'task' && entry.id === task.id
     )
-    if (!open && card) {
+    // While its agent works the day-end ask waits; it opens after the result, never before my hand-over.
+    if (!open && card && task.loop !== 'working') {
       open = {
         // A star only for a status the agent proposes: never on the one the task already has.
         ask: homeDayEndAsk(t, task, card.suggestion, card.proposed),
         // After what the task already holds: the ask is the day's last word on it.
-        at: openDayEndAt(uid, drafts),
+        at: openDayEndAt(uid, drafts, board.loops[task.id]?.startedAt),
         answer: homeDayEndAnswer(t, card)
       }
     }
@@ -289,27 +295,8 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
     if (meetingAsk) {
       open = meetingAsk
     }
-    pushEntry(
-      uid,
-      index + 1,
-      task,
-      drafts,
-      open,
-      task.meetingId
-        ? {
-            taskId: null,
-            chat: { kind: 'meeting', meetingId: task.meetingId },
-            chatTitle: task.meetingTitle ?? task.title,
-            withDue: Boolean(task.invitation),
-            asker: task.askedBy ?? t('meetings.bot.name', 'Meeting agent')
-          }
-        : {
-            taskId: task.id,
-            chat: { kind: 'task', taskId: task.id },
-            chatTitle: agentOf(task.id),
-            withDue: true
-          }
-    )
+    drafts.push(...polaAskDrafts(task))
+    pushEntry(uid, index + 1, task, drafts, open, homeItemPlace(t, task, agentOf))
   })
 
   const records = buildRecordsItem(ctx, input, dayEndCards)

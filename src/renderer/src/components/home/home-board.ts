@@ -24,6 +24,10 @@ export type HomeTask = {
   project?: HomeProjectId
   due: HomeDue
   dueLabel: string
+  /** The due day's start, for a task read from inAX with a due date. */
+  dueAt?: number
+  /** The organization task (조직과제) an inAX task is linked to, by its title. */
+  orgTask?: string
   done: boolean
   who: HomeTaskWho
   /** The line beside the title: who has it and for how long. */
@@ -44,6 +48,10 @@ export type HomeTask = {
   invitation?: boolean
   /** A meeting's question to me (an invitation, a request to see minutes), not a 업무: only 내 확인 필요 lists it. */
   meetingAsk?: boolean
+  /** Pola (inAX's agent) waits on my answer in this thread; with no 업무 of mine, the row is not a 업무. */
+  polaAsk?: { threadId: string; title: string; at: number }
+  /** Not a 업무 (a Pola thread with no 업무 of mine): only 내 확인 필요 lists it. */
+  notWork?: true
   /** The evening's 오늘 업무 정리: one row that walks the 업무 touched today; not a 업무, only 내 확인 필요 lists it. */
   pass?: true
   /** The title of `meetingId`, for its item's chat row. */
@@ -168,18 +176,36 @@ export function applyHomeBoardState(
   )
 }
 
-const DUE_ORDER: Record<HomeDue, number> = {
-  today: 0,
-  overdue: 1,
-  tomorrow: 2,
-  week: 3
-}
+const WEEK_MS = 7 * 86_400_000
 
-/** What waits on me first, then due today, then what is late, then later days. */
-export function sortHomeTasks(tasks: readonly HomeTask[]): HomeTask[] {
-  const rank = (task: HomeTask): number =>
-    (task.who === 'waiting' && !task.done ? 0 : 10) + DUE_ORDER[task.due]
-  return [...tasks].sort((a, b) => rank(a) - rank(b))
+/**
+ * What needs me today first: 내 확인 필요, then late, due today, due this week, in progress, the rest. Within
+ * one, the earlier due date first.
+ */
+export function sortHomeTasks(tasks: readonly HomeTask[], now = Date.now()): HomeTask[] {
+  const rank = (task: HomeTask): number => {
+    // 오늘 업무 정리 leads 내 확인 필요 (owner, item 156, drawing 가).
+    if (task.pass) {
+      return -1
+    }
+    if (homeTaskNeedsMe(task)) {
+      return 0
+    }
+    if (task.done) {
+      return 6
+    }
+    if (task.due === 'overdue' || task.due === 'today') {
+      return task.due === 'overdue' ? 1 : 2
+    }
+    const thisWeek = task.dueAt !== undefined ? task.dueAt < now + WEEK_MS : Boolean(task.dueLabel)
+    if (thisWeek) {
+      return 3
+    }
+    return task.status === 'inProgress' || task.who === 'agentWorking' ? 4 : 5
+  }
+  return [...tasks].sort(
+    (a, b) => rank(a) - rank(b) || (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity)
+  )
 }
 
 /** 내 확인 필요: my answer or decision is awaited (an agent's question, a meeting's invitation, the evening's
@@ -195,7 +221,7 @@ export function homeTaskTab(task: HomeTask): HomeTaskTab[] {
   }
   const tabs: HomeTaskTab[] = []
   // Remaining is 업무 only, so it counts what the Work board counts; a meeting's question waits in Needs me.
-  if (!task.meetingAsk && !task.pass) {
+  if (!task.meetingAsk && !task.pass && !task.notWork) {
     tabs.push('today')
   }
   if (homeTaskNeedsMe(task)) {
@@ -213,8 +239,11 @@ export function homeAgentName(
   agents: readonly HomeAgent[],
   task: Pick<HomeTask, 'id' | 'agentId'>
 ): string | undefined {
+  // The meeting agent and Pola ask on a task without being its agent.
   const on = (agent: HomeAgent): boolean =>
-    agent.id !== 'meeting' && (agent.id === task.agentId || agent.taskId === task.id)
+    agent.id !== 'meeting' &&
+    !agent.id.startsWith('pola:') &&
+    (agent.id === task.agentId || agent.taskId === task.id)
   return agents.find(on)?.name
 }
 

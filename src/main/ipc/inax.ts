@@ -6,6 +6,7 @@ import type {
   InaxAccount,
   InaxComment,
   InaxConnection,
+  InaxHomeFeed,
   InaxResult,
   InaxTask
 } from '../../shared/inax/inax-types'
@@ -82,6 +83,13 @@ export function registerInaxHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
     run(async () => {
       const { api, me } = await client()
       return api.listComments(String(taskId), me.membershipId)
+    })
+  )
+
+  ipc.handle('inax:homeFeed', (): Promise<InaxResult<InaxHomeFeed>> =>
+    run(async () => {
+      const { api, me } = await client()
+      return api.homeFeed(me.membershipId, await api.listMyTasks())
     })
   )
 

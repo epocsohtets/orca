@@ -18,7 +18,8 @@ export type HomeUpcoming = {
   group: HomeUpcomingGroup
   when: string
   title: string
-  project: HomeProjectId
+  /** Unset for what inAX holds: its 업무 and events have no project here. */
+  project?: HomeProjectId
   /** A meeting row; `note` is its state chip, empty when it has none. */
   meeting?: { note: string; recording?: boolean }
   meetingId?: string
@@ -100,7 +101,8 @@ export function homeResearchWorkingSince(phase: HomePhase): number {
  */
 export type HomeDayBlock = {
   id: string
-  kind: 'app' | 'meeting' | 'record'
+  /** A mark is a moment, not a stretch: a status change on inAX. */
+  kind: 'app' | 'meeting' | 'record' | 'mark'
   /** The app or the meeting, as the block names it. */
   label: string
   taskId?: string

@@ -3,6 +3,7 @@ import type {
   InaxAccount,
   InaxComment,
   InaxConnection,
+  InaxHomeFeed,
   InaxResult,
   InaxTask
 } from '../../../shared/inax/inax-types'
@@ -16,6 +17,7 @@ export type InaxApi = {
   setStatus: (taskId: string, status: string) => Promise<InaxResult<InaxTask>>
   listComments: (taskId: string) => Promise<InaxResult<InaxComment[]>>
   addComment: (taskId: string, text: string) => Promise<InaxResult<void>>
+  homeFeed: () => Promise<InaxResult<InaxHomeFeed>>
 }
 
 export const inaxApi = {
@@ -25,5 +27,6 @@ export const inaxApi = {
   listTasks: () => ipcRenderer.invoke('inax:listTasks'),
   setStatus: (taskId, status) => ipcRenderer.invoke('inax:setStatus', taskId, status),
   listComments: (taskId) => ipcRenderer.invoke('inax:listComments', taskId),
-  addComment: (taskId, text) => ipcRenderer.invoke('inax:addComment', taskId, text)
+  addComment: (taskId, text) => ipcRenderer.invoke('inax:addComment', taskId, text),
+  homeFeed: () => ipcRenderer.invoke('inax:homeFeed')
 } satisfies PreloadApi['inax']

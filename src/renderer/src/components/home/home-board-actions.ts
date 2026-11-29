@@ -12,6 +12,7 @@ import {
   type HomeDayEndSave
 } from './home-day-end'
 import { assignFollowUps, useMeetings } from '@/components/meetings/meetings-store'
+import { isInaxTask } from '@/lib/inax/inax-store'
 
 /** A status I set by hand goes to inAX at once: no card, no confirmation. */
 function withStatus(
@@ -45,8 +46,8 @@ export function setHomeTaskStatus(taskId: string, status: InaxStatus, title?: st
 }
 
 /**
- * Hands a task to its agent: the conversation starts, a "to do" task is in progress at once, and its
- * workspace is made. Starting again keeps the conversation that exists.
+ * Hands a task to its agent: the conversation starts, a "to do" task is in progress at once (a real inAX task
+ * keeps its status until the day-end confirm), and its workspace is made. Starting again keeps the conversation that exists.
  */
 export function startHomeLoop(taskId: string, title: string, status: InaxStatus = 'todo'): void {
   const known = useHomeBoardStore.getState().loops[taskId]
@@ -54,6 +55,8 @@ export function startHomeLoop(taskId: string, title: string, status: InaxStatus 
     return
   }
   const at = Date.now()
+  // On a real inAX task nothing goes to inAX before the day-end confirm, not even the start's move to 진행 중.
+  const keepStatus = isInaxTask(taskId)
   useHomeBoardStore.setState((state) => ({
     // Handed over after a line I wrote: the same conversation, now with the agent on the task.
     loops: {
@@ -62,10 +65,11 @@ export function startHomeLoop(taskId: string, title: string, status: InaxStatus 
         startedAt: at,
         said: known?.said ?? [],
         folder: known?.folder,
-        workspaceId: known?.workspaceId
+        workspaceId: known?.workspaceId,
+        ...(keepStatus ? { keepStatus: true as const } : {})
       }
     },
-    ...(status === 'todo' ? withStatus(state, taskId, 'inProgress', at) : {})
+    ...(status === 'todo' && !keepStatus ? withStatus(state, taskId, 'inProgress', at) : {})
   }))
   void ensureTaskWorkspace(taskId, title)
 }

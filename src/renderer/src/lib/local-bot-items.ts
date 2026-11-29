@@ -17,6 +17,7 @@ export type LocalBotItems = {
     columns: readonly Omit<BotItemListGroup, 'items'>[]
     keyOf: (item: BotItem) => string | null
     rank?: (item: BotItem) => number
+    pinned?: (item: BotItem) => boolean
   }
 }
 
