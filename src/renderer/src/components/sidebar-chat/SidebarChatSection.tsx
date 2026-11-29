@@ -15,7 +15,9 @@ import { useAppStore } from '@/store'
 import { personName } from '@/components/meetings/meeting-people'
 import { useMeetings } from '@/components/meetings/meetings-store'
 import { SidebarChatRow } from './SidebarChatRow'
-import { SIDEBAR_CHAT_CONVERSATIONS, type SidebarChatConversation } from './sidebar-chat-mock-data'
+import { useInaxStore } from '@/lib/inax/inax-store'
+import { sampleChats } from './chat-workspace'
+import type { SidebarChatConversation } from './sidebar-chat-mock-data'
 
 const LIST_LABEL =
   'shrink-0 px-3 pt-2 pb-1 text-2xs font-semibold tracking-wider text-muted-foreground uppercase select-none'
@@ -32,7 +34,9 @@ export function SidebarChatSection({
   const projectsFirst = useAppStore((state) => state.sidebarProjectsFirst)
   const viewerName = useMeetings((state) => personName(state.viewerId))
   const shown = useAppStore((state) => (state.sidebarBody ?? 'workspaces') !== 'agents')
-  if (!shown) {
+  const chats = sampleChats(useInaxStore((state) => state.connection))
+  // Signed in to inAX there is no real chat yet, so the section is not drawn.
+  if (!shown || chats.length === 0) {
     return null
   }
 
@@ -102,11 +106,9 @@ export function SidebarChatSection({
             {t('sidebarChat.section.directMessages', 'Direct messages')}
           </div>
           {/* The sample person being viewed has no direct message with themself. */}
-          {SIDEBAR_CHAT_CONVERSATIONS.filter(
-            ({ kind, name }) => kind === 'dm' && name !== viewerName
-          ).map(renderRow)}
+          {chats.filter(({ kind, name }) => kind === 'dm' && name !== viewerName).map(renderRow)}
           <div className={LIST_LABEL}>{t('sidebarChat.section.groups', 'Groups')}</div>
-          {SIDEBAR_CHAT_CONVERSATIONS.filter(({ kind }) => kind === 'group').map(renderRow)}
+          {chats.filter(({ kind }) => kind === 'group').map(renderRow)}
         </div>
       )}
     </div>

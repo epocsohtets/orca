@@ -8,6 +8,7 @@ import { openRoomTab } from '@/lib/bot-group-catalog'
 import { ensureSampleFolderWorkspace } from '@/components/work/work-task-workspace'
 import { isParticipant } from '@/components/meetings/meeting-rules'
 import { useMeetings } from '@/components/meetings/meetings-store'
+import { useInaxStore } from '@/lib/inax/inax-store'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { SIDEBAR_CHAT_CONVERSATIONS, type SidebarChatConversation } from './sidebar-chat-mock-data'
@@ -29,8 +30,15 @@ export function chatIdOfRoom(roomId: string): string | null {
   return roomId.startsWith(CHAT_ROOM_PREFIX) ? roomId.slice(CHAT_ROOM_PREFIX.length) : null
 }
 
+/** Signed in to real inAX, no sample chat or message anywhere; signed out, the sample (as the meetings). */
+export function sampleChats(
+  connection: string = useInaxStore.getState().connection
+): SidebarChatConversation[] {
+  return connection === 'signedIn' ? [] : SIDEBAR_CHAT_CONVERSATIONS
+}
+
 export function chatConversation(chatId: string | null): SidebarChatConversation | undefined {
-  return SIDEBAR_CHAT_CONVERSATIONS.find(({ id }) => id === chatId)
+  return sampleChats().find(({ id }) => id === chatId)
 }
 
 /** The person a direct message is with. */

@@ -4,8 +4,6 @@ import { applyDocumentTheme } from '@/app-shell/appearance/document-theme'
 import { track } from '@/diagnostics/telemetry/telemetry'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store/index'
-import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
-import { launchOnboardingCompletionAgent } from './onboarding-completion-agent-launch'
 import { ONBOARDING_FINAL_STEP } from '../../../../shared/onboarding/onboarding-defaults'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { OnboardingState } from '../../../../shared/onboarding/onboarding-state-types'
@@ -119,16 +117,13 @@ export function useOnboardingFlowActions({
     ]
   )
   const complete = useCallback(
-    async (
-      workspaceExecutionHostId: Parameters<typeof launchOnboardingCompletionAgent>[2],
-      path: 'workspace' | 'add_project_modal',
-      agent?: TuiAgent | null
-    ): Promise<boolean> => {
+    async (path: 'workspace' | 'add_project_modal'): Promise<boolean> => {
       const closed = await closeWith('completed', ONBOARDING_FINAL_STEP, path)
       if (closed && !worktreeId && path === 'add_project_modal') {
         openModal('add-repo')
-      } else if (closed && worktreeId) {
-        await launchOnboardingCompletionAgent(worktreeId, agent, workspaceExecutionHostId)
+      } else if (closed) {
+        // Leaving onboarding is not asking for an agent: a fresh profile's workspace is the home folder (owner, item 155).
+        useAppStore.getState().openHomePage()
       }
       return closed
     },
@@ -141,10 +136,6 @@ export function useOnboardingFlowActions({
         return
       }
       nextInFlightRef.current = true
-      const agent = selectedAgent
-      const workspaceExecutionHostId = worktreeId
-        ? getExecutionHostIdForWorktree(useAppStore.getState(), worktreeId)
-        : undefined
       try {
         const result = await persistCurrentStep()
         if (result.ok) {
@@ -158,11 +149,7 @@ export function useOnboardingFlowActions({
                     'Opening Add Project...'
                   )
             )
-            await complete(
-              workspaceExecutionHostId,
-              worktreeId ? 'workspace' : 'add_project_modal',
-              agent
-            )
+            await complete(worktreeId ? 'workspace' : 'add_project_modal')
             return
           }
           const nextIndex = getNextStepIndex(stepIndex)
@@ -197,7 +184,6 @@ export function useOnboardingFlowActions({
       currentStep.stepNumber,
       getNextStepIndex,
       worktreeId,
-      selectedAgent,
       onOnboardingChange,
       persistCurrentStep,
       stepIndex,
@@ -212,10 +198,6 @@ export function useOnboardingFlowActions({
       return
     }
     nextInFlightRef.current = true
-    const workspaceExecutionHostId = worktreeId
-      ? getExecutionHostIdForWorktree(useAppStore.getState(), worktreeId)
-      : undefined
-    const agent = currentStep.id === 'agent' ? selectedAgent : undefined
     const durationMs = consumeStepDurationMs()
     const stepId = currentStep.id
     const stepNumber = currentStep.stepNumber
@@ -235,7 +217,7 @@ export function useOnboardingFlowActions({
         updateSettings,
         setError
       })
-      if (!preferencesSaved || !(await complete(workspaceExecutionHostId, 'workspace', agent))) {
+      if (!preferencesSaved || !(await complete('workspace'))) {
         return
       }
       track('onboarding_step_skipped', {
@@ -277,8 +259,7 @@ export function useOnboardingFlowActions({
     setBusyLabel,
     setError,
     setTheme,
-    themeLookBaseline,
-    worktreeId
+    themeLookBaseline
   ])
 
   const dismissOnboarding = useCallback(
@@ -287,10 +268,14 @@ export function useOnboardingFlowActions({
         return false
       }
       setError(null)
-      return closeWith('dismissed', currentStep.stepNumber, undefined, {
+      const closed = await closeWith('dismissed', currentStep.stepNumber, undefined, {
         durationMs: consumeStepDurationMs(),
         advancedVia
       })
+      if (closed) {
+        useAppStore.getState().openHomePage()
+      }
+      return closed
     },
     [busyLabel, closeWith, consumeStepDurationMs, currentStep.stepNumber, setError]
   )

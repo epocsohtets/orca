@@ -17,7 +17,9 @@ import {
   getActiveSidebarWorkspaceId
 } from '../../../../shared/workspace/identity/workspace-scope'
 import { SidebarChatRow } from './SidebarChatRow'
-import { SIDEBAR_CHAT_CONVERSATIONS, type SidebarChatConversation } from './sidebar-chat-mock-data'
+import { useInaxStore } from '@/lib/inax/inax-store'
+import { sampleChats } from './chat-workspace'
+import type { SidebarChatConversation } from './sidebar-chat-mock-data'
 import { sidebarChatPinKey, useSidebarPinnedChats } from './sidebar-pinned-chats'
 
 type PinnedRow = { pinKey: string } & (
@@ -43,10 +45,11 @@ export function SidebarPinnedSection({ onOpen }: { onOpen: () => void }): React.
       : getActiveSidebarWorkspaceId(s.activeWorkspaceKey, s.activeWorktreeId)
   )
   const shown = useAppStore((s) => (s.sidebarBody ?? 'workspaces') !== 'agents')
+  const connection = useInaxStore((s) => s.connection)
   const rows = useMemo(() => {
     const botEntries = getHostKeyedBotSidebarEntries(bots, groups, homes)
     return pinned.flatMap((pinKey): PinnedRow[] => {
-      const conversation = SIDEBAR_CHAT_CONVERSATIONS.find(
+      const conversation = sampleChats(connection).find(
         ({ id }) => sidebarChatPinKey(id) === pinKey
       )
       if (conversation) {
@@ -56,7 +59,7 @@ export function SidebarPinnedSection({ onOpen }: { onOpen: () => void }): React.
       const entry = botEntries.find(({ home }) => folderWorkspaceKey(home.id) === pinKey)
       return entry ? [{ pinKey, entry }] : []
     })
-  }, [pinned, bots, groups, homes])
+  }, [pinned, bots, groups, homes, connection])
   if (!shown || rows.length === 0) {
     return null
   }

@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Switch } from '@/components/ui/switch'
-import { SIDEBAR_CHAT_CONVERSATIONS } from '@/components/sidebar-chat/sidebar-chat-mock-data'
+import { chatConversation } from '@/components/sidebar-chat/chat-workspace'
 import { MeetingDateTimeRangeField } from './MeetingDateTimeRangeField'
 import { MeetingMaterialsField } from './MeetingMaterialsField'
 import { fieldAria, MeetingFormField } from './MeetingParts'
@@ -40,7 +40,7 @@ export function MeetingCreateForm({
   const today = useMeetings((state) => state.day)
   const meetings = useMeetings((state) => state.meetings)
   const { conversationId, draft } = composing
-  const origin = SIDEBAR_CHAT_CONVERSATIONS.find(({ id }) => id === conversationId) ?? null
+  const origin = chatConversation(conversationId) ?? null
   // The promotion chat carries its own subject and materials; any other start is blank.
   const preset = conversationId === PROMO_DEFAULTS.conversationId ? PROMO_DEFAULTS : null
   const chatMemberIds = origin?.memberIds.filter((id) => id !== viewerId)

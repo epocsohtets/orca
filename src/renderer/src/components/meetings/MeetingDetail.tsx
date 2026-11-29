@@ -8,8 +8,7 @@ import { HomePageHeading } from '@/components/home/HomeHeader'
 import type { HomeProjectId } from '@/components/home/home-board'
 import type { HomeProject } from '@/components/home/home-board-mock'
 import { InaxStatusBadge } from '@/components/task-page/inax/inax-status-badge'
-import { SIDEBAR_CHAT_CONVERSATIONS } from '@/components/sidebar-chat/sidebar-chat-mock-data'
-import { openChatConversation } from '@/components/sidebar-chat/chat-workspace'
+import { chatConversation, openChatConversation } from '@/components/sidebar-chat/chat-workspace'
 import { openMeetingTask } from './meeting-navigation'
 import { personName } from './meeting-people'
 import { excerptAround, meetingAccess } from './meeting-rules'
@@ -103,7 +102,7 @@ function MeetingFacts({
   showOrigin: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const origin = SIDEBAR_CHAT_CONVERSATIONS.find(({ id }) => id === meeting.originConversationId)
+  const origin = chatConversation(meeting.originConversationId)
   const before = !meeting.minutes && meeting.recordingStartedAt === null
   const answer = (id: string): string =>
     meeting.responses[id] === 'yes'
