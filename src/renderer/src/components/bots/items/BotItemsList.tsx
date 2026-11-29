@@ -16,9 +16,11 @@ import {
   BOT_ITEM_GROUP_IDS,
   BOT_ITEM_GROUP_ROWS,
   BOT_ITEM_GROUPS_FOLDED_BY_DEFAULT,
+  botItemGroupsInOrder,
   isBotItemUnseen,
   type BotItemGroupId,
-  type BotItemGroups
+  type BotItemGroups,
+  type BotItemListGroup
 } from '../../../../../shared/bots/bot-item-groups'
 import { botErrorMessage } from '../bot-presentation'
 import { BotPanelSectionHeader } from '../BotPanelSection'
@@ -79,7 +81,7 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
   const t = useTranslate()
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [anchor, setAnchor] = useState<string | null>(null)
-  const ordered = useMemo(() => BOT_ITEM_GROUP_IDS.flatMap((id) => groups[id]), [groups])
+  const ordered = useMemo(() => botItemGroupsInOrder(groups).flat(), [groups])
   // Every row's number column fits the widest number, so titles start in one column at #100 too.
   const numberColumn = useMemo(
     (): React.CSSProperties & { '--bot-item-number-chars': number } => ({
@@ -158,6 +160,15 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
     props.staleDays === null
       ? ''
       : t('bots.items.stale.reason', 'No activity for {{count}} days.', { count: props.staleDays })
+  const orcaGroup = (id: BotItemGroupId) => ({
+    id,
+    group: {
+      key: id,
+      title: botItemGroupName(id, t),
+      folded: BOT_ITEM_GROUPS_FOLDED_BY_DEFAULT.has(id),
+      items: groups[id]
+    }
+  })
   const list = (
     <div
       ref={listRef}
@@ -165,10 +176,15 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
       style={numberColumn}
       onKeyDown={(event) => event.key === 'Escape' && setSelected(new Set())}
     >
-      {BOT_ITEM_GROUP_IDS.map((id) => (
+      {[
+        ...BOT_ITEM_GROUP_IDS.slice(0, 1).map(orcaGroup),
+        ...(groups.own ?? []).map((group) => ({ id: null, group })),
+        ...BOT_ITEM_GROUP_IDS.slice(1).map(orcaGroup)
+      ].map(({ id, group }) => (
         <BotItemGroup
-          key={id}
+          key={id ?? `own-${group.key}`}
           id={id}
+          group={group}
           {...props}
           owner={owner}
           selected={selected}
@@ -203,9 +219,9 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
 
 function BotItemGroup({
   id,
+  group,
   allClear,
   owner,
-  groups,
   closedTotal,
   onMoreClosed,
   now,
@@ -221,7 +237,9 @@ function BotItemGroup({
   focusFallback,
   viewport
 }: BotItemsListProps & {
-  id: BotItemGroupId
+  /** Orca's group, or null for a server's own (`group` says which). */
+  id: BotItemGroupId | null
+  group: BotItemListGroup
   viewport: BotItemsViewport
   owner: ListOwner
   selected: ReadonlySet<string>
@@ -232,9 +250,8 @@ function BotItemGroup({
   staleReason: string
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const items = groups[id]
-  const fold = useBotPanelFold(owner.foldKey, foldId(id))
-  const foldedByDefault = BOT_ITEM_GROUPS_FOLDED_BY_DEFAULT.has(id)
+  const { items, title, folded: foldedByDefault } = group
+  const fold = useBotPanelFold(owner.foldKey, id ? foldId(id) : `items-own-${group.key}`)
   const open = foldedByDefault ? !fold.open : fold.open
   const setOpen = (next: boolean): void => fold.onOpenChange(foldedByDefault ? !next : next)
   // Back's row, taken as the list mounts: past the five shown rows, the group shows down to it.
@@ -309,7 +326,7 @@ function BotItemGroup({
   return (
     <section ref={section} className="flex flex-col gap-0.5">
       <BotPanelSectionHeader
-        title={botItemGroupName(id, t)}
+        title={title}
         fold={{ open, onOpenChange: setOpen }}
         // Every group says how many, open or folded: a count on some heads and not others read as a difference.
         summary={
@@ -383,7 +400,7 @@ function BotItemGroup({
             items={shownItems}
             placed={owner.placed ?? null}
             viewport={viewport}
-            label={botItemGroupName(id, t)}
+            label={title}
             renderRow={row}
             backUid={backItem?.uid ?? null}
             onBackFocused={backFocused}

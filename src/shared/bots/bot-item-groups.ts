@@ -34,7 +34,61 @@ export const BOT_ITEM_GROUPS_FOLDED_BY_DEFAULT: ReadonlySet<BotItemGroupId> = ne
   'closed'
 ])
 
-export type BotItemGroups = Record<BotItemGroupId, BotItem[]>
+/** One group as the list shows it: its rows, its title, and whether it starts folded. */
+export type BotItemListGroup = { key: string; title: string; folded: boolean; items: BotItem[] }
+
+export type BotItemGroups = Record<BotItemGroupId, BotItem[]> & {
+  /** A server's own groups, listed after Needs you; Orca's other groups keep what none of them takes. */
+  own?: readonly BotItemListGroup[]
+}
+
+/** Each group's rows in list order: Needs you, a server's own groups, then Orca's others. */
+export function botItemGroupsInOrder(groups: BotItemGroups): readonly BotItem[][] {
+  const [needsYou, ...rest] = BOT_ITEM_GROUP_IDS
+  return [
+    groups[needsYou],
+    ...(groups.own ?? []).map((group) => group.items),
+    ...rest.map((id) => groups[id])
+  ]
+}
+
+/** Rows changed since the seen mark first, then the latest change, then the higher number. */
+function byChange(unseen: (item: BotItem) => boolean, now: number) {
+  return (a: BotItem, b: BotItem): number =>
+    Number(unseen(b)) - Number(unseen(a)) ||
+    botItemActivityAt(b, now) - botItemActivityAt(a, now) ||
+    b.number - a.number
+}
+
+/** Every item outside Needs you moved into a server's own groups (by `keyOf`), each ordered as Orca orders a
+ *  group; an item in none of them stays where Orca put it. */
+export function regroupBotItems(
+  groups: BotItemGroups,
+  own: {
+    columns: readonly Omit<BotItemListGroup, 'items'>[]
+    keyOf: (item: BotItem) => string | null
+  },
+  now: number,
+  seenEventId: string
+): BotItemGroups {
+  const placed: BotItemListGroup[] = own.columns.map((column) => ({ ...column, items: [] }))
+  const next: BotItemGroups = { ...groups, own: placed }
+  for (const id of BOT_ITEM_GROUP_IDS) {
+    if (id === 'needs_you') {
+      continue
+    }
+    next[id] = groups[id].filter((item) => {
+      const key = own.keyOf(item)
+      const group = placed.find((column) => column.key === key)
+      group?.items.push(item)
+      return !group
+    })
+  }
+  for (const group of placed) {
+    group.items.sort(byChange((item) => isBotItemUnseen(item, seenEventId), now))
+  }
+  return next
+}
 
 /** The tab's filter: chats and bots (null: all), and only what needs the owner. */
 export type BotItemFilter = {
@@ -118,7 +172,7 @@ export function groupBotsItems(
   bots: readonly { items: readonly BotItem[]; staleDays: number | null; seenEventId: string }[],
   now: number
 ): BotItemGroups {
-  const groups: BotItemGroups = {
+  const groups: Record<BotItemGroupId, BotItem[]> = {
     needs_you: [],
     working: [],
     waiting: [],
@@ -136,13 +190,11 @@ export function groupBotsItems(
       }
     }
   }
-  const unseen = (item: BotItem) => Number(unseenUids.has(item.uid))
-  const activity = (item: BotItem) => botItemActivityAt(item, now)
   for (const [id, rows] of Object.entries(groups)) {
     rows.sort(
       id === 'snoozed'
         ? (a, b) => (a.snoozedUntil ?? 0) - (b.snoozedUntil ?? 0) || b.number - a.number
-        : (a, b) => unseen(b) - unseen(a) || activity(b) - activity(a) || b.number - a.number
+        : byChange((item) => unseenUids.has(item.uid), now)
     )
   }
   return groups

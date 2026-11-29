@@ -100,7 +100,8 @@ export function WorkBoard({
           >
             <h2 className="flex shrink-0 items-center gap-2 px-3 pt-3 pb-2 text-xs font-medium text-foreground">
               {label}
-              <span className="text-muted-foreground tabular-nums">{visible.length}</span>
+              {/* Every card of the column, the folded ones too: the item panel's group says the same. */}
+              <span className="text-muted-foreground tabular-nums">{cards.length}</span>
             </h2>
             <ul className="scrollbar-sleek flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
               {visible.map((task) => {

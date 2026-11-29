@@ -13,8 +13,8 @@ import { useBotItemWalk } from '@/components/bots/items/use-bot-item-walk'
 import { useBotItemBackFocus } from '@/components/bots/items/use-bot-item-back-focus'
 import type { BotNeedsYouAsks } from '@/components/bots/BotNeedsYouSection'
 import {
-  BOT_ITEM_GROUP_IDS,
   BOT_ITEM_NO_FILTER,
+  botItemGroupsInOrder,
   type BotItemFilter
 } from '../../../../shared/bots/bot-item-groups'
 import { botItemWalkReturnRow } from '../../../../shared/bots/bot-item-walk'
@@ -111,7 +111,7 @@ export function HomeItemsPanel({ className }: { className?: string }): React.JSX
   const back = (): void => {
     setPass(false)
     const left = walk.close()
-    const listed = BOT_ITEM_GROUP_IDS.flatMap((id) => list.groups[id].map((item) => item.uid))
+    const listed = botItemGroupsInOrder(list.groups).flatMap((rows) => rows.map((item) => item.uid))
     setReturnTo(left ? botItemWalkReturnRow(left.walk, left.uid, listed) : null)
   }
   return (

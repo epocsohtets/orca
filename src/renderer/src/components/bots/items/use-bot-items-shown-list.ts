@@ -8,10 +8,12 @@ import {
   botItemStaleDays,
   filterBotItems,
   groupBotItems,
+  regroupBotItems,
   type BotItemFilter,
   type BotItemGroups
 } from '../../../../../shared/bots/bot-item-groups'
 import { botItemCursorPlace, botItemReaches } from '../../../../../shared/bots/bot-item-merge'
+import { localBotItems } from '@/lib/local-bot-items'
 import { readMoreBotItems, useBotChatItems, type BotItemsRead } from './use-bot-items'
 
 /** One Show more: the Closed items it loaded, and whether more remain. */
@@ -75,10 +77,12 @@ export function useBotItemsShownList(
   }, [items, filtered, chatMore, hostId, id, cursor])
   const staleDays = botItemStaleDays(bot.itemsStale)
   const shown = useMemo(() => filterBotItems(items, filter), [items, filter])
-  const groups = useMemo(
-    () => groupBotItems(shown, staleDays, now, seenEventId),
-    [shown, staleDays, now, seenEventId]
-  )
+  // A server with groups of its own (업무 by status) regroups what Orca puts outside Needs you.
+  const own = localBotItems(id)?.groups
+  const groups = useMemo(() => {
+    const base = groupBotItems(shown, staleDays, now, seenEventId)
+    return own ? regroupBotItems(base, own(), now, seenEventId) : base
+  }, [shown, staleDays, now, seenEventId, own])
   return {
     read,
     chatRead,
@@ -87,7 +91,7 @@ export function useBotItemsShownList(
     groups,
     staleDays,
     closedTotal:
-      filter.needsYou || !read
+      filter.needsYou || !read || own
         ? groups.closed.length
         : (read.counts.done ?? 0) + (read.counts.canceled ?? 0),
     loadMoreClosed: filter.needsYou || !cursor ? null : loadMore,

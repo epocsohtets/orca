@@ -1,6 +1,7 @@
 // A bot whose items this window serves itself instead of a bot host: the item panel's components read
 // and write it through the usual bot calls, and its chat opens wherever the server says.
 import type { BotItem, BotItemStatus } from '../../../shared/bots/bot-items'
+import type { BotItemListGroup } from '../../../shared/bots/bot-item-groups'
 
 export type LocalBotItems = {
   call: (method: string, params: unknown) => Promise<unknown>
@@ -11,6 +12,11 @@ export type LocalBotItems = {
   statusOf?: (item: BotItem) => BotItemStatus | undefined
   /** An item whose tracker has statuses of its own, other than `statuses`: its chip and menu use these. */
   itemStatuses?: (item: BotItem) => LocalItemStatuses | undefined
+  /** The server's own groups after Needs you, in order, and which one an item is in (null: Orca's group). */
+  groups?: () => {
+    columns: readonly Omit<BotItemListGroup, 'items'>[]
+    keyOf: (item: BotItem) => string | null
+  }
 }
 
 export type LocalItemStatuses = {

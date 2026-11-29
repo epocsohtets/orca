@@ -31,6 +31,7 @@ import {
 import { inaxStatusLabels } from './home-task-loop-script'
 import { MAKO } from '@/components/meetings/meeting-people'
 import { buildHomeTaskItems } from './home-task-items'
+import { homeItemGroups } from './home-task-item-groups'
 import {
   BOT_STATUS,
   HOME_TASKS_BOT_ID,
@@ -416,7 +417,8 @@ export function HomeTaskItemsHost(): null {
       openChat,
       statuses,
       statusOf,
-      itemStatuses
+      itemStatuses,
+      groups: () => homeItemGroups(t, listed())
     })
   }, [t])
   useEffect(() => {
