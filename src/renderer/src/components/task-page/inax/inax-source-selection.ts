@@ -7,9 +7,11 @@ import { useMeetings } from '@/components/meetings/meetings-store'
 import { isViewingAsMe } from '@/components/meetings/meeting-people'
 import { openTaskWorkspace } from '@/components/work/work-task-workspace'
 import { useWorkTeamView } from '@/components/work/work-team-view'
+import { useInaxStore } from '@/lib/inax/inax-store'
+import { useInaxMockAccount } from '@/lib/inax-mock-account'
 
 type InaxSourceSelection = {
-  /** Null until the person picks a source; then inAX is the default for people who work without code. */
+  /** Null until the person picks a source; until then inAX is first when signed in to it, or without code. */
   selected: boolean | null
   /** The task whose conversation is open; null shows the board. */
   taskId: string | null
@@ -41,11 +43,13 @@ useInaxSourceSelection.subscribe(({ list: _list, ...state }) => {
   }
 })
 
-/** Whether Tasks shows inAX: the person's own pick, else inAX first for people who work without code. */
+/** Whether Tasks shows inAX: the person's own pick, else inAX first when signed in to it or working without code. */
 export function useInaxSelected(): boolean {
   const selected = useInaxSourceSelection((state) => state.selected)
   const withoutCode = useAppStore((s) => worksWithoutCode(s.settings))
-  return selected ?? withoutCode
+  const signedIn = useInaxStore((state) => state.connection === 'signedIn')
+  const mockSignedIn = useInaxMockAccount((state) => state.signedIn)
+  return selected ?? (signedIn || mockSignedIn || withoutCode)
 }
 
 function openOnBoard(taskId: string | null, list: HomeTaskTab | null = null): void {
