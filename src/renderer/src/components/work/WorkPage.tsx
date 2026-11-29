@@ -91,6 +91,9 @@ export function WorkSurface(): React.JSX.Element {
             setHomeTaskStatus(id, status, view.boardTasks.find((entry) => entry.id === id)?.title)
           }
           onStart={start}
+          agentOf={(id) =>
+            view.agents.find((agent) => agent.taskId === id && agent.id !== 'meeting')?.name
+          }
         />
         {panel}
       </div>

@@ -15,8 +15,9 @@ import {
   HOME_FOCUS_RING_CLASS,
   HOME_META_CLASS,
   HomeAvatar,
+  HomeChip,
   HomeProjectDot,
-  HomeWhoMarker
+  useHomeChipWords
 } from '@/components/home/HomeCard'
 import type { HomeProjectId, HomeTask } from '@/components/home/home-board'
 import type { HomeProject } from '@/components/home/home-board-mock'
@@ -35,7 +36,8 @@ export function WorkBoard({
   openId,
   onOpen,
   onMove,
-  onStart
+  onStart,
+  agentOf
 }: {
   tasks: readonly HomeTask[]
   projects: Record<HomeProjectId, HomeProject>
@@ -44,8 +46,11 @@ export function WorkBoard({
   onOpen: (taskId: string) => void
   onMove: (taskId: string, status: InaxStatus) => void
   onStart: (task: HomeTask) => void
+  /** The agent on a task, by the name Home's agent list gives it. */
+  agentOf: (taskId: string) => string | undefined
 }): React.JSX.Element {
   const t = useTranslate()
+  const chips = useHomeChipWords()
   const labels = inaxStatusLabels(t)
   const [dragOver, setDragOver] = useState<InaxStatus | null>(null)
   const statusLabel = t('taskLoop.detail.status', 'Status')
@@ -95,7 +100,7 @@ export function WorkBoard({
                     draggable={!readOnly && mine}
                     onDragStart={(event) => event.dataTransfer.setData('text/plain', task.id)}
                     className={cn(
-                      'rounded-md border border-border bg-background shadow-xs',
+                      'group/work-card rounded-md border border-border bg-background shadow-xs',
                       openId === task.id && 'border-foreground/40'
                     )}
                   >
@@ -111,17 +116,29 @@ export function WorkBoard({
                         <span className="line-clamp-2 text-[13px] font-medium text-foreground">
                           {task.title}
                         </span>
-                        {task.who && task.whoLabel ? (
-                          <HomeWhoMarker who={task.who} label={task.whoLabel} />
+                        {/* Each kind in its own shape and place: the state a chip, the agent on it an avatar
+                            and its name, the project at the left of the last line, the date at its right. */}
+                        {(task.who && !task.done) || agentOf(task.id) ? (
+                          <span className="flex min-w-0 items-center gap-2">
+                            {task.who && !task.done ? <HomeChip>{chips[task.who]}</HomeChip> : null}
+                            {agentOf(task.id) ? (
+                              <span
+                                className={`flex min-w-0 items-center gap-1.5 ${HOME_META_CLASS}`}
+                              >
+                                <HomeAvatar name={agentOf(task.id) ?? ''} />
+                                <span className="truncate">{agentOf(task.id)}</span>
+                              </span>
+                            ) : null}
+                          </span>
                         ) : null}
-                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="flex min-w-0 items-center justify-between gap-3">
                           <HomeProjectDot project={projects[task.project]} />
                           <span
-                            className={
+                            className={`shrink-0 tabular-nums ${
                               task.due === 'overdue' && !task.done
                                 ? 'text-xs text-destructive'
                                 : HOME_META_CLASS
-                            }
+                            }`}
                           >
                             {task.dueLabel}
                           </span>
@@ -169,7 +186,8 @@ export function WorkBoard({
                       )}
                     </div>
                     {!readOnly && mine && status === 'todo' && task.loop === undefined ? (
-                      <div className="px-3 pb-3">
+                      // On hover or focus only, as on Home's rows; its slot stays, so nothing moves and no date is covered.
+                      <div className="px-3 pb-3 opacity-0 group-focus-within/work-card:opacity-100 group-hover/work-card:opacity-100 pointer-coarse:opacity-100">
                         <Button
                           type="button"
                           variant="outline"
