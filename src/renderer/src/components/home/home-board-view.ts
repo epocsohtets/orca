@@ -9,7 +9,7 @@ import {
   type HomeTask
 } from './home-board'
 import { planHomeDayEnd, type HomeDayEndCard } from './home-day-end'
-import { homeSampleAsks, withDayEndAsks, type HomeSampleAsk } from './home-board-asks'
+import { homeSampleAsks, withDayEndPass, type HomeSampleAsk } from './home-board-asks'
 import { HOME_LOOP_AGENT_ID, applyHomeTaskLoops } from './home-board-loops'
 import { buildHomeLoopScript, inaxStatusLabels } from './home-task-loop-script'
 import { buildHomeLoopActivity } from './home-board-loop-activity'
@@ -284,16 +284,14 @@ export function buildHomeBoardView(
             : (task.report ?? null)
       })
     : []
-  const shownTasks = phase === 'evening' ? withDayEndAsks(t, tasks, dayEnd) : tasks
   return {
-    tasks: shownTasks,
+    tasks: phase === 'evening' ? withDayEndPass(t, tasks, dayEnd) : tasks,
     sampleAsks: own
       ? homeSampleAsks(sampleTasks, sample.at(0, Math.min(minutes - 30, 10 * 60 + 40)))
       : {},
     // Someone else looking sees 마코's tasks as inAX shows them: status, saved notes, and that an agent is on it.
-    // The day-end asks too: the board's 내 확인 필요 chip is on the 업무 Home's tab and panel count.
     boardTasks: own
-      ? shownTasks.filter((task) => !task.meetingId)
+      ? tasks.filter((task) => !task.meetingId)
       : withLoops(applyHomeBoardState(sampleTasks, board, BOARD_LABELS)).map((task) => ({
           ...task,
           assignee: MAKO,

@@ -31835,7 +31835,7 @@
       "recordQuestion": "Which task is this record?"
     },
     "wrapUp": {
-      "title": "Wrap-up"
+      "today": "Today’s wrap-up"
     },
     "newTask": {
       "label": "Task title",

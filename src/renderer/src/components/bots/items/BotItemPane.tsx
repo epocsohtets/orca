@@ -39,7 +39,8 @@ export function BotItemPane({
   walk,
   offline,
   onBack,
-  named = false
+  named = false,
+  above = null
 }: {
   bot: Bot
   uid: string
@@ -50,22 +51,27 @@ export function BotItemPane({
   onBack: () => void
   /** Opened from a group's list: the back row names whose item it is. */
   named?: boolean
+  /** What the item is opened inside, over it: a walk of its own, such as Home's 오늘 업무 정리. */
+  above?: React.ReactNode
 }): React.JSX.Element {
   return (
     <BotItemPaneFrame walk={walk} offline={offline} onBack={onBack} owner={named ? bot : null}>
       {(slots) => (
-        <BotItemView
-          key={uid}
-          bot={bot}
-          uid={uid}
-          listed={listed}
-          takeFocus={takeFocus}
-          commentRef={slots.comment}
-          nav={slots.nav}
-          onShown={slots.onShown}
-          onLoading={slots.onLoading}
-          onGone={walk.markGone}
-        />
+        <>
+          {above}
+          <BotItemView
+            key={uid}
+            bot={bot}
+            uid={uid}
+            listed={listed}
+            takeFocus={takeFocus}
+            commentRef={slots.comment}
+            nav={slots.nav}
+            onShown={slots.onShown}
+            onLoading={slots.onLoading}
+            onGone={walk.markGone}
+          />
+        </>
       )}
     </BotItemPaneFrame>
   )

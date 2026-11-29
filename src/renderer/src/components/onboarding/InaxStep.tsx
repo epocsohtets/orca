@@ -16,7 +16,9 @@ export function InaxStep({
   const t = useTranslate()
   const email = useInaxStore((state) => state.account?.email)
   // 업무 only, as the Work board and Home's Remaining count them: a meeting's question is not one.
-  const open = useHomeBoard().view.tasks.filter((task) => !task.done && !task.meetingAsk)
+  const open = useHomeBoard().view.tasks.filter(
+    (task) => !task.done && !task.meetingAsk && !task.pass
+  )
   return (
     <div
       className="flex max-w-xl flex-col items-start gap-4 rounded-lg border border-border p-5"

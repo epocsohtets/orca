@@ -112,7 +112,7 @@ export function HomeMyDayCard({
             data-home-wrap-up-open=""
             onClick={onWrapUp}
           >
-            {t('home.wrapUp.title', 'Wrap-up')}
+            {t('home.wrapUp.today', 'Today’s wrap-up')}
           </Button>
         </div>
       ) : null}

@@ -1,5 +1,5 @@
 import type { Translate } from '@/i18n/use-translate'
-import type { HomeTask } from './home-board'
+import { homeTaskNeedsMe, type HomeTask } from './home-board'
 import type { HomeDayEndCard } from './home-day-end'
 
 export type HomeSampleAsk = {
@@ -24,19 +24,37 @@ export function homeSampleAsks(
   )
 }
 
+export const HOME_DAY_END_PASS_ID = 'day-end-pass'
+
 /**
- * At day end each card is an ask inside its task, so 내 확인 필요 holds them: one number for tile, tab and panel.
- * The day's records with no task are not a 업무 and are not counted (Riko R4).
+ * At day end, one row in 내 확인 필요, 오늘 업무 정리, like an invitation: not a 업무, so it counts 1 on tile, tab and
+ * panel. It walks the day's records with no 업무, then each 업무 touched today with no other question open; those
+ * 업무 stay in their status groups. Done, it leaves.
  */
-export function withDayEndAsks(
+export function withDayEndPass(
   t: Translate,
   tasks: readonly HomeTask[],
   dayEnd: readonly HomeDayEndCard[]
 ): HomeTask[] {
-  const needsMe = t('home.task.requestWho', 'Needs me')
-  return tasks.map((task) =>
-    !task.done && dayEnd.some((card) => card.kind === 'task' && card.id === task.id)
-      ? { ...task, who: 'waiting' as const, whoLabel: needsMe }
-      : task
+  const inPass = dayEnd.some((card) =>
+    card.kind === 'records'
+      ? true
+      : card.kind === 'task' &&
+        tasks.some((task) => task.id === card.id && !task.done && !homeTaskNeedsMe(task))
   )
+  if (!inPass) {
+    return [...tasks]
+  }
+  const pass: HomeTask = {
+    id: HOME_DAY_END_PASS_ID,
+    title: t('home.wrapUp.today', 'Today’s wrap-up'),
+    due: 'today',
+    dueLabel: t('home.task.today', 'Today'),
+    done: false,
+    who: 'waiting',
+    whoLabel: t('home.task.requestWho', 'Needs me'),
+    detail: '',
+    pass: true
+  }
+  return [pass, ...tasks]
 }

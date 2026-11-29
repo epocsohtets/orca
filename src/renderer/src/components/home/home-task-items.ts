@@ -30,6 +30,7 @@ import {
   makeHomeItemEntry
 } from './home-task-item-entry'
 import { buildPeerTaskItems, buildRecordsItem } from './home-task-items-unlisted'
+import { buildDayEndPassItems } from './home-day-end-pass-item'
 import { meetingRowAsk } from './home-task-item-asks'
 import { homeAgentName } from './home-board'
 
@@ -72,7 +73,9 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
     entries.push(...buildPeerTaskItems(ctx, view.boardTasks))
   }
 
-  view.tasks.forEach((task, index) => {
+  // 오늘 업무 정리 is no 업무: its row is its own item, after them.
+  const tasks = view.tasks.filter((task) => !task.pass)
+  tasks.forEach((task, index) => {
     const uid = taskItemUid(task.id)
     const drafts: Draft[] = []
     const loop = board.loops[task.id]
@@ -310,8 +313,6 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
   })
 
   const records = buildRecordsItem(ctx, input, dayEndCards)
-  if (records) {
-    entries.push(records)
-  }
+  entries.push(...buildDayEndPassItems(ctx, view.tasks), ...(records ? [records] : []))
   return entries
 }

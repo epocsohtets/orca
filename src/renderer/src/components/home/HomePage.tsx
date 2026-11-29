@@ -30,7 +30,7 @@ import { HomeActivityCard, type HomeActivityFilter } from './HomeActivityCard'
 import { HomeMyDayCard } from './HomeMyDayCard'
 import { HomeNewTaskButton } from './HomeNewTaskButton'
 import { HomePreviewMenu } from './HomePreviewMenu'
-import { FIRST_NEEDS_YOU, HomeItemsPanel } from './HomeItemsPanel'
+import { HOME_DAY_END_PASS_UID, HomeItemsPanel } from './HomeItemsPanel'
 import { openHomeItem } from './home-task-items-host'
 import { taskItemUid } from './home-task-item-model'
 import { HomeDayEndResult, useHomeDayEndRows } from './HomeDayEndResult'
@@ -128,11 +128,11 @@ export default function HomePage(): React.JSX.Element {
       answers={board.records}
       tasks={view.openTasks}
       onAnswer={answerHomeRecord}
-      cardsLeft={view.dayEnd.length}
+      cardsLeft={tasks.some((task) => task.pass) ? 1 : 0}
       result={dayEndRows.length > 0 ? <HomeDayEndResult rows={dayEndRows} /> : null}
       onManageApps={() => openSettings('my-apps')}
       onManageBrowser={() => openSettings('browser', 'browser-activity-suggestions')}
-      onWrapUp={() => openHomeItem(FIRST_NEEDS_YOU)}
+      onWrapUp={() => openHomeItem(HOME_DAY_END_PASS_UID())}
     />
   )
 

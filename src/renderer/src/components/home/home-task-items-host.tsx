@@ -89,6 +89,13 @@ export function homeItemIsOpen(uid: string): boolean {
   return listed().some((entry) => entry.item.uid === uid && entry.ask !== null)
 }
 
+/** The 업무 오늘 업무 정리 walks, in list order: each with its day-end question still open. */
+export function homeDayEndPassUids(): string[] {
+  return listed().flatMap((entry) =>
+    entry.taskId && entry.ask?.answer.kind === 'dayEnd' ? [entry.item.uid] : []
+  )
+}
+
 /** From another screen: Home, with `uid` open in its panel. */
 export function openHomeNeedsYou(uid: string): void {
   useAppStore.getState().openHomePage()

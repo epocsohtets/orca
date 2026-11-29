@@ -44,6 +44,8 @@ export type HomeTask = {
   invitation?: boolean
   /** A meeting's question to me (an invitation, a request to see minutes), not a 업무: only 내 확인 필요 lists it. */
   meetingAsk?: boolean
+  /** The evening's 오늘 업무 정리: one row that walks the 업무 touched today; not a 업무, only 내 확인 필요 lists it. */
+  pass?: true
   /** The title of `meetingId`, for its item's chat row. */
   meetingTitle?: string
   /** Who asks what the row waits on, when it is a person or the meeting agent rather than a task agent. */
@@ -180,8 +182,9 @@ export function sortHomeTasks(tasks: readonly HomeTask[]): HomeTask[] {
   return [...tasks].sort((a, b) => rank(a) - rank(b))
 }
 
-/** 내 확인 필요: my answer or decision is awaited (an agent's question, a meeting's invitation). One rule for Home's
- *  tab, the item panel's group and the board's chip; a task waiting on someone else or with a draft up is not it. */
+/** 내 확인 필요: my answer or decision is awaited (an agent's question, a meeting's invitation, the evening's
+ *  오늘 업무 정리). One rule for Home's tab, the item panel's group and the board's chip; a task waiting on someone
+ *  else, with a draft up, or inside 오늘 업무 정리 is not it. */
 export function homeTaskNeedsMe(task: { who?: HomeTaskWho; done: boolean }): boolean {
   return task.who === 'waiting' && !task.done
 }
@@ -192,7 +195,7 @@ export function homeTaskTab(task: HomeTask): HomeTaskTab[] {
   }
   const tabs: HomeTaskTab[] = []
   // Remaining is 업무 only, so it counts what the Work board counts; a meeting's question waits in Needs me.
-  if (!task.meetingAsk) {
+  if (!task.meetingAsk && !task.pass) {
     tabs.push('today')
   }
   if (homeTaskNeedsMe(task)) {

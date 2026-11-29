@@ -29531,7 +29531,7 @@
       "recordQuestion": "이 기록은 어느 업무입니까?"
     },
     "wrapUp": {
-      "title": "업무 정리"
+      "today": "오늘 업무 정리"
     },
     "newTask": {
       "label": "업무 제목",

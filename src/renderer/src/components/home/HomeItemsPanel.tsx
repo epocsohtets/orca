@@ -3,6 +3,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { botRefKey } from '@/lib/bot-hosts'
 import { useNow } from '@/lib/window-activity/use-now'
 import { cn } from '@/lib/class-names'
+import { useLatestHandler } from '@/lib/use-latest-handler'
 import { BotItemsSection } from '@/components/bots/items/BotItemsSection'
 import { BotItemPane } from '@/components/bots/items/BotItemPane'
 import { BotItemView } from '@/components/bots/items/BotItemView'
@@ -21,19 +22,31 @@ import { botItemWalkReturnRow } from '../../../../shared/bots/bot-item-walk'
 import {
   homeItemIsOpen,
   homeTasksBot,
-  openHomeItem,
+  homeDayEndPassUids,
   useHomeItemsPanel
 } from './home-task-items-host'
 import { homeRecordsItemUid, peerTaskItemUid, taskItemUid } from './home-task-item-model'
 import { useSidePanelInset } from './use-side-panel-inset'
-
-/** `openHomeItem` with this opens the first row of 내 확인 필요: the start of the day-end pass. */
-export const FIRST_NEEDS_YOU = '\u0000needs-you'
+import { HOME_DAY_END_PASS_ID } from './home-board-asks'
+import { HomeDayEndPassSteps } from './HomeDayEndPassSteps'
 
 const NO_ASKS: BotNeedsYouAsks = {
   needs: [],
   stoppedForSignIn: [],
   itemOf: () => null
+}
+
+/** 오늘 업무 정리's row: opening it starts the pass. */
+export const HOME_DAY_END_PASS_UID = (): string => taskItemUid(HOME_DAY_END_PASS_ID)
+
+const NO_GROUPS = {
+  needs_you: [],
+  working: [],
+  waiting: [],
+  planned: [],
+  snoozed: [],
+  stale: [],
+  closed: []
 }
 
 /**
@@ -54,62 +67,85 @@ export function HomeItemsPanel({ className }: { className?: string }): React.JSX
   const walk = useBotItemWalk(list, botRefKey(bot))
   const scroll = useRef<HTMLDivElement | null>(null)
   useBotItemBackFocus(walk.uid !== null, scroll)
-  // A row or 업무 정리 elsewhere on Home opens its 업무 here, once the list has it. 업무 정리 starts the pass:
-  // the day's records first (not a 업무, so not a row), then 내 확인 필요 from its first row.
+  // 오늘 업무 정리 opens inside itself: the day's records first (not a 업무, so not counted), then each 업무 it
+  // holds, 1 / N over those alone. `pass` is the 업무 it held as it opened.
+  const [pass, setPass] = useState<string[] | null>(null)
+  const passList = useMemo(() => {
+    const uids = new Set(read ? homeDayEndPassUids() : [])
+    return {
+      groups: { ...NO_GROUPS, needs_you: (read?.items ?? []).filter((item) => uids.has(item.uid)) },
+      closedTotal: 0,
+      loadMoreClosed: null,
+      closedEnded: true
+    }
+  }, [read])
+  const passWalk = useBotItemWalk(passList, `${botRefKey(bot)}\u0000pass`)
+  const startPass = useLatestHandler((): void => {
+    const uids = passList.groups.needs_you.map((item) => item.uid)
+    const records = homeRecordsItemUid()
+    const first = homeItemIsOpen(records) ? records : uids[0]
+    setReturnTo(null)
+    walk.close()
+    if (!first) {
+      setPass(null)
+      return
+    }
+    setPass(uids)
+    passWalk.open(first)
+  })
+  const endPass = (): void => {
+    setPass(null)
+    passWalk.close()
+    setReturnTo(null)
+  }
+  // A row or 업무 정리 elsewhere on Home opens its item here, once the list has it.
   const request = useHomeItemsPanel((state) => state.request)
-  const [pass, setPass] = useState(false)
   useEffect(() => {
-    if (!request || !read) {
+    if (!request || !read || !read.items.some((item) => item.uid === request.uid)) {
       return
     }
-    const records = request.uid === FIRST_NEEDS_YOU && !pass ? homeRecordsItemUid() : null
-    if (records && homeItemIsOpen(records)) {
-      useHomeItemsPanel.setState({ request: null })
-      setPass(true)
-      setReturnTo(null)
-      walk.open(records)
+    useHomeItemsPanel.setState({ request: null })
+    if (request.uid === HOME_DAY_END_PASS_UID()) {
+      startPass()
       return
     }
-    const uid = request.uid === FIRST_NEEDS_YOU ? list.groups.needs_you[0]?.uid : request.uid
-    if (uid && read.items.some((item) => item.uid === uid)) {
-      useHomeItemsPanel.setState({ request: null })
-      setPass(request.uid === FIRST_NEEDS_YOU)
-      setReturnTo(null)
-      walk.open(uid)
-    } else if (request.uid === FIRST_NEEDS_YOU && pass) {
-      // Nothing left after the records: the pass ends on the list.
-      useHomeItemsPanel.setState({ request: null })
-      setPass(false)
-      walk.close()
-    }
-  }, [request, read, list.groups, walk, pass])
-  // In the pass, an answer goes on to the next row by itself; after the last, back to the list.
+    setPass(null)
+    passWalk.close()
+    setReturnTo(null)
+    walk.open(request.uid)
+  }, [request, read, walk, passWalk, startPass])
+  // In the pass, an answer goes on to the next 업무 by itself; after the last, back to the list.
   const answered = useHomeItemsPanel((state) => state.answered)
-  const walkNow = useRef(walk)
+  const walkNow = useRef({ passWalk, passList })
   useEffect(() => {
-    walkNow.current = walk
+    walkNow.current = { passWalk, passList }
   })
   useEffect(() => {
-    if (!pass || !answered || answered.uid !== walkNow.current.uid) {
+    if (!pass || !answered || answered.uid !== walkNow.current.passWalk.uid) {
       return
     }
     // Long enough to see the answer land.
     const timer = setTimeout(() => {
       useHomeItemsPanel.setState({ answered: null })
-      const current = walkNow.current
-      if (answered.uid === homeRecordsItemUid()) {
-        openHomeItem(FIRST_NEEDS_YOU)
-      } else if (current.canStep(1)) {
+      const { passWalk: current, passList: live } = walkNow.current
+      const first = live.groups.needs_you[0]?.uid
+      if (answered.uid === homeRecordsItemUid() && first) {
+        current.open(first)
+      } else if (answered.uid !== homeRecordsItemUid() && current.canStep(1)) {
         current.step(1)
       } else {
-        setPass(false)
+        setPass(null)
         current.close()
       }
     }, 450)
     return () => clearTimeout(timer)
   }, [answered, pass])
   const back = (): void => {
-    setPass(false)
+    if (pass) {
+      endPass()
+      setReturnTo(HOME_DAY_END_PASS_UID())
+      return
+    }
     const left = walk.close()
     const listed = botItemGroupsInOrder(list.groups).flatMap((rows) => rows.map((item) => item.uid))
     setReturnTo(left ? botItemWalkReturnRow(left.walk, left.uid, listed) : null)
@@ -123,7 +159,24 @@ export function HomeItemsPanel({ className }: { className?: string }): React.JSX
         className
       )}
     >
-      {walk.uid ? (
+      {pass && passWalk.uid ? (
+        <BotItemPane
+          bot={bot}
+          uid={passWalk.uid}
+          listed={read?.items.find((item) => item.uid === passWalk.uid)}
+          walk={passWalk}
+          offline={false}
+          onBack={back}
+          above={
+            <HomeDayEndPassSteps
+              uids={pass}
+              items={read?.items ?? []}
+              current={passWalk.uid}
+              open={new Set(passList.groups.needs_you.map((item) => item.uid))}
+            />
+          }
+        />
+      ) : walk.uid ? (
         <BotItemPane
           bot={bot}
           uid={walk.uid}
@@ -148,6 +201,10 @@ export function HomeItemsPanel({ className }: { className?: string }): React.JSX
             now={clock}
             focusUid={returnTo}
             onOpen={(item) => {
+              if (item.uid === HOME_DAY_END_PASS_UID()) {
+                startPass()
+                return
+              }
               setReturnTo(null)
               walk.open(item.uid)
             }}
