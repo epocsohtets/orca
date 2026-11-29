@@ -82,6 +82,7 @@ export function inaxHomeTasks(
       status,
       inaxStatus: task.status,
       ...(task.updatedAt ? { updatedAt: Date.parse(task.updatedAt) } : {}),
+      ...(task.createdAt ? { createdAt: Date.parse(task.createdAt) } : {}),
       notes
     }
   })

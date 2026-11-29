@@ -21,6 +21,8 @@ export type InaxTask = {
   status: string
   dueDate: string | null
   updatedAt: string | null
+  /** When it was made on inAX; the same on every device and after a restart. */
+  createdAt?: string | null
   requester: string | null
   labels: string[]
   /** The organization task (조직과제) this task is linked to, when it is. */

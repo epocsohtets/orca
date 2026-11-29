@@ -81,6 +81,8 @@ export type HomeTask = {
   from?: string
   /** When it was made from a dropped mail or file. */
   receivedAt?: number
+  /** When it was made on inAX, for a task read from inAX. */
+  createdAt?: number
   /** The folder made for it when I started it with an agent. */
   folder?: string
   /** What the agent would put on inAX for its finished draft; it shows only on the day-end card. */
@@ -212,8 +214,14 @@ export function sortHomeTasks(tasks: readonly HomeTask[], now = Date.now()): Hom
     if (task.done) {
       return 6
     }
-    // A request that came in today, by a mail or a file dropped on Home, comes next.
-    if (task.receivedAt !== undefined && task.receivedAt >= new Date(now).setHours(0, 0, 0, 0)) {
+    // What I made today (a drop on Home, a meeting's follow-up, 새 업무) and what an agent is on come next: the
+    // work I just started. inAX's createdAt holds it across restarts.
+    const madeAt = task.receivedAt ?? task.createdAt
+    if (
+      (madeAt !== undefined && madeAt >= new Date(now).setHours(0, 0, 0, 0)) ||
+      task.loop === 'working' ||
+      task.loop === 'result'
+    ) {
       return 0.5
     }
     if (task.due === 'overdue' || task.due === 'today') {

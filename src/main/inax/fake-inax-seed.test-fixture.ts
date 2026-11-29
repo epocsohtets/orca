@@ -6,6 +6,7 @@ export type Task = {
   status: string
   dueDate: string | null
   updatedAt: string
+  createdAt?: string
   organizationTaskId?: string | null
   organizationTaskTitle?: string | null
   organizationTaskReferenceState?: string | null

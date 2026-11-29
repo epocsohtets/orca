@@ -19,7 +19,14 @@ export async function createFakeTask(
 ): Promise<{ task: Task; body: string }> {
   const body = await readJson(req)
   const dueDate = typeof body.dueDate === 'string' ? body.dueDate : null
-  const task: Task = { id, title: String(body.title), status: 'PENDING', dueDate, updatedAt: now }
+  const task: Task = {
+    id,
+    title: String(body.title),
+    status: 'PENDING',
+    dueDate,
+    updatedAt: now,
+    createdAt: now
+  }
   tasks.unshift(task)
   return { task, body: JSON.stringify(body) }
 }

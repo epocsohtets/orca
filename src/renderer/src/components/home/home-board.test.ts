@@ -40,6 +40,21 @@ describe('home board', () => {
     expect(sortHomeTasks(tasks).map((entry) => entry.id)).toEqual(['copy', 'offer', 'notice'])
   })
 
+  it("keeps what I made today and what an agent is on above dated work, with no drop record of this Mac's", () => {
+    const now = new Date(2026, 10, 29, 15).getTime()
+    const rest = { due: 'week' as const, dueLabel: '' }
+    const sorted = sortHomeTasks(
+      [
+        task('late', { due: 'overdue', dueAt: now - 86_400_000 }),
+        task('yesterday', { ...rest, createdAt: now - 86_400_000 }),
+        task('agent', { ...rest, loop: 'working' }),
+        task('made-today', { ...rest, createdAt: new Date(2026, 10, 29, 9).getTime() })
+      ],
+      now
+    )
+    expect(sorted.map((entry) => entry.id)).toEqual(['agent', 'made-today', 'late', 'yesterday'])
+  })
+
   it('hands an answered task back to its agent and finishes what I finished', () => {
     const next = applyHomeBoardState(
       tasks,
