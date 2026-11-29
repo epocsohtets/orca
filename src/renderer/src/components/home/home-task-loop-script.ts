@@ -34,7 +34,7 @@ export type HomeLoopScript = {
    * The agent's next step for a line I wrote after its result, as markdown. Absent: the agent has no step for it
    * and keeps working (never a canned acknowledgement).
    */
-  followUp?: (said: string) => string
+  followUp?: (said: HomeTaskLoop['said'][number]) => string
 }
 
 export function inaxStatusLabels(t: Translate): Record<InaxStatus, string> {
@@ -283,7 +283,7 @@ export function buildHomeLoopTranscript(
     rows.push(message(`loop-said-${index}`, 'user', said.at, said.text))
     const stepAt = said.at + HOME_LOOP_FOLLOW_UP_MS
     if (script.followUp && followUps.includes(said) && now >= stepAt) {
-      rows.push(message(`loop-said-step-${index}`, 'assistant', stepAt, script.followUp(said.text)))
+      rows.push(message(`loop-said-step-${index}`, 'assistant', stepAt, script.followUp(said)))
     }
     // Only a sample comment with no agent on it gets a reply; a scripted agent promises nothing it does not do,
     // and inAX writes none.

@@ -28,7 +28,7 @@ export function applyHomeTaskLoops(
     output: string
     note: string
     /** Its step for a line I wrote after its result; absent, it keeps working on the line. */
-    followUp?: (said: string) => string
+    followUp?: (said: HomeTaskLoop['said'][number]) => string
   },
   labels: {
     working: (minutes: number) => string

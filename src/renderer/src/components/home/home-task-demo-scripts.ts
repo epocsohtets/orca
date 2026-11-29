@@ -145,7 +145,9 @@ function settlementScript(loop?: HomeTaskLoop): HomeLoopScript {
     draft,
     next: '',
     output: '정산 자료 정리',
-    note
+    note,
+    // A line I write after the result runs the work again on the folder as it is now (home-task-demo-work).
+    followUp: (said) => settlementResult(said.work).draft
   }
 }
 

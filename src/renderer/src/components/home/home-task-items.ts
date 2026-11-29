@@ -244,7 +244,7 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
           drafts.push({
             kind: 'commented',
             actor: bot,
-            data: { text: script.followUp(said.text) },
+            data: { text: script.followUp(said) },
             at: stepAt
           })
         }

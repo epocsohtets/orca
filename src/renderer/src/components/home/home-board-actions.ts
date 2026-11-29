@@ -115,6 +115,8 @@ export function sayHomeTask(taskId: string, text: string, at = Date.now()): void
       ? { loops: { ...state.loops, [taskId]: { ...loop, said: [...loop.said, { at, text }] } } }
       : state
   })
+  // The agent takes the line: a demo task's agent runs its work again on it.
+  void runHomeDemoTaskWork(taskId, at)
 }
 
 /**
@@ -162,6 +164,7 @@ export function commentHomeTask(
         : {})
     }
   })
+  void runHomeDemoTaskWork(taskId, at)
   return id
 }
 

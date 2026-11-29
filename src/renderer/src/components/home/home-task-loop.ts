@@ -44,8 +44,8 @@ export type HomeTaskLoop = {
   answer?: { choiceId: string | null; text?: string; at: number }
   /** Set when I saved the day-end card that held the agent's closing proposal. */
   final?: { at: number }
-  /** What I typed in the conversation. */
-  said: { at: number; text: string }[]
+  /** What I typed in the conversation; `work`, what a demo agent made of a line after its result. */
+  said: { at: number; text: string; work?: HomeLoopWork }[]
   /** Opened by a line I wrote on a task I had not handed over: no plan, no question, no draft. */
   chatOnly?: true
   /** Started on a real inAX task: its status stays as inAX has it until I confirm the day end. */
