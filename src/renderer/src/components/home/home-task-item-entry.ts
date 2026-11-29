@@ -38,6 +38,7 @@ export function makeHomeItemEntry(
     status?: InaxStatus
     who?: HomeTask['who']
     whoLabel?: string
+    waitLabel?: string
   },
   drafts: Draft[],
   open: { ask: BotItemAsk; at: number; answer: HomeItemAnswer } | null,
@@ -124,7 +125,10 @@ export function makeHomeItemEntry(
       wait:
         status === 'waiting'
           ? {
-              text: task.who === 'blocked' && task.whoLabel ? task.whoLabel : labels.review,
+              text:
+                task.who === 'blocked'
+                  ? (task.waitLabel ?? task.whoLabel ?? labels.review)
+                  : labels.review,
               at: lastAt
             }
           : null,

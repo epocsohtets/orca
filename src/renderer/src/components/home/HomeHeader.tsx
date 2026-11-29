@@ -1,9 +1,8 @@
 import React from 'react'
-import type { LucideIcon } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { HOME_FOCUS_RING_CLASS, HOME_META_CLASS } from './HomeCard'
+import { HOME_META_CLASS } from './HomeCard'
 
 /** Greeting and date; the actions sit at the right. One greeting all day. */
 export function HomeGreeting({
@@ -52,71 +51,6 @@ export function HomePageHeading({
       </div>
       <div className="flex flex-wrap items-center gap-2">{children}</div>
     </header>
-  )
-}
-
-export type HomeTile<Id extends string> = {
-  id: Id
-  icon: LucideIcon
-  label: string
-  value: number | string
-  /** Words under the number, never a second count: a tile shows one number. */
-  sub?: string
-  /** What the helper line means: done is green, alert (late, or waits on me) is red. */
-  tone?: 'done' | 'alert'
-  /** The number counts late items and is above zero. */
-  alert?: boolean
-}
-
-const TONE_CLASS = {
-  done: 'text-status-success',
-  alert: 'text-destructive'
-} as const
-
-/** One container of four numbers split by hairlines; each is a button that shows the rows behind it. */
-export function HomeTileRow<Id extends string>({
-  tiles,
-  onSelect
-}: {
-  tiles: readonly HomeTile<Id>[]
-  onSelect: (id: Id) => void
-}): React.JSX.Element {
-  return (
-    <Card size="board" data-home-tiles="">
-      <ul className="grid grid-cols-2 @min-[44rem]/rail-page:grid-cols-4">
-        {tiles.map((tile) => (
-          <li
-            key={tile.id}
-            className="min-w-0 border-border @max-[44rem]/rail-page:even:border-l @max-[44rem]/rail-page:nth-[n+3]:border-t @min-[44rem]/rail-page:not-first:border-l"
-          >
-            <button
-              type="button"
-              data-home-tile={tile.id}
-              className={`${HOME_FOCUS_RING_CLASS} group/home-tile flex w-full min-w-0 flex-col gap-0.5 rounded-md p-4 text-left`}
-              onClick={() => onSelect(tile.id)}
-            >
-              {/* Why no hover fill: a filled tile reads as the selected one. The label underlines instead. */}
-              <span
-                className={`flex items-center gap-1.5 whitespace-nowrap ${HOME_META_CLASS} underline-offset-4 group-hover/home-tile:underline`}
-              >
-                <tile.icon aria-hidden className="size-3.5 shrink-0" />
-                {tile.label}
-              </span>
-              <span
-                className={`text-[22px] leading-[26px] font-semibold tabular-nums ${tile.alert ? 'text-destructive' : 'text-foreground'}`}
-              >
-                {tile.value}
-              </span>
-              <span
-                className={`max-w-full truncate text-xs leading-4 ${tile.tone ? TONE_CLASS[tile.tone] : 'text-muted-foreground'}`}
-              >
-                {tile.sub || '\u00a0'}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </Card>
   )
 }
 

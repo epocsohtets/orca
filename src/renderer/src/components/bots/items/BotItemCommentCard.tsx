@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { CornerDownRight } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { nameTintStyle } from '@/lib/name-tint'
 import type { Bot } from '../../../../../shared/bot-types'
 import {
   botItemCommentImages,
@@ -69,11 +70,17 @@ function Avatar({
       </span>
     )
   }
-  if (actor.kind === 'bot' && actor.botId === bot.id) {
+  // An item can name its own agent under one bot (Home's 업무): that agent's initial and tint, not the bot's face.
+  if (actor.kind === 'bot' && actor.botId === bot.id && name === bot.name) {
     return <BotAvatar bot={bot} className="size-5 rounded text-2xs" />
   }
   return (
-    <BotAvatarTile src={null} fallback={botInitial(name)} className="size-5 rounded text-2xs" />
+    <BotAvatarTile
+      src={null}
+      fallback={botInitial(name)}
+      className="size-5 rounded border-0 text-2xs"
+      style={nameTintStyle(name)}
+    />
   )
 }
 

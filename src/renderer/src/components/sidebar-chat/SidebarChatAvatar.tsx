@@ -14,15 +14,22 @@ export function SidebarChatAvatar({
   name,
   kind,
   presence,
-  presenceLabel
+  presenceLabel,
+  className
 }: {
   name: string
   kind: 'dm' | 'group'
   presence?: SidebarChatPresence
   presenceLabel?: string
+  className?: string
 }): React.JSX.Element {
   return (
-    <span className="relative flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-background text-xs font-medium text-muted-foreground">
+    <span
+      className={cn(
+        'relative flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-background text-xs font-medium text-muted-foreground',
+        className
+      )}
+    >
       {kind === 'group' ? <Hash className="size-4" /> : name.charAt(0)}
       {presence ? (
         <span

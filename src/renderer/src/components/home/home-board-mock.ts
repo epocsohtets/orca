@@ -166,6 +166,7 @@ export function buildHomeTasks(t: Translate, sample: HomeSampleContext): HomeTas
       done: false,
       who: 'blocked',
       whoLabel: t('home.task.noticeWho', 'Awaiting a reply · logistics team'),
+      waitLabel: t('home.task.noticeWait', 'Awaiting the logistics team’s reply'),
       agentId: 'triage',
       detail: t(
         'home.task.noticeDetail',

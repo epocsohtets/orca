@@ -1,6 +1,10 @@
 import { useAppStore } from '@/store'
 import { useInaxMockAccount } from '@/lib/inax-mock-account'
 import { openInaxTask } from '@/components/task-page/inax/inax-source-selection'
+import {
+  MEETING_AGENT_CHAT_ID,
+  openChatConversation
+} from '@/components/sidebar-chat/chat-workspace'
 import { useMeetings, type MeetingComposing, type MinutesDepth } from './meetings-store'
 
 /** Opens a meeting; `turnId` lands on that sentence of the transcript. */
@@ -31,7 +35,7 @@ export function openScheduleForm(
 }
 
 export function openMeetingBot(): void {
-  useAppStore.getState().openMeetingBotPage()
+  void openChatConversation(MEETING_AGENT_CHAT_ID)
 }
 
 /** Opens a follow-up task's own page: it is an ordinary task. */

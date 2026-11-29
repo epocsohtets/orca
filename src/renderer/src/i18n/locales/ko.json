@@ -28385,12 +28385,12 @@
       "hitTip": "{{agent}} 사용 한도 도달 · {{time}}에 초기화"
     },
     "section": {
-      "scrollLeft": "왼쪽으로 스크롤 · 숨겨진 봇 {{amount}}개",
-      "scrollRight": "오른쪽으로 스크롤 · 숨겨진 봇 {{amount}}개",
-      "title": "봇",
+      "scrollLeft": "왼쪽으로 스크롤 · 숨겨진 에이전트 {{amount}}개",
+      "scrollRight": "오른쪽으로 스크롤 · 숨겨진 에이전트 {{amount}}개",
+      "title": "에이전트",
       "startFromScratch": "처음부터 시작",
-      "emptyCardTitle": "업무를 맡길 봇을 만드세요",
-      "newBot": "새 봇",
+      "emptyCardTitle": "업무를 맡길 에이전트를 만드세요",
+      "newBot": "새 에이전트",
       "emptyTemplates": "템플릿"
     },
     "errors": {
@@ -29222,7 +29222,7 @@
     "status": {
       "todo": "할 일",
       "inProgress": "진행 중",
-      "done": "끝남"
+      "done": "완료"
     },
     "chat": {
       "setUp": "{{name}} 님이 회의를 생성했습니다: {{title}}",
@@ -29241,10 +29241,6 @@
       "sharedMessage": "{{name}} 님이 **{{title}}** 회의록 전체를 공유했습니다.",
       "assignedMessage": "{{name}} 님이 **{{title}}**에서 나온 업무를 할당했습니다.",
       "name": "회의 에이전트",
-      "about": "회의록과 회의에서 나온 내 업무를 보냅니다",
-      "aboutOutside": "할당된 업무와 그 업무가 나온 부분을 보냅니다",
-      "emptyTitle": "아직 받은 메시지가 없습니다",
-      "emptyDetail": "참석한 회의의 녹음이 끝나면 회의록이 여기로 옵니다. 회의에서 나에게 할당된 업무도 여기로 옵니다.",
       "minutesCard": "회의록",
       "openMinutes": "회의록 열기",
       "sharedBy": "{{name}} 님이 공유함",
@@ -29328,7 +29324,7 @@
     "state": {
       "recording": "녹음 중",
       "minutes": "회의록 도착",
-      "minutesFollowUps": "회의록 도착 · 후속 업무 {{total}}건 중 {{done}}건 끝남",
+      "minutesFollowUps": "회의록 도착 · 후속 업무 {{total}}건 중 {{done}}건 완료",
       "myTasks": "여기서 나온 내 업무 {{count}}건",
       "scheduledPrep": "예정 · 준비 자료 있음",
       "scheduledNoPrep": "예정"
@@ -29368,11 +29364,6 @@
       "host": "주최"
     },
     "list": {},
-    "tiles": {
-      "today": "오늘 회의",
-      "next": "다음 {{time}} · {{title}}",
-      "week": "이번 주"
-    },
     "mine": "내 회의",
     "viewerLabel": "로그인한 사람",
     "agent": {
@@ -29432,7 +29423,6 @@
       "offline": "오프라인"
     },
     "conversation": {
-      "close": "대화 닫기",
       "now": "방금"
     },
     "members": "멤버 {{count}}명",
@@ -29453,6 +29443,10 @@
       "title": "고정됨",
       "expand": "고정됨 펼치기",
       "collapse": "고정됨 접기"
+    },
+    "panel": {
+      "profile": "프로필",
+      "members": "멤버"
     }
   },
   "home": {
@@ -29621,6 +29615,7 @@
       "notice": "배송 지연 안내문 수정",
       "dueWas": "{{day}} 마감",
       "noticeWho": "회신 대기 · 물류팀",
+      "noticeWait": "물류팀 회신 대기",
       "noticeDetail": "안내문에는 새 배송 일정이 필요합니다. 이민아 님이 오늘 아침에 물류팀에 다시 물었습니다.",
       "report": "지난달 캠페인 결과 보고서 공유",
       "reportDetail": "지난달 캠페인의 결과를 보고서로 정리해 공유합니다. 김지우 님이 이번 주 안에 달라고 했습니다.",
@@ -29672,7 +29667,9 @@
     },
     "chat": {
       "placeholder": "메시지",
-      "placeholderTo": "{{name}} 님에게 메시지"
+      "placeholderTo": "{{name}} 님에게 메시지",
+      "placeholderToGroup": "{{name}}에 메시지",
+      "placeholderToAgent": "{{name}}에게 메시지"
     },
     "note": {
       "copy1": "머리 문구 방향을 세 가지로 좁혔습니다.",

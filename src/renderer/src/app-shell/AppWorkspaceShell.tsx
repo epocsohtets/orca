@@ -21,7 +21,6 @@ import { AppShellLeftColumn } from './chrome/AppShellLeftColumn'
 import { useRailPageFocusRecovery } from './chrome/use-rail-page-focus-recovery'
 import { RightSidebarToggle } from './chrome/RightSidebarToggle'
 import { TitlebarMainStrip } from './chrome/TitlebarMainStrip'
-import { SidebarChatConversationMount } from '../components/sidebar-chat/SidebarChatConversationView'
 import type { AppChromeLayout } from './chrome/use-app-chrome-layout'
 import type { FloatingWorkspacePanelState } from '../components/floating-terminal/workspace/use-floating-workspace-panel'
 
@@ -41,7 +40,6 @@ const ActivityPrototypePage = lazy(() => import('../components/activity/Activity
 const Settings = lazy(() => import('../components/settings/Settings'))
 const SkillsPage = lazy(() => import('../components/skills/SkillsPage'))
 const MeetingsPage = lazy(() => import('../components/meetings/MeetingsPage'))
-const MeetingBotChatPage = lazy(() => import('../components/meetings/MeetingBotChatPage'))
 const ArtifactsPage = lazy(() => import('../components/artifacts/ArtifactsPage'))
 const WorkspaceSpacePage = lazy(() => import('../components/workspace-space/WorkspaceSpacePage'))
 const MobilePage = lazy(() => import('../components/mobile/MobilePage'))
@@ -154,7 +152,6 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
       {activeView === 'artifacts' ? <ArtifactsPage /> : null}
       {activeView === 'tasks' ? hideDeveloper ? <WorkPage /> : <TaskPage /> : null}
       {activeView === 'meetings' ? <MeetingsPage /> : null}
-      {activeView === 'meetingBot' ? <MeetingBotChatPage /> : null}
       {activeView === 'automations' ? <AutomationsPage /> : null}
       {activeView === 'activity' ? <ActivityPrototypePage /> : null}
       {activeView === 'space' ? <WorkspaceSpacePage /> : null}
@@ -313,7 +310,6 @@ export function AppWorkspaceShell(props: {
                     </RecoverableRenderErrorBoundary>
                   </Suspense>
                 </div>
-                <SidebarChatConversationMount />
                 {floatingWorkspace.showToggleButton && !capturingPluginShot && !hideDeveloper ? (
                   <MemoFloatingTerminalToggleButton
                     open={floatingWorkspace.open}

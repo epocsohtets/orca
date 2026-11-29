@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { openScheduleForm } from './meeting-navigation'
 
-/** "Set up a meeting" in a chat's header: the chat becomes the meeting's origin, not its owner. */
+/** "Create meeting" in a chat's pane actions: the chat becomes the meeting's origin, not its owner. */
 export function ScheduleMeetingFromChatButton({
   conversationId
 }: {
@@ -14,8 +14,8 @@ export function ScheduleMeetingFromChatButton({
   return (
     <Button
       type="button"
-      variant="outline"
-      size="toolbar"
+      variant="ghost"
+      size="xs"
       data-meeting-schedule-from-chat=""
       onClick={() => openScheduleForm(conversationId)}
     >

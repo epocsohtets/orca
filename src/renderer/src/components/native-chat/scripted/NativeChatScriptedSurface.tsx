@@ -29,6 +29,7 @@ export function NativeChatScriptedSurface({
   isFocusedGroup = true,
   placeholder,
   onSend,
+  header,
   children,
   ...dataAttributes
 }: {
@@ -43,6 +44,8 @@ export function NativeChatScriptedSurface({
   /** What the empty box says: these conversations take words only, no file references or commands. */
   placeholder: string
   onSend: (text: string) => void
+  /** The pane's title actions, over the transcript as on every chat tab. */
+  header?: React.ReactNode
   children: (messageListRef: MessageListRef) => React.ReactNode
 } & Record<`data-${string}`, string | undefined>): React.JSX.Element {
   const composerRef = useRef<NativeChatComposerHandle>(null)
@@ -77,7 +80,8 @@ export function NativeChatScriptedSurface({
     onError: () => {}
   }
   return (
-    <NativeChatSurface surface={surface} working={working} {...dataAttributes}>
+    <NativeChatSurface surface={surface} working={working} className="relative" {...dataAttributes}>
+      {header}
       {children(messageListRef)}
       <NativeChatComposer
         ref={composerRef}

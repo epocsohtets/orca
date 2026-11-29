@@ -27,6 +27,8 @@ export type HomeTask = {
   who: HomeTaskWho
   /** The line beside the title: who has it and for how long. */
   whoLabel?: string
+  /** What a blocked task waits on, as its item's wait line says it. */
+  waitLabel?: string
   agentId?: string
   /** A question waiting on me; the row answers it in place. */
   question?: string

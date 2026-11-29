@@ -1,8 +1,7 @@
-// One item, in the list's place: a frozen header (title, status, links), then the description
-// (clamped), chat, done means and activity scrolling under it, and a comment box that wakes its chat.
+// One item, in the list's place: a frozen header (title, status, links), then what it waits on, the
+// description (clamped), chat, done means and activity scrolling under it, and a comment box.
 // BotItemPane holds it under the back row and sends typing from anywhere in it to the comment box.
-// The comment box always stays at the bottom: a reply to the agent's question is a comment, typed there
-// or picked from the question's quick replies.
+// The comment box stays at the bottom: a reply to the agent's question is typed there or picked.
 import { useDeferredValue, useEffect, useMemo, useRef } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -47,6 +46,7 @@ import { BotItemNavRow } from './BotItemStepper'
 import { BotItemLoading } from './BotItemLoading'
 import { BotItemCloseNote } from './BotItemCloseNote'
 import { BotItemChatRow } from './BotItemChatRow'
+import { BotItemWaitCard } from './BotItemWaitCard'
 import { localBotItems } from '@/lib/local-bot-items'
 
 const NO_FOLDERS: never[] = []
@@ -199,8 +199,7 @@ export function BotItemBody({
   const pane = useRef<HTMLDivElement | null>(null)
   const ownComment = useRef<BotItemCommentBoxHandle | null>(null)
   const comment = commentRef ?? ownComment
-  // Shown on open or a step: typing then reaches the comment box without a click. Deleted, its comment box
-  // goes, and focus it held comes here.
+  // Shown on open or a step: typing reaches the comment box; deleted, the box's focus comes here.
   useEffect(() => {
     if (takeFocus?.()) {
       pane.current?.focus({ preventScroll: true })
@@ -349,6 +348,7 @@ export function BotItemBody({
                         scrollRef={scrollRef}
                       />
                       <div ref={contentRef} className="flex flex-col gap-4 px-3.5 pt-2">
+                        <BotItemWaitCard item={item} />
                         {item.description ? (
                           <BotItemClampedText
                             text={item.description}
@@ -357,9 +357,7 @@ export function BotItemBody({
                             onToggle={leaveEnd}
                           />
                         ) : null}
-                        {item.status === 'canceled' || item.status === 'done' ? (
-                          <BotItemCloseNote item={item} />
-                        ) : null}
+                        <BotItemCloseNote item={item} />
                         <dl className="grid grid-cols-[84px_minmax(0,1fr)] items-start gap-x-2 gap-y-1 text-xs @max-[284px]:grid-cols-[72px_minmax(0,1fr)]">
                           {readOnly ? null : (
                             <BotItemChatRow bot={bot} item={item} title={chatTitle} />

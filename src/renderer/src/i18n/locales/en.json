@@ -31545,10 +31545,6 @@
       "sharedMessage": "{{name}} shared the full minutes of **{{title}}** with you.",
       "assignedMessage": "{{name}} assigned you a task from **{{title}}**.",
       "name": "Meeting agent",
-      "about": "Sends you the minutes and the items that look like yours",
-      "aboutOutside": "Sends you assigned tasks and the part they came from",
-      "emptyTitle": "No messages yet",
-      "emptyDetail": "When a meeting you are in ends its recording, the minutes come here. So do tasks assigned to you from a meeting.",
       "minutesCard": "Minutes",
       "openMinutes": "Open the minutes",
       "sharedBy": "Shared with you by {{name}}",
@@ -31672,11 +31668,6 @@
       "edit": "Edit, then create",
       "dismiss": "Don’t create"
     },
-    "tiles": {
-      "today": "Today’s meetings",
-      "next": "Next {{time}} · {{title}}",
-      "week": "This week"
-    },
     "mine": "My meetings",
     "viewerLabel": "Signed in as",
     "agent": {
@@ -31736,7 +31727,6 @@
       "offline": "Offline"
     },
     "conversation": {
-      "close": "Close conversation",
       "now": "Now"
     },
     "members": "{{count}} members",
@@ -31757,6 +31747,10 @@
       "title": "Pinned",
       "expand": "Expand Pinned",
       "collapse": "Collapse Pinned"
+    },
+    "panel": {
+      "profile": "Profile",
+      "members": "Members"
     }
   },
   "home": {
@@ -31929,6 +31923,7 @@
       "notice": "Revise the delivery delay notice",
       "dueWas": "Due {{day}}",
       "noticeWho": "Awaiting a reply · logistics team",
+      "noticeWait": "Awaiting the logistics team’s reply",
       "noticeDetail": "The notice needs the new delivery dates. Lee Mina asked the logistics team again this morning.",
       "report": "Share last month’s campaign report",
       "reportDetail": "Put last month’s campaign results into a report and share it. Kim Jiwoo asked for it this week.",
@@ -31976,7 +31971,9 @@
     },
     "chat": {
       "placeholder": "Message",
-      "placeholderTo": "Message {{name}}"
+      "placeholderTo": "Message {{name}}",
+      "placeholderToGroup": "Message {{name}}",
+      "placeholderToAgent": "Message {{name}}"
     },
     "note": {
       "copy1": "Narrowed the headline down to three directions.",

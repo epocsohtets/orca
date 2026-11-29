@@ -1,6 +1,11 @@
 import { useMemo } from 'react'
-import { ListTodo } from 'lucide-react'
+import { ListTodo, User, Users } from 'lucide-react'
 import { useTaskAsksMe, useTaskIdOfWorkspace } from '../../work/work-task-workspace'
+import {
+  MEETING_AGENT_CHAT_ID,
+  chatConversation,
+  useChatIdOfWorkspace
+} from '../../sidebar-chat/chat-workspace'
 import { useAppStore } from '@/store'
 import { hidesDeveloperChrome } from '../../../../../shared/settings/work-styles'
 import { useRepoById } from '@/store/repos/use-repository-catalog'
@@ -72,6 +77,14 @@ export function useRightSidebarActivityItems({
   const isGroupHome = group !== null
   const taskId = useTaskIdOfWorkspace(isFolderWorkspace ? activeWorktreeId : null)
   const isTask = taskId !== null
+  const chatId = useChatIdOfWorkspace(isFolderWorkspace ? activeWorktreeId : null)
+  // The meeting agent's page is a bot's; a person's or a group's keeps its own tab and its files.
+  const chatKind =
+    chatId === null
+      ? null
+      : chatId === MEETING_AGENT_CHAT_ID
+        ? 'agent'
+        : (chatConversation(chatId)?.kind ?? null)
   const taskAsksMe = useTaskAsksMe(taskId)
   const groupMembers = useBotGroupMembers(group)
   const now = useBotNow(bot)
@@ -81,7 +94,7 @@ export function useRightSidebarActivityItems({
   const botNeedsYou = useBotNeedsYouCount(bot, now)
   const groupNeedsYou = usePublishedBotsNeedsYou(groupMembers)
   const needsYou = isTask ? Number(taskAsksMe) : isGroupHome ? groupNeedsYou : botNeedsYou
-  const showsHomeTab = isBot || isGroupHome
+  const showsHomeTab = isBot || isGroupHome || chatKind === 'agent'
   // The same read as Activity's count, so connector reads aren't repeated for the tab.
   const connectorsNeedingOwner = needs.filter((need) => need.kind === 'connector').length
   const hasChatWorkers = useFocusedChatWorkers(rightSidebarOpen && !isBot).workers.length > 0
@@ -120,14 +133,30 @@ export function useRightSidebarActivityItems({
       checksShortcut,
       portsShortcut,
       // A task's workspace labels its tabs as a bot's page does.
-      isBot: isBot || isTask,
+      isBot: isBot || isTask || chatKind !== null,
       showsHomeTab,
       needsYou,
       connectorsNeedingOwner
     }).map((item) =>
-      isTask && item.id === 'bot-activity'
-        ? { ...item, icon: ListTodo, title: t('appRail.work', 'Work'), labeledTab: true }
-        : item
+      item.id !== 'bot-activity'
+        ? item
+        : isTask
+          ? { ...item, icon: ListTodo, title: t('appRail.work', 'Work'), labeledTab: true }
+          : chatKind === 'dm'
+            ? {
+                ...item,
+                icon: User,
+                title: t('sidebarChat.panel.profile', 'Profile'),
+                labeledTab: true
+              }
+            : chatKind === 'group'
+              ? {
+                  ...item,
+                  icon: Users,
+                  title: t('sidebarChat.panel.members', 'Members'),
+                  labeledTab: true
+                }
+              : item
     )
     return [
       ...builtInItems,
@@ -152,6 +181,7 @@ export function useRightSidebarActivityItems({
     sourceControlShortcut,
     isBot,
     isTask,
+    chatKind,
     showsHomeTab,
     needsYou,
     connectorsNeedingOwner,
@@ -167,11 +197,11 @@ export function useRightSidebarActivityItems({
           isFolder,
           isFolderWorkspace,
           hasRemoteHost,
-          isBot,
+          isBot: isBot || chatKind === 'agent',
           isGroupHome,
           hasChatWorkers,
           hideCode,
-          isTask
+          isTask: isTask || chatKind === 'dm' || chatKind === 'group'
         }),
         (item) => activityItemStatus(item, checksStatus)
       ),
@@ -185,6 +215,7 @@ export function useRightSidebarActivityItems({
       hasChatWorkers,
       hideCode,
       isTask,
+      chatKind,
       checksStatus
     ]
   )
@@ -197,6 +228,6 @@ export function useRightSidebarActivityItems({
     pluginSystemEnabled,
     pluginFetchStatus,
     installedPluginTabKeys,
-    isBotPage: isBot || isTask
+    isBotPage: isBot || isTask || chatKind !== null
   }
 }

@@ -2,6 +2,7 @@ import { useAppStore } from '@/store/index'
 import { Suspense } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { useTaskIdOfWorkspace } from '../work/work-task-workspace'
+import { useChatIdOfWorkspace } from '../sidebar-chat/chat-workspace'
 import { BotChatsSkeleton } from '../bots/BotChatsSkeleton'
 import type { ActiveRightSidebarTab } from '../../../../shared/ui-chrome/ui-chrome-types'
 import '../../../../shared/plugins/manifest/plugin-manifest'
@@ -24,6 +25,7 @@ const FolderWorkspacePrChecksPanel = lazy(
 const PluginPanel = lazy(() => import('./plugin-panels/PluginPanel'))
 const BotActivityPanel = lazy(() => import('../bots/BotActivityPanel'))
 const WorkTaskSidebarPanel = lazy(() => import('../work/WorkTaskSidebarPanel'))
+const ChatSidebarPanel = lazy(() => import('../sidebar-chat/ChatSidebarPanel'))
 const BotConnectorsPanel = lazy(() => import('../bots/BotConnectorsPanel'))
 const BotChatsPanel = lazy(() => import('../bots/BotChatsPanel'))
 
@@ -43,7 +45,9 @@ export function RightSidebarPanelContent({
   const isFolderWorkspace = useAppStore(
     (state) => state.activeWorkspaceKey?.startsWith('folder:') ?? false
   )
-  const isTask = useTaskIdOfWorkspace(useAppStore((state) => state.activeWorkspaceKey)) !== null
+  const workspaceKey = useAppStore((state) => state.activeWorkspaceKey)
+  const isTask = useTaskIdOfWorkspace(workspaceKey) !== null
+  const isChat = useChatIdOfWorkspace(workspaceKey) !== null
   return (
     <div
       className="flex min-h-0 flex-1 flex-col overflow-hidden"
@@ -78,7 +82,13 @@ export function RightSidebarPanelContent({
           />
         )}
         {effectiveTab === 'bot-activity' &&
-          (isTask ? <WorkTaskSidebarPanel /> : <BotActivityPanel />)}
+          (isTask ? (
+            <WorkTaskSidebarPanel />
+          ) : isChat ? (
+            <ChatSidebarPanel />
+          ) : (
+            <BotActivityPanel />
+          ))}
         {effectiveTab === 'bot-connectors' && <BotConnectorsPanel />}
         {effectiveTab === 'bot-chats' && <BotChatsPanel />}
         {/* Remount on plugin changes so an old iframe cannot post through the next plugin's rebound bridge. */}

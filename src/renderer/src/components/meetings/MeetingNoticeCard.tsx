@@ -4,6 +4,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useAppStore } from '@/store'
+import { MEETING_AGENT_CHAT_ID, selectActiveChatId } from '@/components/sidebar-chat/chat-workspace'
 import { openMeeting, openMeetingBot } from './meeting-navigation'
 import { personName } from './meeting-people'
 import { botItemsFor, isParticipant } from './meeting-rules'
@@ -18,7 +19,7 @@ export function MeetingNoticeCard(): React.JSX.Element | null {
   const t = useTranslate()
   const text = useMeetingText()
   const state = useMeetings()
-  const onBotPage = useAppStore((s) => s.activeView === 'meetingBot')
+  const onBotPage = useAppStore((s) => selectActiveChatId(s) === MEETING_AGENT_CHAT_ID)
   // What the meeting agent sent shows over Home and Meetings only: it does not follow me into a conversation.
   const onBoard = useAppStore((s) => s.activeView === 'home' || s.activeView === 'meetings')
   const now = scenarioNow()

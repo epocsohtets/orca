@@ -30,7 +30,7 @@ import {
 import { botItemActorName } from '../../../../../shared/bots/bot-item-actor-name'
 import { botItemStatusName } from './bot-item-status-name'
 import { BotItemCommentCard } from './BotItemCommentCard'
-import { BotItemWaitCard } from './BotItemWaitCard'
+import { botItemShownWait } from './BotItemWaitCard'
 import { revealBotItemComment } from './bot-item-comment-reveal'
 import type { BotItemQuickReplyActions } from './use-bot-item-question-steps'
 import { NativeChatMessageTimestamp } from '../../native-chat/messages/rows/NativeChatMessageTimestamp'
@@ -43,7 +43,7 @@ import {
   botItemPendingWordsBesideAnswers
 } from '../../../../../shared/bots/bot-item-sent-answers'
 import { NATIVE_CHAT_QUOTE_SOURCE_PROPS } from '../../../../../shared/native-chat/input/quotes/native-chat-quote-selection'
-import { localBotItemStatus, localBotItems } from '@/lib/local-bot-items'
+import { localBotItems } from '@/lib/local-bot-items'
 
 const ACTOR = 'font-medium text-foreground/80'
 // Where a linked event's refs go in its translated sentence.
@@ -288,12 +288,9 @@ export function BotItemActivityList({
   quickReplies?: BotItemQuickReplyActions
 }): React.JSX.Element {
   const entries = botItemActivity(item, events)
-  // The Waiting card stands in for the move to Waiting; not when it only repeats the status the header
-  // names, so the move shows as itself.
-  const wait =
-    item.status === 'waiting' && item.wait && item.wait.text !== localBotItemStatus(item)?.label
-      ? item.wait
-      : null
+  // The wait line over the description stands in for the move to Waiting; not when it only repeats the
+  // status the header names, so the move shows as itself.
+  const wait = botItemShownWait(item)
   const waitKey = wait ? botItemWaitEntryKey(item, entries) : null
   const liveAskId = botItemLiveAskKey(entries)
   const list = useRef<HTMLDivElement | null>(null)
@@ -335,7 +332,7 @@ export function BotItemActivityList({
               />
             )
           }
-          // Shown last, as its card, while the item waits.
+          // Shown over the description, as its line, while the item waits.
           if (entry.key === waitKey) {
             return null
           }
@@ -363,7 +360,6 @@ export function BotItemActivityList({
             </div>
           )
         })}
-        {wait ? <BotItemWaitCard text={wait.text} at={wait.at} /> : null}
         {/* Last, as sent: never placed by this machine's clock among the host's events. */}
         {pending?.shown.map((sending) => {
           const { event, failed, intent } = sending

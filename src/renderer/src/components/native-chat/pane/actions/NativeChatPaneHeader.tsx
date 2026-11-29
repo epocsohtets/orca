@@ -32,7 +32,8 @@ export function NativeChatPaneHeader({
   nativeChat,
   focused,
   colorScheme,
-  handOff
+  handOff,
+  leading
 }: {
   tabId: string
   worktreeId: string
@@ -41,6 +42,8 @@ export function NativeChatPaneHeader({
   focused: boolean
   colorScheme: React.CSSProperties['colorScheme']
   handOff?: NativeChatHeaderHandOff
+  /** The conversation's own action, named, at the start of the pane's actions. */
+  leading?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const actions = useStructuredChatPaneActions(tabId, worktreeId, groupId)
@@ -80,6 +83,7 @@ export function NativeChatPaneHeader({
     >
       {homeBot ? <BotHomeBanner bot={homeBot} /> : null}
       <div className="pane-title-actions ml-auto flex shrink-0 items-center gap-0">
+        {leading}
         {handOff && focused ? (
           <Tooltip>
             <TooltipTrigger asChild>

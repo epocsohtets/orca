@@ -5,10 +5,9 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { SidebarChatAvatar } from './SidebarChatAvatar'
 import { SidebarPinChatMenuItem } from './SidebarPinChatMenuItem'
-import {
-  useSidebarChatOpenConversation,
-  type SidebarChatConversation
-} from './sidebar-chat-mock-data'
+import { useAppStore } from '@/store'
+import type { SidebarChatConversation } from './sidebar-chat-mock-data'
+import { openChatConversation, selectActiveChatId } from './chat-workspace'
 import { sidebarChatPinKey } from './sidebar-pinned-chats'
 
 /** A mock DM or group row; the Chat and Pinned sections both list it. */
@@ -20,14 +19,12 @@ export function SidebarChatRow({
   onOpen: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const openId = useSidebarChatOpenConversation((s) => s.openId)
-  const setOpenId = useSidebarChatOpenConversation((s) => s.setOpenId)
+  const isActive = useAppStore((state) => selectActiveChatId(state) === conversation.id)
   const presenceLabels = {
     online: t('sidebarChat.presence.online', 'Online'),
     away: t('sidebarChat.presence.away', 'Away'),
     offline: t('sidebarChat.presence.offline', 'Offline')
   }
-  const isActive = openId === conversation.id
   const last = conversation.messages.at(-1)
   return (
     <ContextMenu>
@@ -43,7 +40,7 @@ export function SidebarChatRow({
             !isActive && 'worktree-sidebar-card-hover'
           )}
           onClick={() => {
-            setOpenId(conversation.id)
+            void openChatConversation(conversation.id)
             onOpen()
           }}
         >

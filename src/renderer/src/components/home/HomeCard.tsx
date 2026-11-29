@@ -19,7 +19,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
-import { REPO_COLORS } from '../../../../shared/repository/appearance/repo-badge-color'
+import { nameTintStyle } from '@/lib/name-tint'
 import type { HomeAgentState, HomeTaskWho } from './home-board'
 import type { HomeProject } from './home-board-mock'
 
@@ -156,12 +156,6 @@ export function HomeProjectDot({ project }: { project: HomeProject }): React.JSX
 
 /** A person or an agent: the first character of the name, on a tint that is fixed per name. */
 export function HomeAvatar({ name }: { name: string }): React.JSX.Element {
-  // Why a rolling hash: a plain sum gives people with near names the same tint.
-  const hash = Array.from(name).reduce(
-    (total, char) => (total * 31 + (char.codePointAt(0) ?? 0)) >>> 0,
-    7
-  )
-  const hue = REPO_COLORS[hash % REPO_COLORS.length]
   return (
     <span
       role="img"
@@ -169,10 +163,7 @@ export function HomeAvatar({ name }: { name: string }): React.JSX.Element {
       title={name}
       className="flex size-5 shrink-0 items-center justify-center rounded-full text-xs leading-4"
       // Why inline: the tint is data, as a project's colour is.
-      style={{
-        backgroundColor: `color-mix(in srgb, ${hue} 20%, var(--card))`,
-        color: `color-mix(in srgb, ${hue} 55%, var(--foreground))`
-      }}
+      style={nameTintStyle(name)}
     >
       {Array.from(name)[0]}
     </span>

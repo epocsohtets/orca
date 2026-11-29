@@ -1,5 +1,7 @@
 import { MessageSquare } from 'lucide-react'
 import { taskIdOfRoom } from '@/components/work/work-task-workspace'
+import { chatIdOfRoom } from '@/components/sidebar-chat/chat-workspace'
+import { ChatRoomTabIcon } from '@/components/sidebar-chat/ChatRoomTab'
 import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { shallow } from 'zustand/shallow'
@@ -240,6 +242,7 @@ function TabBarItemRow({
     )
   }
   if (item.type === 'room') {
+    const chatId = chatIdOfRoom(item.data.entityId)
     return (
       <SortableTab
         {...sortableTabProps}
@@ -257,8 +260,8 @@ function TabBarItemRow({
         canSplitTerminal={false}
         // A room's name is its group's or its thread's, kept on the group's host, not on this tab.
         onSetCustomTitle={(_tabId, name) => {
-          // A task's conversation carries the task's title.
-          if (taskIdOfRoom(item.data.entityId) !== null) {
+          // A task's conversation carries the task's title; a conversation, its partner's name.
+          if (taskIdOfRoom(item.data.entityId) !== null || chatId !== null) {
             return
           }
           renameBotGroupRoom(
@@ -268,7 +271,9 @@ function TabBarItemRow({
           ).catch((error: unknown) => toast.error(botGroupRenameErrorMessage(error)))
         }}
         identityIcon={
-          taskIdOfRoom(item.data.entityId) === null ? (
+          chatId !== null ? (
+            <ChatRoomTabIcon chatId={chatId} />
+          ) : taskIdOfRoom(item.data.entityId) === null ? (
             <BotGroupTabIcon members={roomMembers} />
           ) : (
             <MessageSquare className="size-3" aria-hidden />

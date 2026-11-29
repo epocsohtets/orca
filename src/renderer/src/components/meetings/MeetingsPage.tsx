@@ -1,12 +1,5 @@
 import React, { useEffect } from 'react'
-import {
-  CalendarDays,
-  CalendarPlus,
-  CalendarRange,
-  ChevronLeft,
-  CircleAlert,
-  ListChecks
-} from 'lucide-react'
+import { CalendarPlus, ChevronLeft } from 'lucide-react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
 import { Button } from '@/components/ui/button'
@@ -17,32 +10,27 @@ import {
   HOME_BOARD_PAGE_CLASS,
   HomeCard
 } from '@/components/home/HomeCard'
-import { HomePageHeading, HomeTileRow, type HomeTile } from '@/components/home/HomeHeader'
-import { openHomeNeedsYou } from '@/components/home/home-task-items-host'
-import { FIRST_NEEDS_YOU } from '@/components/home/HomeItemsPanel'
+import { HomePageHeading } from '@/components/home/HomeHeader'
 import { useHomeBoard } from '@/components/home/use-home-board'
 import { openMeetingBot, openScheduleForm } from './meeting-navigation'
-import { followUpCounts, isParticipant, meetingAccess } from './meeting-rules'
-import { sameDay, workWeek } from './meeting-schedule'
+import { isParticipant, meetingAccess } from './meeting-rules'
+import { sameDay } from './meeting-schedule'
 import { MeetingAgenda } from './MeetingAgenda'
 import { MeetingCreateForm } from './MeetingCreateForm'
 import { MeetingDetail } from './MeetingDetail'
 import { MeetingList } from './MeetingList'
 import { MeetingAgentCard, MeetingWaitingCard } from './MeetingsSideCards'
-import { useMeetingText } from './MeetingParts'
 import { MeetingViewerMenu } from './MeetingViewerMenu'
 import { resetSample } from '@/components/home/home-sample-reset'
-import { scenarioNow, useMeetings, type MeetingsPane } from './meetings-store'
+import { useMeetings, type MeetingsPane } from './meetings-store'
 
 const DATE_OPTIONS: Intl.DateTimeFormatOptions = { weekday: 'long', month: 'long', day: 'numeric' }
 const PANES: MeetingsPane[] = ['upcoming', 'past', 'agenda']
-type TileId = 'today' | 'waiting' | 'week' | 'followUps'
 
 /** Meetings as a board like Home: my meetings, what waits on me, and one meeting's page. */
 export default function MeetingsPage(): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
-  const text = useMeetingText()
   const { view, projects } = useHomeBoard()
   const meetings = useMeetings((state) => state.meetings)
   const tasks = useMeetings((state) => state.tasks)
@@ -68,54 +56,13 @@ export default function MeetingsPage(): React.JSX.Element {
     useMeetings.setState({ selectedId: id, composing: null, focus: null, depth: 'brief' })
   }
   const mine = visible.filter((m) => isParticipant(m, viewerId))
-  // Today's meetings that ended stay in the list, marked 끝남: the list holds what the 오늘 회의 tile counts.
+  // Today's meetings that ended stay in the list, marked 완료.
   const upcoming = mine
     .filter((m) => !m.minutes || sameDay(m.startsAt, day))
     .sort((a, b) => a.startsAt - b.startsAt)
   const past = visible.filter((m) => m.minutes).sort((a, b) => b.startsAt - a.startsAt)
-  const today = mine.filter((m) => sameDay(m.startsAt, day))
-  const week = workWeek(day, 0)
-  const thisWeek = mine.filter((m) => week.some((entry) => sameDay(entry, m.startsAt)))
-  const now = scenarioNow()
-  const next = upcoming.find((m) => m.endsAt >= now && sameDay(m.startsAt, day))
   // The same 내 확인 필요 as Home's: one number, the same rows.
   const waiting = view.tasks.filter((task) => task.who === 'waiting' && !task.done)
-  const counts = followUpCounts(
-    past.filter((m) => meetingAccess(m, viewerId, tasks) === 'full').flatMap((m) => m.followUps),
-    tasks
-  )
-  const tiles: HomeTile<TileId>[] = [
-    {
-      id: 'today',
-      icon: CalendarDays,
-      label: t('meetings.tiles.today', 'Today’s meetings'),
-      value: today.length,
-      sub: next
-        ? t('meetings.tiles.next', 'Next {{time}} · {{title}}', {
-            time: text.time(next.startsAt),
-            title: next.title
-          })
-        : undefined
-    },
-    {
-      id: 'waiting',
-      icon: CircleAlert,
-      label: t('home.tiles.waiting', 'Needs me'),
-      value: waiting.length
-    },
-    {
-      id: 'week',
-      icon: CalendarRange,
-      label: t('meetings.tiles.week', 'This week'),
-      value: thisWeek.length
-    },
-    {
-      id: 'followUps',
-      icon: ListChecks,
-      label: t('meetings.followUps.title', 'Follow-up tasks'),
-      value: counts.total
-    }
-  ]
   const setPane = (value: MeetingsPane): void => {
     useMeetings.setState({ pane: value })
   }
@@ -176,20 +123,6 @@ export default function MeetingsPage(): React.JSX.Element {
                   {createLabel}
                 </Button>
               </HomePageHeading>
-              <HomeTileRow
-                tiles={tiles}
-                onSelect={(tile) => {
-                  if (tile === 'week') {
-                    setPane('agenda')
-                  } else if (tile === 'followUps') {
-                    setPane('past')
-                  } else if (tile === 'today') {
-                    setPane('upcoming')
-                  } else {
-                    openHomeNeedsYou(FIRST_NEEDS_YOU)
-                  }
-                }}
-              />
               <div className={HOME_BOARD_COLUMNS_CLASS}>
                 <HomeCard
                   title={t('meetings.mine', 'My meetings')}

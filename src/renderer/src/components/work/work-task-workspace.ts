@@ -73,27 +73,37 @@ export async function removeSampleTaskWorkspaces(): Promise<void> {
   await window.api.fs.deletePath({ targetPath: sample, recursive: true }).catch(() => undefined)
 }
 
-async function createTaskWorkspace(taskId: string, title: string): Promise<string | null> {
+/**
+ * A sample's folder workspace, in its own folder under the work folder location, in the root group named
+ * `groupName`; made the first time, found again after. Null without a work folder location.
+ */
+export async function ensureSampleFolderWorkspace({
+  sampleFolder,
+  name,
+  title,
+  groupName
+}: {
+  sampleFolder: string
+  name: string
+  title: string
+  groupName: string
+}): Promise<string | null> {
   const root = useAppStore.getState().settings?.workspaceDir
   if (!root) {
     return null
   }
-  const name = title.replace(/[\\/:*?"<>|]/g, ' ').trim()
-  const sample = sampleTaskRoot(root)
-  const folder = `${sample}${pathSeparator(root)}${name}`
+  const sample = `${root}${pathSeparator(root)}${sampleFolder}`
+  const folder = `${sample}${pathSeparator(root)}${name.replace(/[\\/:*?"<>|]/g, ' ').trim()}`
   await window.api.fs.createDir({ dirPath: sample }).catch(() => undefined)
-  // An existing folder of that name is the task's folder from an earlier start.
+  // An existing folder of that name is the same sample's folder from an earlier start.
   await window.api.fs.createDir({ dirPath: folder }).catch(() => undefined)
   const store = useAppStore.getState()
   await store.fetchFolderWorkspaces({ runtimeEnvironmentId: null })
-  // The folder's workspace from an earlier start is the task's workspace again.
   let workspace = selectFolderWorkspaces(useAppStore.getState()).find(
     (entry) => entry.folderPath === folder && !entry.connectionId
   )
   if (!workspace) {
-    // shortcut: the group that holds every task's workspace is found by its name; give it an id in settings
-    // when the group can be renamed by the person.
-    const groupName = translate('appRail.work', 'Work')
+    // shortcut: the group is found by its name; give it an id in settings when the person can rename it.
     const group =
       useAppStore
         .getState()
@@ -109,15 +119,30 @@ async function createTaskWorkspace(taskId: string, title: string): Promise<strin
     )
     workspace = created?.folderWorkspace
   }
-  if (!workspace) {
+  return workspace?.id ?? null
+}
+
+async function createTaskWorkspace(taskId: string, title: string): Promise<string | null> {
+  const workspaceId = await ensureSampleFolderWorkspace({
+    sampleFolder: SAMPLE_TASK_FOLDER,
+    name: title,
+    title,
+    groupName: translate('appRail.work', 'Work')
+  })
+  if (!workspaceId) {
     return null
   }
-  const workspaceId = workspace.id
+  const workspace = selectFolderWorkspaces(useAppStore.getState()).find(
+    (entry) => entry.id === workspaceId
+  )
   useHomeBoardStore.setState((state) => {
     const loop = state.loops[taskId]
     return loop
       ? {
-          loops: { ...state.loops, [taskId]: { ...loop, folder, workspaceId } }
+          loops: {
+            ...state.loops,
+            [taskId]: { ...loop, folder: workspace?.folderPath ?? loop.folder, workspaceId }
+          }
         }
       : state
   })

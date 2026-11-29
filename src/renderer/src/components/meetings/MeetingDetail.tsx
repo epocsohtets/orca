@@ -8,10 +8,8 @@ import { HomePageHeading } from '@/components/home/HomeHeader'
 import type { HomeProjectId } from '@/components/home/home-board'
 import type { HomeProject } from '@/components/home/home-board-mock'
 import { InaxStatusBadge } from '@/components/task-page/inax/inax-status-badge'
-import {
-  SIDEBAR_CHAT_CONVERSATIONS,
-  useSidebarChatOpenConversation
-} from '@/components/sidebar-chat/sidebar-chat-mock-data'
+import { SIDEBAR_CHAT_CONVERSATIONS } from '@/components/sidebar-chat/sidebar-chat-mock-data'
+import { openChatConversation } from '@/components/sidebar-chat/chat-workspace'
 import { openMeetingTask } from './meeting-navigation'
 import { personName } from './meeting-people'
 import { excerptAround, meetingAccess } from './meeting-rules'
@@ -152,7 +150,7 @@ function MeetingFacts({
             size="inlineInherit"
             aria-label={t('meetings.detail.originChat', 'Chat “{{name}}”', { name: origin.name })}
             data-meeting-origin=""
-            onClick={() => useSidebarChatOpenConversation.getState().setOpenId(origin.id)}
+            onClick={() => void openChatConversation(origin.id)}
           >
             <MessageSquare aria-hidden className="size-3.5" />
             {origin.name}

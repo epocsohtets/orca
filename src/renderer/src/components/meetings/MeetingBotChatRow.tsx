@@ -4,6 +4,7 @@ import { WORKTREE_CARD_SURFACE_CLASS_NAME } from '@/components/sidebar/workspace
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
+import { MEETING_AGENT_CHAT_ID, selectActiveChatId } from '@/components/sidebar-chat/chat-workspace'
 import { openMeetingBot } from './meeting-navigation'
 import { botItemsFor } from './meeting-rules'
 import { unreadBotItemCount, useMeetings } from './meetings-store'
@@ -11,7 +12,7 @@ import { unreadBotItemCount, useMeetings } from './meetings-store'
 /** The meeting agent among the direct messages: where its minutes and task proposals arrive. */
 export function MeetingBotChatRow(): React.JSX.Element {
   const t = useTranslate()
-  const active = useAppStore((state) => state.activeView === 'meetingBot')
+  const active = useAppStore((state) => selectActiveChatId(state) === MEETING_AGENT_CHAT_ID)
   const unread = useMeetings(unreadBotItemCount)
   // Selected apart: a derived object from one selector is new on every read and would loop.
   const viewerId = useMeetings((state) => state.viewerId)

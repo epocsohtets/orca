@@ -4,7 +4,7 @@ import type { BotItem } from '../../../../../shared/bots/bot-items'
 /** A done or canceled item's closing note, above its fields. */
 export function BotItemCloseNote({ item }: { item: BotItem }): React.JSX.Element | null {
   const t = useTranslate()
-  if (!item.closeNote) {
+  if (!item.closeNote || (item.status !== 'canceled' && item.status !== 'done')) {
     return null
   }
   return (

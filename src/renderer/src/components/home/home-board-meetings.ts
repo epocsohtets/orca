@@ -189,7 +189,7 @@ export function buildHomeMeetings(
     const away = calendarDaysBetween(args.sampleDay, day)
     const waitsOnMe = waiting.some((row) => row.meetingId === meeting.id)
     const over = meeting.minutes !== null
-    // Past days are history; a meeting that ended today stays, marked 끝남 unless something of it waits on me.
+    // Past days are history; a meeting that ended today stays, marked 완료 unless something of it waits on me.
     if (away < 0 || away > 9) {
       continue
     }

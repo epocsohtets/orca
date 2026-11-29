@@ -225,9 +225,3 @@ export function sendSidebarChatMessage(
     }
   })
 }
-
-/** The conversation shown over the main area; null shows the page under it. */
-export const useSidebarChatOpenConversation = create<{
-  openId: string | null
-  setOpenId: (openId: string | null) => void
-}>((set) => ({ openId: null, setOpenId: (openId) => set({ openId }) }))

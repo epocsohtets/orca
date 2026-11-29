@@ -1,7 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react'
-import { Bot } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
-import { InaxDemoNote } from '@/components/task-page/inax/InaxDemoNote'
 import { Button } from '@/components/ui/button'
 import { homeSampleMoment } from '@/components/home/home-day'
 import { NativeChatClockContext } from '@/components/native-chat/messages/rows/NativeChatMessageTimestamp'
@@ -9,8 +7,6 @@ import { NativeChatMessageList } from '@/components/native-chat/NativeChatMessag
 import { NativeChatScriptedSurface } from '@/components/native-chat/scripted/NativeChatScriptedSurface'
 import type { NativeChatTimedRow } from '@/components/native-chat/conversation/slots/native-chat-timed-rows'
 import type { NativeChatLiveSession } from '@/components/native-chat/session/terminal/read/native-chat-live-session-contract'
-import { RailPage } from '@/components/rail-page/RailPage'
-import { RailPageBand } from '@/components/rail-page/RailPageHeader'
 import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
 import { openMeeting } from './meeting-navigation'
 import { personName } from './meeting-people'
@@ -34,10 +30,19 @@ const message = (
 })
 
 /**
- * The meeting bot's direct messages to the person looking. A sample conversation: the transcript and
- * cards are the chat's own components, the meeting agent is not in the bot catalog and no agent runs behind it.
+ * The meeting agent's direct messages to the person looking, as its room tab's content. A sample conversation:
+ * the transcript and cards are the chat's own components, the meeting agent is not in the bot catalog and no
+ * agent runs behind it.
  */
-export default function MeetingBotChatPage(): React.JSX.Element {
+export function MeetingAgentChat({
+  header,
+  isVisible,
+  isFocusedGroup
+}: {
+  header: React.ReactNode
+  isVisible: boolean
+  isFocusedGroup: boolean
+}): React.JSX.Element {
   const t = useTranslate()
   const fallback = useAskFallback()
   const text = useMeetingText()
@@ -171,65 +176,34 @@ export default function MeetingBotChatPage(): React.JSX.Element {
   const name = t('meetings.bot.name', 'Meeting agent')
 
   return (
-    <RailPage as="main" aria-label={name}>
-      <RailPageBand>
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground">
-          <Bot aria-hidden className="size-4" />
-        </span>
-        <div className="flex min-w-0 flex-1 items-baseline gap-2">
-          <h1 className="truncate text-[15px] font-semibold tracking-tight">{name}</h1>
-          <span className="min-w-0 truncate text-xs text-muted-foreground">
-            {/* Says what this person actually gets: someone outside a meeting has no minutes yet. */}
-            {items.some((item) => item.kind !== 'assigned') || items.length === 0
-              ? t('meetings.bot.about', 'Sends you the minutes and the items that look like yours')
-              : t(
-                  'meetings.bot.aboutOutside',
-                  'Sends you assigned tasks and the part they came from'
-                )}
-          </span>
-        </div>
-        <InaxDemoNote className="self-center" />
-      </RailPageBand>
-      {items.length === 0 ? (
-        <div className="flex flex-1 flex-col items-start gap-1 p-6">
-          <p className="text-sm font-medium text-foreground">
-            {t('meetings.bot.emptyTitle', 'No messages yet')}
-          </p>
-          <p className="max-w-prose text-xs text-muted-foreground">
-            {t(
-              'meetings.bot.emptyDetail',
-              'When a meeting you are in ends its recording, the minutes come here. So do tasks assigned to you from a meeting.'
-            )}
-          </p>
-        </div>
-      ) : (
-        <div
-          ref={chat}
-          className="flex min-h-0 flex-1 flex-col bg-chat-pane"
-          data-meeting-bot-chat=""
+    <div
+      ref={chat}
+      className="flex h-full min-h-0 w-full min-w-0 flex-col"
+      data-meeting-bot-chat=""
+    >
+      <NativeChatClockContext.Provider value={homeSampleMoment}>
+        <NativeChatScriptedSurface
+          id={`meeting-bot:${viewerId}`}
+          canSend={askable !== undefined}
+          conversationShown={items.length > 0}
+          isVisible={isVisible}
+          isFocusedGroup={isFocusedGroup}
+          header={header}
+          placeholder={t('home.chat.placeholderToAgent', 'Message {{name}}', { name })}
+          onSend={(text) => askable && askMeetingBot(askable.id, text, fallback)}
         >
-          <NativeChatClockContext.Provider value={homeSampleMoment}>
-            <NativeChatScriptedSurface
-              id={`meeting-bot:${viewerId}`}
-              canSend={askable !== undefined}
-              conversationShown
-              placeholder={t('home.chat.placeholder', 'Message')}
-              onSend={(text) => askable && askMeetingBot(askable.id, text, fallback)}
-            >
-              {(messageListRef) => (
-                <NativeChatMessageList
-                  ref={messageListRef}
-                  session={session}
-                  isWorking={false}
-                  expandSignal={false}
-                  timedRows={timedRows}
-                  turnBot={{ name, src: null, fallback: name.charAt(0) }}
-                />
-              )}
-            </NativeChatScriptedSurface>
-          </NativeChatClockContext.Provider>
-        </div>
-      )}
-    </RailPage>
+          {(messageListRef) => (
+            <NativeChatMessageList
+              ref={messageListRef}
+              session={session}
+              isWorking={false}
+              expandSignal={false}
+              timedRows={timedRows}
+              turnBot={{ name, src: null, fallback: name.charAt(0) }}
+            />
+          )}
+        </NativeChatScriptedSurface>
+      </NativeChatClockContext.Provider>
+    </div>
   )
 }
