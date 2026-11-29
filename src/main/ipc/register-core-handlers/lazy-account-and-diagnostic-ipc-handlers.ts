@@ -40,6 +40,8 @@ const INAX_CHANNELS = [
   'inax:summarizeSettlement'
 ] as const
 
+const MAIL_CHANNELS = ['mail:summarizeDrop', 'mail:saveDrop', 'mail:openDraft'] as const
+
 const OPENCODE_GO_CREDENTIALS_CHANNELS = [
   'opencodeGoCredentials:getStatus',
   'opencodeGoCredentials:saveApiKey',
@@ -89,6 +91,11 @@ export function registerLazyAccountAndDiagnosticIpcHandlers(rateLimits: RateLimi
   registerLazyIpcHandleGroup(INAX_CHANNELS, async (ipc) => {
     const { registerInaxHandlers } = await import('../inax')
     registerInaxHandlers(ipc)
+  })
+
+  registerLazyIpcHandleGroup(MAIL_CHANNELS, async (ipc) => {
+    const { registerMailHandlers } = await import('../mail')
+    registerMailHandlers(ipc)
   })
 
   registerLazyIpcHandleGroup(OPENCODE_GO_CREDENTIALS_CHANNELS, async (ipc) => {

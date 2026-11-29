@@ -29150,7 +29150,6 @@
       "on": "녹음 중",
       "everyoneSees": "회의에 있는 {{count}}명 모두에게 이 표시가 보입니다.",
       "start": "녹음 시작",
-      "sent": "회의 에이전트가 회의에 있던 {{count}}명 모두에게 회의록을 보냈습니다.",
       "stop": "녹음 종료",
       "card": "녹음"
     },
@@ -29848,6 +29847,18 @@
       "watch": "주의",
       "organization": "조직",
       "title": "제목"
+    }
+  },
+  "mail": {
+    "draft": {
+      "title": "메일",
+      "to": "받는 사람",
+      "subject": "제목",
+      "open": "Outlook에서 열기",
+      "failed": "메일을 열지 못했습니다",
+      "minutesSubject": "{{title}} 회의록",
+      "minutesFile": "{{title}} 회의록.txt",
+      "body": "본문"
     }
   }
 }

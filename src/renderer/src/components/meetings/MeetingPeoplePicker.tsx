@@ -10,12 +10,15 @@ import { personName, useMeetingPeople } from './meeting-people'
 /** A person as a chip: small avatar, name, and a way to take them out unless they are the host. */
 export function MeetingPersonChip({
   personId,
+  name = personName(personId),
   tag,
   onRemove,
   disabled,
   plain
 }: {
   personId: string
+  /** The name to show, for a person who is not on the sample team. */
+  name?: string
   tag?: string
   onRemove?: () => void
   disabled?: boolean
@@ -23,7 +26,6 @@ export function MeetingPersonChip({
   plain?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const name = personName(personId)
   return (
     <span
       data-meeting-person-chip={personId}

@@ -15,6 +15,7 @@ import WorktreeBaseFallbackDialog from './components/sidebar/workspace-creation/
 import ClaudeAccountSwitchDialog from './components/provider-accounts/claude/ClaudeAccountSwitchDialog'
 import { AppBackgroundServices } from './app-shell/AppBackgroundServices'
 import { HomeTaskItemsHost } from './components/home/home-task-items-host'
+import { MailDraftSheetHost } from './components/mail/MailDraftSheet'
 import { AppRootSurfaces } from './app-shell/AppRootSurfaces'
 import { AppWorkspaceShell } from './app-shell/AppWorkspaceShell'
 import { WindowControls } from './app-shell/chrome/WindowControls'
@@ -115,6 +116,7 @@ function App(): React.JSX.Element {
           <LinkRoutingPreferenceDialogProvider>
             <AppBackgroundServices />
             <HomeTaskItemsHost />
+            <MailDraftSheetHost />
             <SpaceWindowStatePublisher />
             <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
             <AppRootSurfaces

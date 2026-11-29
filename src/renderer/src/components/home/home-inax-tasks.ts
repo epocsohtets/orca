@@ -10,7 +10,7 @@ import {
   moveInaxTask,
   refreshInaxConnection
 } from '@/lib/inax/inax-store'
-import type { HomeBoardState, HomeDue, HomeTask } from './home-board'
+import { homeDroppedFields, type HomeBoardState, type HomeDue, type HomeTask } from './home-board'
 import type { HomeTaskNote, HomeTaskRecord } from './home-task-loop'
 import { useHomeBoardStore } from './home-board-store'
 import { calendarDaysBetween } from './home-day'
@@ -75,6 +75,7 @@ export function inaxHomeTasks(
       title: task.title,
       ...dueOf(t, intlLocale, task.dueDate, args.today),
       ...(task.organizationTask ? { orgTask: task.organizationTask.title } : {}),
+      ...homeDroppedFields(args.board.dropped[task.id]),
       done: status === 'done',
       who: null,
       detail: '',

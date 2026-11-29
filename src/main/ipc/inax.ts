@@ -1,4 +1,6 @@
-import { ipcMain } from 'electron'
+import { appendFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { app, ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 import { InaxApiError, createInaxClient, inaxTokenPageUrl, type InaxClient } from '../inax/inax-api'
 import { clearInaxToken, readInaxToken, saveInaxToken } from '../inax/inax-token-store'
@@ -128,11 +130,20 @@ export function registerInaxHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
         throw new InaxApiError('failed', 'A task needs a title')
       }
       const due = 'dueDate' in raw ? String(raw.dueDate ?? '') : ''
-      return (await client()).api.createTask({
+      const task = await (
+        await client()
+      ).api.createTask({
         title,
         dueDate: /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : null,
         description: 'description' in raw ? String(raw.description ?? '') : ''
       })
+      // shortcut: every task made before the 2026-11-30 demo is a test task, kept in this log so it can be
+      // deleted after the demo; drop the log when the app makes real tasks.
+      await appendFile(
+        join(app.getPath('userData'), 'inax-created-tasks.jsonl'),
+        `${JSON.stringify({ id: task.id, title: task.title, at: new Date().toISOString() })}\n`
+      ).catch(() => undefined)
+      return task
     })
   )
 

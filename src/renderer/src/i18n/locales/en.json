@@ -31454,7 +31454,6 @@
       "on": "Recording",
       "everyoneSees": "All {{count}} people in the meeting see this.",
       "start": "Start recording",
-      "sent": "The meeting agent sent the minutes to all {{count}} people in the meeting.",
       "stop": "End recording",
       "card": "Recording"
     },
@@ -32152,6 +32151,18 @@
       "watch": "Watch",
       "organization": "Organization",
       "title": "Title"
+    }
+  },
+  "mail": {
+    "draft": {
+      "title": "Mail",
+      "to": "To",
+      "subject": "Subject",
+      "open": "Open in Outlook",
+      "failed": "Could not open the mail",
+      "minutesSubject": "{{title}} minutes",
+      "minutesFile": "{{title}} minutes.txt",
+      "body": "Body"
     }
   }
 }

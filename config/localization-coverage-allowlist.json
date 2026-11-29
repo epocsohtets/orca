@@ -484,5 +484,9 @@
   {
     "filePath": "src/renderer/src/components/meetings/meeting-inax-signed-in.ts",
     "reason": "The demo's [시험] title prefix on inAX tasks, owner decision 2026-11-29."
+  },
+  {
+    "filePath": "src/renderer/src/components/home/home-mail-drop.ts",
+    "reason": "The demo's [시험] title prefix on inAX tasks, owner decision 2026-11-29."
   }
 ]

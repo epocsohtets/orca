@@ -2,7 +2,14 @@ import React from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { TabsContent } from '@/components/ui/tabs'
-import { HomeCard, HomeRow, HomeStateIcon, useHomeChipWords } from './HomeCard'
+import {
+  HOME_META_CLASS,
+  HomeAvatar,
+  HomeCard,
+  HomeRow,
+  HomeStateIcon,
+  useHomeChipWords
+} from './HomeCard'
 import type { Translate } from '@/i18n/use-translate'
 import {
   homeBoardList,
@@ -118,6 +125,17 @@ export function HomeTasksCard({
                 chip={task.who && !task.done ? chips[task.who] : undefined}
                 project={task.project ? projects[task.project] : undefined}
                 context={task.orgTask}
+                people={
+                  // Who sent the mail it came from, as a mail list shows a sender, in the 조직과제 column.
+                  task.from && !task.orgTask ? (
+                    <span className="@max-[40rem]/home-card:hidden">
+                      <span className="flex w-[140px] items-center gap-1.5" data-home-task-from="">
+                        <HomeAvatar name={task.from} />
+                        <span className={`truncate ${HOME_META_CLASS}`}>{task.from}</span>
+                      </span>
+                    </span>
+                  ) : undefined
+                }
                 date={task.dueLabel}
                 dateAlert={task.due === 'overdue' && !task.done}
                 onClick={go}

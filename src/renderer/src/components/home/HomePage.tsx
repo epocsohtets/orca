@@ -24,6 +24,7 @@ import { useHomeBoard, useHomePreview } from './use-home-board'
 import { HOME_BOARD_COLUMNS_CLASS, HOME_BOARD_PAGE_CLASS, HomeCard } from './HomeCard'
 import { HomeFirstSteps, HomeGreeting } from './HomeHeader'
 import { HomeTasksCard } from './HomeTasksCard'
+import { useHomeMailDrop } from './home-mail-drop'
 import { HomeUpcomingCard } from './HomeUpcomingCard'
 import { HomeAgentsCard } from './HomeAgentsCard'
 import { HomeActivityCard, type HomeActivityFilter } from './HomeActivityCard'
@@ -109,6 +110,16 @@ export default function HomePage(): React.JSX.Element {
     setTab('today')
     focusRow(`[data-home-task="${id}"]`)
   }
+  // A mail or file dropped on 내 업무 is a new 업무 at once; it opens beside the board.
+  const {
+    ref: dropRef,
+    over: dropOver,
+    handlers: dropHandlers
+  } = useHomeMailDrop((taskId) => {
+    setTab('today')
+    openHomeItem(taskItemUid(taskId))
+    focusRow(`[data-home-task="${taskId}"]`)
+  })
   /** An agent's row goes to its conversation; a bot without one opens in place. */
   const openAgent = (agentId: string): void => {
     if (agentId === 'meeting') {
@@ -229,19 +240,26 @@ export default function HomePage(): React.JSX.Element {
                   {phase === 'evening' ? myDay : null}
                   {signedIn ? (
                     <>
-                      <HomeTasksCard
-                        tasks={tasks}
-                        boardTasks={view.boardTasks}
-                        projects={projects}
-                        tab={tab}
-                        onTabChange={setTab}
-                        onOpenTask={(taskId) => openHomeItem(taskItemUid(taskId))}
-                        onStart={(task) => {
-                          startHomeLoop(task.id, task.title, task.status)
-                          openInaxTask(task.id)
-                        }}
-                        onOpenTaskList={openInaxTaskList}
-                      />
+                      <div
+                        ref={dropRef}
+                        {...dropHandlers}
+                        data-home-drop={dropOver ? 'over' : undefined}
+                        className={`rounded-xl ${dropOver ? 'ring-2 ring-ring' : ''}`}
+                      >
+                        <HomeTasksCard
+                          tasks={tasks}
+                          boardTasks={view.boardTasks}
+                          projects={projects}
+                          tab={tab}
+                          onTabChange={setTab}
+                          onOpenTask={(taskId) => openHomeItem(taskItemUid(taskId))}
+                          onStart={(task) => {
+                            startHomeLoop(task.id, task.title, task.status)
+                            openInaxTask(task.id)
+                          }}
+                          onOpenTaskList={openInaxTaskList}
+                        />
+                      </div>
                       <HomeAgentsCard
                         agents={view.agents}
                         openId={openAgentId}

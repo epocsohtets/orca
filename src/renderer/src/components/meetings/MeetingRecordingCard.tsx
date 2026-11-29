@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react'
 import { Circle, Square } from 'lucide-react'
-import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { HOME_META_CLASS, HomeCard } from '@/components/home/HomeCard'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useMeetingText } from './MeetingParts'
 import type { Meeting } from './meeting-types'
-import { startRecording, stopRecording } from './meetings-store'
+import { startRecording, stopRecording, useMeetings } from './meetings-store'
+import { openMailDraft } from '@/components/mail/MailDraftSheet'
+import { meetingMinutesMail } from './meeting-mail'
 
 /** Seconds since `startedAt`, ticking while the window can be seen. */
 export function useElapsedSeconds(startedAt: number | null): number {
@@ -95,13 +96,12 @@ export function MeetingRecordingCard({
             data-meeting-record="stop"
             onClick={() => {
               stopRecording(meeting.id)
-              toast.success(
-                t(
-                  'meetings.recording.sent',
-                  'The meeting agent sent the minutes to all {{count}} people in the meeting.',
-                  { count: people }
-                )
-              )
+              // The minutes go out only as a mail the host opens in Outlook and sends there.
+              const { meetings, viewerId } = useMeetings.getState()
+              const ended = meetings.find((entry) => entry.id === meeting.id)
+              if (ended?.minutes) {
+                openMailDraft(meetingMinutesMail(t, ended, ended.minutes, viewerId))
+              }
             }}
           >
             <Square className="size-3 fill-current" aria-hidden />

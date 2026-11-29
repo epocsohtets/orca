@@ -77,6 +77,10 @@ export type HomeTask = {
   loop?: HomeLoopPhase
   /** When its status last went to inAX from my own hand. */
   statusAt?: number
+  /** Who sent the mail it was made from, by name, as a mail list shows it. */
+  from?: string
+  /** When it was made from a dropped mail or file. */
+  receivedAt?: number
   /** The folder made for it when I started it with an agent. */
   folder?: string
   /** What the agent would put on inAX for its finished draft; it shows only on the day-end card. */
@@ -117,6 +121,17 @@ export type HomeBoardState = {
   loops: Record<string, HomeTaskLoop>
   /** Task id to what I confirmed onto inAX. */
   inax: Record<string, HomeTaskRecord>
+  /** Task id to the mail or files it was made from by a drop on Home. */
+  dropped: Record<string, HomeDroppedFrom>
+}
+
+export type HomeDroppedFrom = { from: string | null; at: number }
+
+/** A task's sender and arrival, when a drop made it. */
+export function homeDroppedFields(
+  dropped: HomeDroppedFrom | undefined
+): Pick<HomeTask, 'from' | 'receivedAt'> {
+  return dropped ? { ...(dropped.from ? { from: dropped.from } : {}), receivedAt: dropped.at } : {}
 }
 
 export const EMPTY_HOME_BOARD_STATE: HomeBoardState = {
@@ -126,7 +141,8 @@ export const EMPTY_HOME_BOARD_STATE: HomeBoardState = {
   doneTaskIds: [],
   dayEnd: [],
   loops: {},
-  inax: {}
+  inax: {},
+  dropped: {}
 }
 
 /**
@@ -158,10 +174,12 @@ export function applyHomeBoardState(
     )
   }
   for (const added of state.addedTasks) {
+    const dropped = state.dropped[added.id]
     next.push({
       id: added.id,
       title: added.title,
-      project: 'campaign',
+      // A task made from a drop is mine, not the sample team's project.
+      ...(dropped ? homeDroppedFields(dropped) : { project: 'campaign' as const }),
       due: 'today',
       dueLabel: labels.addedDue,
       done: false,
@@ -193,6 +211,10 @@ export function sortHomeTasks(tasks: readonly HomeTask[], now = Date.now()): Hom
     }
     if (task.done) {
       return 6
+    }
+    // A request that came in today, by a mail or a file dropped on Home, comes next.
+    if (task.receivedAt !== undefined && task.receivedAt >= new Date(now).setHours(0, 0, 0, 0)) {
+      return 0.5
     }
     if (task.due === 'overdue' || task.due === 'today') {
       return task.due === 'overdue' ? 1 : 2

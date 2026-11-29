@@ -1,6 +1,12 @@
 import type { HomeProjectId } from '@/components/home/home-board'
 
-export type MeetingPerson = { id: string; name: string; role: string }
+export type MeetingPerson = {
+  id: string
+  name: string
+  role: string
+  /** Their mail address, when the people list gives one. */
+  email?: string
+}
 
 export type MeetingTurn = { id: string; at: number; speakerId: string; text: string }
 

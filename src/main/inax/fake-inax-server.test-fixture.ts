@@ -1,8 +1,9 @@
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import { createServer, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { FEED, ORG_TASKS, bulkTasks, linked, type Task } from './fake-inax-seed.test-fixture'
 import { teamRoute } from './fake-inax-team-routes.test-fixture'
 import { TEAM_THREADS } from './fake-inax-team-seed.test-fixture'
+import { createFakeTask, readJson } from './fake-inax-task-create.test-fixture'
 
 // A local stand-in for the inAX classic API, shaped from what @inax/task-mcp 0.3.0 sends and reads: Bearer token,
 // { success, data, errorCode, message } envelopes, the task list as one array, comment threads with block bodies.
@@ -24,7 +25,7 @@ type Thread = {
 }
 
 /** What the fake was asked to change, in order: the check that nothing reaches inAX before I confirm. */
-export type FakeInaxWrite = { kind: 'status' | 'comment'; taskId: string; value: string }
+export type FakeInaxWrite = { kind: 'status' | 'comment' | 'create'; taskId: string; value: string }
 
 function seed(): { tasks: Task[]; threads: Record<string, Thread[]> } & typeof FEED {
   const day = (n: number): string => new Date(Date.UTC(2026, 10, 30 + n)).toISOString().slice(0, 10)
@@ -152,15 +153,6 @@ function send(
   )
 }
 
-async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
-  const chunks: Buffer[] = []
-  for await (const chunk of req) {
-    chunks.push(Buffer.from(chunk))
-  }
-  const parsed: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')
-  return typeof parsed === 'object' && parsed !== null ? { ...parsed } : {}
-}
-
 export async function startFakeInaxServer(
   port = 0,
   options: { tasks?: number } = {}
@@ -191,6 +183,13 @@ export async function startFakeInaxServer(
       }
       if (req.method === 'GET' && path === '/api/v1/tasks') {
         send(res, 200, state.tasks)
+        return
+      }
+      if (req.method === 'POST' && path === '/api/v1/tasks') {
+        const id = `t-new-${writes.length + 1}`
+        const { task, body } = await createFakeTask(req, state.tasks, id, seoulNow())
+        writes.push({ kind: 'create', taskId: id, value: body })
+        send(res, 200, task)
         return
       }
       if (req.method === 'GET' && path === '/api/v1/people') {

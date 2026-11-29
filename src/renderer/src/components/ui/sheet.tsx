@@ -57,10 +57,17 @@ const sheetContentVariants = cva(
         top: 'inset-x-0 top-0 h-auto border-b border-black/14 dark:border-white/14 data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top',
         bottom:
           'inset-x-0 bottom-0 h-auto border-t border-black/14 dark:border-white/14 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom'
+      },
+      // A sheet whose page behind must not show through its empty space or its fields (a form that is read as
+      // the thing it makes, such as a mail draft).
+      surface: {
+        default: '',
+        opaque: 'bg-background'
       }
     },
     defaultVariants: {
-      side: 'right'
+      side: 'right',
+      surface: 'default'
     }
   }
 )
@@ -69,6 +76,7 @@ function SheetContent({
   className,
   children,
   side = 'right',
+  surface,
   showCloseButton = true,
   overlayClassName,
   overlayStyle,
@@ -88,7 +96,7 @@ function SheetContent({
       <OverlayFocusScope value={scope}>
         <SheetPrimitive.Content
           data-slot="sheet-content"
-          className={cn(sheetContentVariants({ side }), className)}
+          className={cn(sheetContentVariants({ side, surface }), className)}
           // Disable native dragging where portaled sheet headers overlap the titlebar.
           style={{ ...style, WebkitAppRegion: 'no-drag' } as React.CSSProperties}
           {...props}

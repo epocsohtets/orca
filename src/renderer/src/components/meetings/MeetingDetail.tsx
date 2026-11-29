@@ -20,6 +20,8 @@ import { MeetingPrep } from './MeetingPrep'
 import { MeetingRecordingCard } from './MeetingRecordingCard'
 import { MinutesRequestControl, MinutesScopeCard, MinutesShareButton } from './MeetingSharing'
 import { MeetingTranscript } from './MeetingTranscript'
+import { openMailDraft } from '@/components/mail/MailDraftSheet'
+import { meetingMinutesMail } from './meeting-mail'
 import type { Meeting } from './meeting-types'
 import { useMeetings } from './meetings-store'
 
@@ -172,6 +174,7 @@ export function MeetingDetail({
   projects: Record<HomeProjectId, HomeProject>
   before: React.ReactNode
 }): React.JSX.Element {
+  const t = useTranslate()
   const text = useMeetingText()
   const viewerId = useMeetings((state) => state.viewerId)
   const tasks = useMeetings((state) => state.tasks)
@@ -187,7 +190,23 @@ export function MeetingDetail({
         line={`${text.when(meeting)}${meeting.place ? ` · ${meeting.place}` : ''}`}
         before={before}
       >
-        {access === 'full' && meeting.minutes ? <MinutesShareButton meeting={meeting} /> : null}
+        {access === 'full' && meeting.minutes ? (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-meeting-mail=""
+              onClick={() =>
+                meeting.minutes &&
+                openMailDraft(meetingMinutesMail(t, meeting, meeting.minutes, viewerId))
+              }
+            >
+              {t('mail.draft.title', 'Mail')}
+            </Button>
+            <MinutesShareButton meeting={meeting} />
+          </>
+        ) : null}
       </HomePageHeading>
       <MeetingFacts
         meeting={meeting}

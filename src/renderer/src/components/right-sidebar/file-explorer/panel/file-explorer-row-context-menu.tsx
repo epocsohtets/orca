@@ -11,6 +11,7 @@ import {
   FolderPlus,
   Globe,
   ListCollapse,
+  Mail,
   Pencil,
   Search,
   SquareTerminal,
@@ -48,6 +49,8 @@ import {
 } from './file-explorer-row-action-visibility'
 import { copyFileToOsClipboard, downloadRemoteFile } from './file-explorer-row-file-transfer'
 import { fileExplorerNodeTabRelativePath } from '../tree/file-explorer-directory-listing'
+import { useTaskIdOfWorkspace } from '@/components/work/work-task-workspace'
+import { openMailDraft } from '@/components/mail/MailDraftSheet'
 
 const isMac = navigator.userAgent.includes('Mac')
 
@@ -102,6 +105,9 @@ export function FileExplorerRowContextMenu({
   const t = useTranslate()
   const openMarkdownPreview = useAppStore((s) => s.openMarkdownPreview)
   const activeWorktreeId = useAppStore((s) => s.activeWorktreeId)
+  // A file in a 업무's folder (a report, a result) can go out as a mail from the task.
+  const mailable =
+    useTaskIdOfWorkspace(activeWorktreeId) !== null && !node.isDirectory && !connectionId
   const copyPathShortcutLabel = useShortcutLabel('fileExplorer.copyPath')
   const copyRelativePathShortcutLabel = useShortcutLabel('fileExplorer.copyRelativePath')
   const findInFolderShortcutLabel = useShortcutLabel('sidebar.search.toggle')
@@ -190,6 +196,22 @@ export function FileExplorerRowContextMenu({
         <ContextMenuItem disabled={writesBlocked} onSelect={() => onDuplicate(node)}>
           <Files />
           {t('auto.components.right.sidebar.FileExplorerRow.0fec99bfd7', 'Duplicate')}
+        </ContextMenuItem>
+      )}
+      {mailable && (
+        <ContextMenuItem
+          data-file-explorer-mail=""
+          onSelect={() =>
+            openMailDraft({
+              to: [],
+              subject: node.name.replace(/\.[^.]+$/, ''),
+              body: '',
+              attachment: { name: node.name, path: node.path }
+            })
+          }
+        >
+          <Mail />
+          {t('mail.draft.title', 'Mail')}
         </ContextMenuItem>
       )}
       {canAddAsProject && (
