@@ -254,7 +254,9 @@ function BotItemRowView({
                   className={cn(
                     'flex shrink-0 items-center gap-2',
                     !closed &&
-                      'group-has-[:focus-visible]/item:invisible group-hover/item:invisible group-has-[[aria-expanded=true]]/item:invisible'
+                      'group-has-[:focus-visible]/item:invisible group-hover/item:invisible group-has-[[aria-expanded=true]]/item:invisible',
+                    // A wrapped title never runs under the hover actions: their width (and fade) is always kept free.
+                    !closed && localBotItems(item.owner.botId) && 'min-w-[82px] justify-end'
                   )}
                 >
                   {unseen ? (
