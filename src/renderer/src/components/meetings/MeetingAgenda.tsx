@@ -115,7 +115,7 @@ export function MeetingAgenda({
                           .filter(Boolean)
                           .join(' · ')}
                         chip={state.chip}
-                        project={projects[meeting.project]}
+                        project={meeting.project && projects[meeting.project]}
                         date={text.time(meeting.startsAt)}
                         onClick={() => onSelect(meeting.id)}
                         action={answerable ? <MeetingAnswerMenu meetingId={meeting.id} /> : null}

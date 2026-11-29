@@ -6,9 +6,12 @@ import { openScheduleForm } from './meeting-navigation'
 
 /** "Create meeting" in a chat's pane actions: the chat becomes the meeting's origin, not its owner. */
 export function ScheduleMeetingFromChatButton({
-  conversationId
+  conversationId,
+  title
 }: {
-  conversationId: string
+  conversationId: string | null
+  /** The task whose chat this is: the meeting starts with its title. */
+  title?: string
 }): React.JSX.Element {
   const t = useTranslate()
   return (
@@ -17,7 +20,7 @@ export function ScheduleMeetingFromChatButton({
       variant="ghost"
       size="xs"
       data-meeting-schedule-from-chat=""
-      onClick={() => openScheduleForm(conversationId)}
+      onClick={() => openScheduleForm(conversationId, title ? { title } : {})}
     >
       <CalendarPlus aria-hidden />
       {t('meetings.schedule', 'Create meeting')}

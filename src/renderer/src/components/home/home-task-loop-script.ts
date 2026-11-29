@@ -8,6 +8,7 @@ import {
   type HomeTaskLoop,
   type InaxStatus
 } from './home-task-loop'
+import { homeDemoTaskScript } from './home-task-demo-scripts'
 
 // shortcut: no agent runs behind a task on this build, so the task's agent speaks from this script; replace it
 // with a real agent session when one can read the task and ask through the item ask.
@@ -102,6 +103,10 @@ export function buildHomeLoopScript(
   task: HomeTask,
   loop?: HomeTaskLoop
 ): HomeLoopScript {
+  const demo = homeDemoTaskScript(task, loop)
+  if (demo) {
+    return demo
+  }
   const second = loop?.answer?.choiceId === 'b'
   if (task.id === 'report') {
     const numbers = t(

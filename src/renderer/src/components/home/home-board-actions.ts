@@ -2,6 +2,7 @@ import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { ensureTaskWorkspace } from '@/components/work/work-task-workspace'
 import { homeStatusMovedLine } from './home-task-loop-script'
+import { runHomeDemoTaskWork } from './home-task-demo-work'
 import { useHomeBoardStore } from './home-board-store'
 import type { HomeBoardState, HomeRecordAnswer } from './home-board'
 import type { InaxStatus } from './home-task-loop'
@@ -103,6 +104,7 @@ export function answerHomeLoop(taskId: string, choiceId: string | null, text?: s
         }
       : state
   })
+  void runHomeDemoTaskWork(taskId)
 }
 
 /** A line I write in an inAX task's chat: the conversation holds it; only the item's comment box writes to inAX. */

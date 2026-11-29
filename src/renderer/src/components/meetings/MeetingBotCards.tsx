@@ -65,7 +65,9 @@ export function MinutesLinkCard({
       }
     >
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <HomeProjectDot project={buildHomeProjects(t)[meeting.project]} />
+        {meeting.project ? (
+          <HomeProjectDot project={buildHomeProjects(t)[meeting.project]} />
+        ) : null}
         <span className={`tabular-nums ${HOME_META_CLASS}`}>{text.when(meeting)}</span>
       </p>
       <p className={`mt-1 ${HOME_META_CLASS}`}>

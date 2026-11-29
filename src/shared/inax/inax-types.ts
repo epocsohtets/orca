@@ -27,6 +27,9 @@ export type InaxTask = {
   organizationTask: { id: string; title: string } | null
 }
 
+/** What Orca puts on a task it creates on inAX. */
+export type InaxTaskCreate = { title: string; dueDate: string | null; description: string }
+
 /** One calendar event; `startAt` and `endAt` are epoch ms (inAX sends UTC without a zone marker). */
 export type InaxCalendarEvent = {
   id: string

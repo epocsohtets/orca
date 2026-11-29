@@ -12,6 +12,7 @@ import { openMeeting } from './meeting-navigation'
 import { askSuggestionsFor } from './meeting-sample-seed'
 import type { Meeting } from './meeting-types'
 import { askMeetingBot, useMeetings } from './meetings-store'
+import { MEETING_REPORT_FILE, asksForReport, writeMeetingReport } from './meeting-report'
 
 export function useAskFallback(): string {
   const t = useTranslate()
@@ -48,9 +49,37 @@ export function MeetingAsk({ meeting }: { meeting: Meeting }): React.JSX.Element
     [allAsks, meeting.id, viewerId]
   )
   const ask = (value: string): void => {
-    if (value.trim()) {
-      askMeetingBot(meeting.id, value.trim(), fallback)
+    const question = value.trim()
+    if (!question) {
+      return
     }
+    if (!(meeting.minutes && asksForReport(question))) {
+      askMeetingBot(meeting.id, question, fallback)
+      return
+    }
+    void writeMeetingReport(meeting, useMeetings.getState().tasks)
+      .then((path) =>
+        askMeetingBot(
+          meeting.id,
+          question,
+          fallback,
+          path
+            ? t(
+                'meetings.ask.reportWritten',
+                'I wrote a report draft from the minutes and decisions of “{{title}}”: {{file}}, in the meeting’s folder. It is open beside this.',
+                { title: meeting.title, file: MEETING_REPORT_FILE }
+              )
+            : t('meetings.ask.reportNoFolder', 'There is no work folder to put the report in.')
+        )
+      )
+      .catch((error: unknown) =>
+        askMeetingBot(
+          meeting.id,
+          question,
+          fallback,
+          error instanceof Error ? error.message : String(error)
+        )
+      )
   }
   const id = `meeting-ask:${meeting.id}:${viewerId}`
   const session = useMemo<NativeChatLiveSession>(

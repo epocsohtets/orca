@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { homeSampleMoment } from '@/components/home/home-day'
+import { useInaxStore } from '@/lib/inax/inax-store'
+import { createMyInaxTask, meetingAskTime } from './meeting-inax-signed-in'
 import { MEETING_PEOPLE, MAKO } from './meeting-people'
 import { answerQuestion, botItemsFor, nextInaxTaskId } from './meeting-rules'
 import { askAnswersFor, sampleResult, seedMeetings } from './meeting-sample-seed'
@@ -38,6 +40,8 @@ export type MeetingComposing = {
   draft?: MeetingDraft
   /** The chat line the draft came from, marked as handled once the meeting exists. */
   whisperMessageId?: string
+  /** The title to start from: the task whose chat the meeting was made from. */
+  title?: string
 }
 
 type MeetingsState = {
@@ -103,13 +107,15 @@ export const useMeetings = create<MeetingsState>()(
 const set = useMeetings.setState
 const get = useMeetings.getState
 
-// The sample is written for one working day; on another day it starts over from that day.
-if (get().day !== scenarioDay(Date.now())) {
+// The sample is written for one working day; on another day it starts over from that day. Signed in to inAX the
+// day is today's, a weekend too.
+if (![scenarioDay(Date.now()), new Date().setHours(0, 0, 0, 0)].includes(get().day)) {
   set(initialState())
 }
 
-/** One clock for Home and Meetings: the real moment as the sample day shows it. */
-export const scenarioNow = (): number => homeSampleMoment(Date.now())
+/** One clock for Home and Meetings: the real moment as the sample day shows it; signed in to inAX, the real one. */
+export const scenarioNow = (): number =>
+  useInaxStore.getState().connection === 'signedIn' ? Date.now() : homeSampleMoment(Date.now())
 
 function patchMeeting(id: string, patch: (meeting: Meeting) => Partial<Meeting>): void {
   set((state) => ({
@@ -257,6 +263,9 @@ function createTasks(
           (meeting.minutesSentAt ?? meeting.endsAt) + (state.tick + created.length + 1) * MINUTE
       })
     }
+    created
+      .filter((task) => task.assigneeId === state.viewerId)
+      .forEach((task) => void createMyInaxTask(task, meeting.title))
     return {
       tick: state.tick + created.length,
       tasks: [...state.tasks, ...created],
@@ -318,13 +327,19 @@ export function setTaskStatus(taskId: string, status: MeetingTaskStatus): void {
 }
 
 /** Asks the meeting agent. Answers are prepared per sample; `fallback` is used when none fits. */
-export function askMeetingBot(meetingId: string, question: string, fallback: string): void {
+export function askMeetingBot(
+  meetingId: string,
+  question: string,
+  fallback: string,
+  /** An answer already made (the report the agent wrote): no prepared answer is looked up. */
+  given?: string
+): void {
   set((state) => {
     const meeting = state.meetings.find((m) => m.id === meetingId)
     if (!meeting) {
       return state
     }
-    const found = answerQuestion(askAnswersFor(meeting), question)
+    const found = given === undefined ? answerQuestion(askAnswersFor(meeting), question) : null
     return {
       asks: [
         ...state.asks,
@@ -333,9 +348,9 @@ export function askMeetingBot(meetingId: string, question: string, fallback: str
           meetingId,
           askerId: state.viewerId,
           question,
-          answer: found?.answer ?? fallback,
+          answer: given ?? found?.answer ?? fallback,
           turnId: found?.turnId ?? null,
-          at: (meeting.minutesSentAt ?? meeting.endsAt) + (30 + state.asks.length * 2) * MINUTE
+          at: meetingAskTime(meeting, state.asks.length)
         }
       ]
     }

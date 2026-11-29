@@ -35,6 +35,7 @@ export function WorkTaskChat({
   now,
   isVisible,
   isFocusedGroup,
+  header,
   onOpenQuestion,
   onSay
 }: {
@@ -45,6 +46,7 @@ export function WorkTaskChat({
   now: number
   isVisible: boolean
   isFocusedGroup: boolean
+  header?: React.ReactNode
   onOpenQuestion: () => void
   onSay: (text: string) => void
 }): React.JSX.Element {
@@ -150,6 +152,7 @@ export function WorkTaskChat({
       conversationShown={session.messages.length > 0}
       isVisible={isVisible}
       isFocusedGroup={isFocusedGroup}
+      header={header}
       // While the agent's question waits, a line written here answers it: the input says so as the answer box did.
       placeholder={
         task.loop === 'question' && !loop.answer

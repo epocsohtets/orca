@@ -4,7 +4,8 @@ import type {
   InaxComment,
   InaxError,
   InaxErrorKind,
-  InaxTask
+  InaxTask,
+  InaxTaskCreate
 } from '../../shared/inax/inax-types'
 import { inaxSeoulMs, readInaxHomeFeed, seoulWallClock } from './inax-home-feed-read'
 import { readInaxMemberTasks, readInaxTeam } from './inax-team-read'
@@ -175,6 +176,21 @@ export function createInaxClient(token: string, baseUrl = inaxBaseUrl()) {
     })
   }
 
+  /** A task of my own (no assignee: the token's account owns it), seen by me and those inAX shares it with. */
+  async function createTask(input: InaxTaskCreate): Promise<InaxTask> {
+    return toTask(
+      await call<RawTask>('/api/v1/tasks', {
+        method: 'POST',
+        body: {
+          title: input.title,
+          dueDate: input.dueDate ?? undefined,
+          descriptionMarkdown: input.description || undefined,
+          visibility: 'RESTRICTED'
+        }
+      })
+    )
+  }
+
   /** Calendar, history, notifications and Pola for Home (inax-home-feed-read). */
   const homeFeed = (myMembershipId: string, tasks: readonly InaxTask[], now?: number) =>
     readInaxHomeFeed({ get: call, listComments }, myMembershipId, tasks, now)
@@ -186,7 +202,17 @@ export function createInaxClient(token: string, baseUrl = inaxBaseUrl()) {
   const memberTasks = (organizationId: string, membershipId: string) =>
     readInaxMemberTasks({ get: call }, organizationId, membershipId)
 
-  return { me, listMyTasks, setStatus, listComments, addComment, homeFeed, team, memberTasks }
+  return {
+    me,
+    listMyTasks,
+    setStatus,
+    listComments,
+    addComment,
+    createTask,
+    homeFeed,
+    team,
+    memberTasks
+  }
 }
 
 /** A time inAX sent, with its zone made explicit, so the renderer reads it as the same moment. */

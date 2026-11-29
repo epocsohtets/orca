@@ -33,7 +33,7 @@ export type HomeDayEndCard =
       id: string
       meetingId: string
       meetingTitle: string
-      project: HomeProjectId
+      project?: HomeProjectId
       timeline: HomeDayEndLine[]
       /** `returnedBy`: the person the meeting named, who said it is not theirs. */
       followUp: { id: string; text: string; returnedBy: string | null }

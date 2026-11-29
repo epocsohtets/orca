@@ -1,3 +1,5 @@
+import { create } from 'zustand'
+import { useInaxStore } from '@/lib/inax/inax-store'
 import type { MeetingPerson } from './meeting-types'
 
 export const MAKO = 'mako'
@@ -17,5 +19,24 @@ export const MEETING_PEOPLE: MeetingPerson[] = [
   { id: JIWOO, name: '김지우', role: '마케팅 본부장' }
 ]
 
+/** Signed in to real inAX, the people of my organization there; null while the sample team is the people. */
+export const useInaxMeetingPeople = create<{ people: MeetingPerson[] | null }>(() => ({
+  people: null
+}))
+
+/** Who a meeting can invite and name: my inAX organization when signed in, the sample team otherwise. */
+export const meetingPeople = (): MeetingPerson[] =>
+  useInaxMeetingPeople.getState().people ?? MEETING_PEOPLE
+
+export function useMeetingPeople(): MeetingPerson[] {
+  return useInaxMeetingPeople((state) => state.people) ?? MEETING_PEOPLE
+}
+
+/** Whether the app is seen through my own eyes: 마코 in the sample, my inAX account when signed in. */
+export const isViewingAsMe = (viewerId: string): boolean =>
+  viewerId === MAKO || viewerId === useInaxStore.getState().account?.membershipId
+
 export const personName = (id: string): string =>
-  MEETING_PEOPLE.find((person) => person.id === id)?.name ?? id
+  (useInaxMeetingPeople.getState().people ?? []).find((person) => person.id === id)?.name ??
+  MEETING_PEOPLE.find((person) => person.id === id)?.name ??
+  id

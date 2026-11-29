@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { HomeAvatar, HomeChip } from '@/components/home/HomeCard'
 import { cn } from '@/lib/class-names'
-import { MEETING_PEOPLE, personName } from './meeting-people'
+import { personName, useMeetingPeople } from './meeting-people'
 
 /** A person as a chip: small avatar, name, and a way to take them out unless they are the host. */
 export function MeetingPersonChip({
@@ -89,7 +89,8 @@ export function MeetingPeoplePicker({
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
-  const found = MEETING_PEOPLE.filter(
+  const people = useMeetingPeople()
+  const found = people.filter(
     (person) =>
       person.id !== hostId &&
       !value.includes(person.id) &&

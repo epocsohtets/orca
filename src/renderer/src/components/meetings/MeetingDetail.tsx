@@ -98,7 +98,7 @@ function MeetingFacts({
   showOrigin
 }: {
   meeting: Meeting
-  project: HomeProject
+  project: HomeProject | undefined
   showOrigin: boolean
 }): React.JSX.Element {
   const t = useTranslate()
@@ -114,15 +114,17 @@ function MeetingFacts({
     <Card size="board" data-meeting-facts="">
       <div className="flex h-9 items-center gap-x-6 overflow-hidden px-4 text-[13px] leading-5 whitespace-nowrap @max-[60rem]/rail-page:h-auto @max-[60rem]/rail-page:min-h-9 @max-[60rem]/rail-page:flex-wrap @max-[60rem]/rail-page:gap-y-2 @max-[60rem]/rail-page:py-2">
         {/* The names the eye does not need are still there for a screen reader. */}
-        <span className="flex min-w-0 items-center gap-1.5 text-foreground">
-          <span className="sr-only">{t('taskLoop.detail.project', 'Project')}</span>
-          <span
-            aria-hidden
-            className="size-1.5 shrink-0 rounded-full"
-            style={{ backgroundColor: project.color }}
-          />
-          <span className="truncate">{project.name}</span>
-        </span>
+        {project ? (
+          <span className="flex min-w-0 items-center gap-1.5 text-foreground">
+            <span className="sr-only">{t('taskLoop.detail.project', 'Project')}</span>
+            <span
+              aria-hidden
+              className="size-1.5 shrink-0 rounded-full"
+              style={{ backgroundColor: project.color }}
+            />
+            <span className="truncate">{project.name}</span>
+          </span>
+        ) : null}
         <ul
           aria-label={t('meetings.detail.attendees', 'People')}
           className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
@@ -189,7 +191,7 @@ export function MeetingDetail({
       </HomePageHeading>
       <MeetingFacts
         meeting={meeting}
-        project={projects[meeting.project]}
+        project={meeting.project && projects[meeting.project]}
         showOrigin={access === 'full'}
       />
       {access !== 'full' ? (

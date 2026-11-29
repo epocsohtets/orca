@@ -472,5 +472,17 @@
   {
     "filePath": "src/renderer/src/components/meetings/meeting-sample-weekly.ts",
     "reason": "PoC sample meeting content (Korean), shown as data."
+  },
+  {
+    "filePath": "src/renderer/src/components/home/home-task-demo-scripts.ts",
+    "reason": "PoC demo task scripts (Korean), written for the demo's Korean inAX tasks."
+  },
+  {
+    "filePath": "src/renderer/src/components/home/home-task-demo-work.ts",
+    "reason": "PoC demo task step (Korean), as its scripts."
+  },
+  {
+    "filePath": "src/renderer/src/components/meetings/meeting-inax-signed-in.ts",
+    "reason": "The demo's [시험] title prefix on inAX tasks, owner decision 2026-11-29."
   }
 ]

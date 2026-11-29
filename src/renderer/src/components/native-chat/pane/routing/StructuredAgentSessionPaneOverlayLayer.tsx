@@ -127,7 +127,12 @@ const RoomOverlaySlot = memo(function RoomOverlaySlot({
           isFocusedGroup={isFocusedGroup}
         />
       ) : (
-        <WorkTaskTab taskId={taskId} isVisible={isActive} isFocusedGroup={isFocusedGroup} />
+        <WorkTaskTab
+          taskId={taskId}
+          tab={tab}
+          isVisible={isActive}
+          isFocusedGroup={isFocusedGroup}
+        />
       )}
     </RetainedPaneHost>
   )

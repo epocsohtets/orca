@@ -1,17 +1,24 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { useHomeBoard } from '@/components/home/use-home-board'
 import { answerHomeLoop, commentHomeTask, sayHomeTask } from '@/components/home/home-board-actions'
+import { runHomeDemoTaskWork } from '@/components/home/home-task-demo-work'
+import { useHomeBoardStore } from '@/components/home/home-board-store'
+import { NativeChatPaneHeader } from '@/components/native-chat/pane/actions/NativeChatPaneHeader'
+import { ScheduleMeetingFromChatButton } from '@/components/meetings/ScheduleMeetingFromChatButton'
+import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import { WorkTaskChat } from './WorkTaskChat'
 
 /** The content of a task's chat tab in its workspace. */
 export function WorkTaskTab({
   taskId,
+  tab,
   isVisible,
   isFocusedGroup
 }: {
   taskId: string
+  tab: Tab
   isVisible: boolean
   isFocusedGroup: boolean
 }): React.JSX.Element | null {
@@ -19,6 +26,13 @@ export function WorkTaskTab({
   const { board, view, now } = useHomeBoard()
   const task = view.boardTasks.find((entry) => entry.id === taskId)
   const loop = board.loops[taskId]
+  // A demo task's work lost to a reload between my answer and its result is done again.
+  const workDue = loop?.answer !== undefined && loop.work === undefined
+  useEffect(() => {
+    if (workDue) {
+      void runHomeDemoTaskWork(taskId)
+    }
+  }, [workDue, taskId])
   // "Start over" in the sample takes the conversation away; the tab then shows nothing.
   if (!task || !loop) {
     return null
@@ -31,6 +45,23 @@ export function WorkTaskTab({
       now={now}
       isVisible={isVisible}
       isFocusedGroup={isFocusedGroup}
+      header={
+        isVisible ? (
+          <NativeChatPaneHeader
+            tabId={tab.id}
+            worktreeId={tab.worktreeId}
+            groupId={tab.groupId}
+            nativeChat={{ sessionId: tab.entityId, agent: undefined }}
+            focused={isFocusedGroup}
+            colorScheme={undefined}
+            leading={
+              <span className="[font-family:var(--chat-font-family)]">
+                <ScheduleMeetingFromChatButton conversationId={null} title={task.title} />
+              </span>
+            }
+          />
+        ) : null
+      }
       onOpenQuestion={() => {
         const state = useAppStore.getState()
         state.setRightSidebarTab('bot-activity')
@@ -41,13 +72,23 @@ export function WorkTaskTab({
       }}
       // While the agent's question waits, a line written here is my answer to it. On an inAX task a chat line
       // stays in the chat: inAX gets only what the item's comment box sends.
-      onSay={(text) =>
-        task.loop === 'question' && !loop.answer
-          ? answerHomeLoop(taskId, null, text)
-          : task.inaxStatus
-            ? sayHomeTask(taskId, text)
-            : void commentHomeTask(taskId, text)
-      }
+      onSay={(text) => {
+        if (task.loop === 'question' && !loop.answer) {
+          answerHomeLoop(taskId, null, text)
+          return
+        }
+        if (task.inaxStatus) {
+          sayHomeTask(taskId, text)
+        } else {
+          commentHomeTask(taskId, text)
+        }
+        // The settlement found no workbook: a line after the file is in picks the work up again.
+        if (loop.work && 'file' in loop.work && loop.work.file === null) {
+          useHomeBoardStore.setState((state) => ({
+            loops: { ...state.loops, [taskId]: { ...state.loops[taskId], work: undefined } }
+          }))
+        }
+      }}
     />
   )
 }

@@ -31,7 +31,7 @@ const PANES: MeetingsPane[] = ['upcoming', 'past', 'agenda']
 export default function MeetingsPage(): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
-  const { view, projects } = useHomeBoard()
+  const { view, projects, real } = useHomeBoard()
   const meetings = useMeetings((state) => state.meetings)
   const tasks = useMeetings((state) => state.tasks)
   const viewerId = useMeetings((state) => state.viewerId)
@@ -112,7 +112,7 @@ export default function MeetingsPage(): React.JSX.Element {
                 title={t('meetings.title', 'Meetings')}
                 line={uiDateTimeFormat(DATE_OPTIONS, intlLocale).format(day)}
               >
-                <MeetingViewerMenu onReset={resetSample} />
+                {real ? null : <MeetingViewerMenu onReset={resetSample} />}
                 <Button
                   type="button"
                   size="sm"
@@ -139,7 +139,7 @@ export default function MeetingsPage(): React.JSX.Element {
                         key === 'agenda'
                           ? undefined
                           : key === 'upcoming'
-                            ? upcoming.length
+                            ? upcoming.filter((m) => !m.minutes).length
                             : past.length,
                       data: { 'data-meeting-pane': key }
                     }))

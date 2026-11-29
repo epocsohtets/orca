@@ -4,7 +4,7 @@ import { worksWithoutCode } from '../../../../../shared/settings/work-styles'
 import { useHomeBoardStore } from '@/components/home/home-board-store'
 import type { HomeTaskTab } from '@/components/home/home-board'
 import { useMeetings } from '@/components/meetings/meetings-store'
-import { MAKO } from '@/components/meetings/meeting-people'
+import { isViewingAsMe } from '@/components/meetings/meeting-people'
 import { openTaskWorkspace } from '@/components/work/work-task-workspace'
 import { useWorkTeamView } from '@/components/work/work-team-view'
 
@@ -61,7 +61,7 @@ export function openInaxTaskList(list: HomeTaskTab): void {
 
 /** Opens a task: its workspace when I started it with an agent, else the board with the task beside it. */
 export function openInaxTask(taskId: string | null): void {
-  const mine = useMeetings.getState().viewerId === MAKO
+  const mine = isViewingAsMe(useMeetings.getState().viewerId)
   if (!taskId || !mine || !useHomeBoardStore.getState().loops[taskId]) {
     openOnBoard(taskId)
     return

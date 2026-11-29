@@ -20,7 +20,7 @@ import {
 } from '@/components/home/HomeCard'
 import { InaxStatusBadge } from '@/components/task-page/inax/inax-status-badge'
 import { openMeeting, openMeetingTask } from './meeting-navigation'
-import { MEETING_PEOPLE, personName } from './meeting-people'
+import { meetingPeople, personName } from './meeting-people'
 import { followUpCounts, followUpState, type FollowUpState } from './meeting-rules'
 import { useMeetingText } from './MeetingParts'
 import type { Meeting } from './meeting-types'
@@ -302,7 +302,7 @@ export function MeetingFollowUps({ meeting }: { meeting: Meeting }): React.JSX.E
                       </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start">
-                      {MEETING_PEOPLE.map((person) => (
+                      {meetingPeople().map((person) => (
                         <DropdownMenuItem
                           key={person.id}
                           onSelect={() =>

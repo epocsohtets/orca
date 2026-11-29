@@ -29,7 +29,7 @@ import {
   settleHomeDayEnd
 } from './home-board-actions'
 import { inaxStatusLabels } from './home-task-loop-script'
-import { MAKO } from '@/components/meetings/meeting-people'
+import { isViewingAsMe } from '@/components/meetings/meeting-people'
 import { buildHomeTaskItems } from './home-task-items'
 import { homeItemGroups } from './home-task-item-groups'
 import {
@@ -385,7 +385,7 @@ export function HomeTaskItemsHost(): null {
         view,
         board,
         evening: dayEndOpen,
-        own: viewerId === MAKO,
+        own: isViewingAsMe(viewerId),
         agentName,
         stamp,
         sent,

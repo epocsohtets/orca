@@ -35,7 +35,9 @@ const INAX_CHANNELS = [
   'inax:addComment',
   'inax:homeFeed',
   'inax:team',
-  'inax:memberTasks'
+  'inax:memberTasks',
+  'inax:createTask',
+  'inax:summarizeSettlement'
 ] as const
 
 const OPENCODE_GO_CREDENTIALS_CHANNELS = [

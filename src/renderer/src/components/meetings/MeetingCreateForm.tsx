@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Switch } from '@/components/ui/switch'
 import { chatConversation } from '@/components/sidebar-chat/chat-workspace'
+import { useInaxStore } from '@/lib/inax/inax-store'
 import { MeetingDateTimeRangeField } from './MeetingDateTimeRangeField'
 import { MeetingMaterialsField } from './MeetingMaterialsField'
 import { fieldAria, MeetingFormField } from './MeetingParts'
@@ -37,6 +38,7 @@ export function MeetingCreateForm({
 }): React.JSX.Element {
   const t = useTranslate()
   const viewerId = useMeetings((state) => state.viewerId)
+  const real = useInaxStore((state) => state.connection === 'signedIn')
   const today = useMeetings((state) => state.day)
   const meetings = useMeetings((state) => state.meetings)
   const { conversationId, draft } = composing
@@ -46,7 +48,7 @@ export function MeetingCreateForm({
   const chatMemberIds = origin?.memberIds.filter((id) => id !== viewerId)
   // Read once: the form is about the moment it was opened.
   const [openedAt] = useState(scenarioNow)
-  const [title, setTitle] = useState(draft?.title ?? preset?.title ?? '')
+  const [title, setTitle] = useState(draft?.title ?? preset?.title ?? composing.title ?? '')
   const [startNow, setStartNow] = useState(composing.startNow === true)
   const [range, setRange] = useState<MeetingRange>(() => {
     const startsAt = draft?.startsAt ?? nextSlot(openedAt)
@@ -143,7 +145,8 @@ export function MeetingCreateForm({
         materials,
         originConversationId: conversationId,
         sample: preset ? 'promo' : 'generic',
-        project: draft?.project ?? (preset ? 'promo' : 'campaign'),
+        // Real inAX has no projects of the sample's.
+        project: real ? undefined : (draft?.project ?? (preset ? 'promo' : 'campaign')),
         startNow,
         whisperMessageId: composing.whisperMessageId
       })

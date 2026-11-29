@@ -45,10 +45,10 @@ const GENERIC_ASKS: MeetingAskAnswer[] = [
 ]
 
 /** The prepared minutes a simulated recording produces for a meeting that is not the promotion one. */
-function genericMinutes(hostId: string, otherId: string): MeetingMinutes {
+function genericMinutes(hostId: string, otherId: string, title?: string): MeetingMinutes {
   return {
     summary: [
-      '오늘 다룬 안건의 범위를 정했습니다.',
+      title ? `「${title}」에서 다룰 범위를 정했습니다.` : '오늘 다룬 안건의 범위를 정했습니다.',
       '논의한 내용은 한 장으로 정리해 공유하고, 다음 일정은 따로 잡습니다.'
     ],
     decisions: [{ text: '논의한 내용을 한 장으로 정리해 공유합니다.', turnId: 't3' }],
@@ -98,7 +98,9 @@ function genericMinutes(hostId: string, otherId: string): MeetingMinutes {
 
 /** What the simulated recording turns into when it stops. */
 export function sampleResult(
-  target: Pick<Meeting, 'id' | 'sample' | 'hostId' | 'attendeeIds' | 'startsAt'>
+  target: Pick<Meeting, 'id' | 'sample' | 'hostId' | 'attendeeIds' | 'startsAt'> & {
+    title?: string
+  }
 ): { minutes: MeetingMinutes; followUps: MeetingFollowUp[] } {
   const followUp = (
     index: number,
@@ -123,7 +125,7 @@ export function sampleResult(
     ['다음 일정 조율', 't5', null, 3]
   ]
   return {
-    minutes: genericMinutes(target.hostId, otherId),
+    minutes: genericMinutes(target.hostId, otherId, target.title),
     followUps: rows.map((row, i) => followUp(i, row))
   }
 }

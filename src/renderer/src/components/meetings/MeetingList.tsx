@@ -81,7 +81,7 @@ export function MeetingList({
             title={meeting.title}
             tip={[state.label, roleOf(meeting), text.when(meeting)].join(' · ')}
             chip={markEnded && meeting.minutes ? t('meetings.status.done', 'Done') : state.chip}
-            project={projects[meeting.project]}
+            project={meeting.project && projects[meeting.project]}
             people={
               // Why two spans: a display class on one span would win over the container rule that hides it.
               <span className="@max-[38rem]/home-card:hidden" data-meeting-people-stack="">

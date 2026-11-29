@@ -6,9 +6,14 @@ import type {
   InaxHomeFeed,
   InaxResult,
   InaxTask,
+  InaxTaskCreate,
   InaxTeam,
   InaxTeamTask
 } from '../../../shared/inax/inax-types'
+import type {
+  SettlementOutlierRule,
+  SettlementSummary
+} from '../../../shared/task-agent/task-agent-types'
 import type { PreloadApi } from '../../api-types'
 
 export type InaxApi = {
@@ -22,6 +27,12 @@ export type InaxApi = {
   homeFeed: () => Promise<InaxResult<InaxHomeFeed>>
   team: (organizationId: string | null) => Promise<InaxResult<InaxTeam>>
   memberTasks: (organizationId: string, membershipId: string) => Promise<InaxResult<InaxTeamTask[]>>
+  createTask: (input: InaxTaskCreate) => Promise<InaxResult<InaxTask>>
+  /** Null when the folder holds no workbook to read. */
+  summarizeSettlement: (
+    folder: string,
+    rule: SettlementOutlierRule
+  ) => Promise<InaxResult<SettlementSummary | null>>
 }
 
 export const inaxApi = {
@@ -35,5 +46,8 @@ export const inaxApi = {
   homeFeed: () => ipcRenderer.invoke('inax:homeFeed'),
   team: (organizationId) => ipcRenderer.invoke('inax:team', organizationId),
   memberTasks: (organizationId, membershipId) =>
-    ipcRenderer.invoke('inax:memberTasks', organizationId, membershipId)
+    ipcRenderer.invoke('inax:memberTasks', organizationId, membershipId),
+  createTask: (input) => ipcRenderer.invoke('inax:createTask', input),
+  summarizeSettlement: (folder, rule) =>
+    ipcRenderer.invoke('inax:summarizeSettlement', folder, rule)
 } satisfies PreloadApi['inax']

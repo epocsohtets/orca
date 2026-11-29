@@ -1,3 +1,5 @@
+import type { SettlementSummary } from '../../../../shared/task-agent/task-agent-types'
+
 /** A task's status: the board's column, and what inAX holds. */
 export type InaxStatus = 'todo' | 'inProgress' | 'review' | 'done'
 export const INAX_STATUSES: readonly InaxStatus[] = ['todo', 'inProgress', 'review', 'done']
@@ -26,6 +28,11 @@ export type HomeTaskRecord = {
   notes: HomeTaskNote[]
 }
 
+/** What the agent made on the task's folder for a demo task: the file it wrote, or why it could not. */
+export type HomeLoopWork =
+  | { file: string | null; settlement?: SettlementSummary | null }
+  | { error: string }
+
 /** One task's conversation with its agent, as far as I have taken it. */
 export type HomeTaskLoop = {
   startedAt: number
@@ -43,6 +50,8 @@ export type HomeTaskLoop = {
   chatOnly?: true
   /** Started on a real inAX task: its status stays as inAX has it until I confirm the day end. */
   keepStatus?: true
+  /** Set once the agent's work on a demo task's folder is done (home-task-demo-work). */
+  work?: HomeLoopWork
 }
 
 /**

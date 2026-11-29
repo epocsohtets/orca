@@ -9,7 +9,7 @@ import type { HomeProject } from './home-board-mock'
 import type { HomeDayEndSaved } from './home-day-end'
 import { openInaxTask } from '@/components/task-page/inax/inax-source-selection'
 import { openMeeting } from '@/components/meetings/meeting-navigation'
-import { MAKO } from '@/components/meetings/meeting-people'
+import { isViewingAsMe } from '@/components/meetings/meeting-people'
 import { formatHomeClock, homeSampleDay, homeSampleMoment } from './home-day'
 import { useMeetings } from '@/components/meetings/meetings-store'
 import { undoHomeDayEndAt } from './home-board-actions'
@@ -42,7 +42,7 @@ export function useHomeDayEndRows(
       ? ''
       : formatHomeClock(Math.floor((homeSampleMoment(at) - homeSampleDay(at)) / 60_000))
   // The cards are 마코's: seen as someone else, the board holds none of them.
-  return (viewerId === MAKO ? saved : []).flatMap((entry, index): HomeDayEndResultRow[] => {
+  return (isViewingAsMe(viewerId) ? saved : []).flatMap((entry, index): HomeDayEndResultRow[] => {
     if (entry.kind === 'task') {
       // A task the pass settled by answering its agent's question saved nothing of its own.
       if (entry.noteId === null && entry.status === null) {
@@ -76,7 +76,7 @@ export function useHomeDayEndRows(
             count: entry.taskIds.length
           }),
           status: null,
-          project: meeting ? projects[meeting.project] : undefined,
+          project: meeting?.project ? projects[meeting.project] : undefined,
           time: timeOf(entry.at),
           open: () => openMeeting(entry.id),
           undo: () => undoHomeDayEndAt(index)

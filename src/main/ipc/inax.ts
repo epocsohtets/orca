@@ -12,6 +12,10 @@ import type {
   InaxTeam,
   InaxTeamTask
 } from '../../shared/inax/inax-types'
+import type {
+  SettlementOutlierRule,
+  SettlementSummary
+} from '../../shared/task-agent/task-agent-types'
 
 let account: InaxAccount | null = null
 
@@ -114,5 +118,35 @@ export function registerInaxHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
     'inax:addComment',
     (_event, taskId: unknown, text: unknown): Promise<InaxResult<void>> =>
       run(async () => (await client()).api.addComment(String(taskId), String(text)))
+  )
+
+  ipc.handle('inax:createTask', (_event, input: unknown): Promise<InaxResult<InaxTask>> =>
+    run(async () => {
+      const raw = typeof input === 'object' && input !== null ? input : {}
+      const title = 'title' in raw ? String(raw.title).trim().slice(0, 200) : ''
+      if (!title) {
+        throw new InaxApiError('failed', 'A task needs a title')
+      }
+      const due = 'dueDate' in raw ? String(raw.dueDate ?? '') : ''
+      return (await client()).api.createTask({
+        title,
+        dueDate: /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : null,
+        description: 'description' in raw ? String(raw.description ?? '') : ''
+      })
+    })
+  )
+
+  // The task agent's settlement step on a task's folder; local files only, nothing goes to inAX.
+  ipc.handle(
+    'inax:summarizeSettlement',
+    async (
+      _event,
+      folder: unknown,
+      rule: SettlementOutlierRule
+    ): Promise<InaxResult<SettlementSummary | null>> =>
+      run(async () => {
+        const { summarizeSettlementFolder } = await import('../task-agent/settlement-workbook')
+        return summarizeSettlementFolder(String(folder), rule)
+      })
   )
 }

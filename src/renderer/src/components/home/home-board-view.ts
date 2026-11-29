@@ -17,7 +17,7 @@ import { buildHomeAgents } from './home-board-agents-mock'
 import { buildHomeActivity, type HomeActivity } from './home-board-activity-mock'
 import { buildHomeTasks, type HomeSampleContext } from './home-board-mock'
 import { buildHomeMeetings, type HomeMeetingsInput } from './home-board-meetings'
-import { MAKO, personName } from '@/components/meetings/meeting-people'
+import { MAKO, isViewingAsMe, personName } from '@/components/meetings/meeting-people'
 import type { InaxHomeFeed } from '../../../../shared/inax/inax-types'
 import { inaxHomeSections, withPolaAsks } from './home-inax-feed'
 import {
@@ -113,7 +113,7 @@ export function buildHomeBoardView(
   }
   // The written sample is 마코's day. Seen as someone else, the board holds only what the meetings give them.
   // Signed in to inAX, the board is mine: the sample's "who is looking" is a demo control.
-  const own = args.inaxTasks !== null || args.meetings.viewerId === MAKO
+  const own = args.inaxTasks !== null || isViewingAsMe(args.meetings.viewerId)
   // Signed in to inAX, nothing of the written sample is shown: its agents, activity, day and upcoming.
   const sampled = own && args.inaxTasks === null
   const dayLabel = (dayStart: number): string => {

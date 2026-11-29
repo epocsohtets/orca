@@ -48,8 +48,8 @@ export type Meeting = {
   originConversationId: string | null
   outline: string
   materials: MeetingMaterial[]
-  /** The project the meeting belongs to; its colour dot is the same one Home and Tasks draw. */
-  project: HomeProjectId
+  /** The project the meeting belongs to; its colour dot is the same one Home and Tasks draw. None on real inAX. */
+  project?: HomeProjectId
   recordingStartedAt: number | null
   minutes: MeetingMinutes | null
   /** When the meeting agent sent the minutes to every attendee. */

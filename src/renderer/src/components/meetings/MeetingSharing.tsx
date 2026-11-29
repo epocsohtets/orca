@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { HOME_META_CLASS, HomeAvatar, HomeAvatarStack, HomeCard } from '@/components/home/HomeCard'
-import { MEETING_PEOPLE, personName } from './meeting-people'
+import { meetingPeople, personName } from './meeting-people'
 import { isParticipant, meetingAccess } from './meeting-rules'
 import type { Meeting } from './meeting-types'
 import { declineMinutesRequest, requestMinutes, shareMinutes } from './meeting-sharing-actions'
@@ -33,7 +33,7 @@ export function MinutesShareButton({ meeting }: { meeting: Meeting }): React.JSX
   const viewerId = useMeetings((state) => state.viewerId)
   const tasks = useMeetings((state) => state.tasks)
   const share = useShare(meeting)
-  const outside = MEETING_PEOPLE.filter(
+  const outside = meetingPeople().filter(
     (person) => meetingAccess(meeting, person.id, tasks) !== 'full'
   )
   if (!isParticipant(meeting, viewerId) || outside.length === 0) {
