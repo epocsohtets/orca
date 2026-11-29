@@ -8,7 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { HOME_META_CLASS, HomeAvatar, HomeCard } from '@/components/home/HomeCard'
+import { HOME_META_CLASS, HomeAvatar, HomeAvatarStack, HomeCard } from '@/components/home/HomeCard'
 import { MEETING_PEOPLE, personName } from './meeting-people'
 import { isParticipant, meetingAccess } from './meeting-rules'
 import type { Meeting } from './meeting-types'
@@ -74,23 +74,31 @@ export function MinutesScopeCard({ meeting }: { meeting: Meeting }): React.JSX.E
         !isParticipant(meeting, id) &&
         !meeting.shares.some((entry) => entry.personId === id)
     )
+  const whole = [
+    meeting.hostId,
+    ...meeting.attendeeIds,
+    ...meeting.shares.map((entry) => entry.personId)
+  ]
   return (
     <HomeCard title={t('meetings.share.card', 'Who sees what')} data-meeting-card="scope">
       <div data-meeting-sharing="">
         <ul className="mx-4 text-[13px] leading-5">
-          {[
-            ...[meeting.hostId, ...meeting.attendeeIds].map((id) => ({ id, part: false })),
-            ...meeting.shares.map((entry) => ({ id: entry.personId, part: false })),
-            ...outside.map((id) => ({ id, part: true }))
-          ].map((row) => (
+          {(outside.length === 0
+            ? // Everyone sees the same: one row, not the same words once per person.
+              [{ ids: whole, part: false }]
+            : [
+                ...whole.map((id) => ({ ids: [id], part: false })),
+                ...outside.map((id) => ({ ids: [id], part: true }))
+              ]
+          ).map((row) => (
             <li
-              key={row.id}
-              data-meeting-scope={row.id}
+              key={row.ids.join()}
+              data-meeting-scope={row.ids.join()}
               className="flex h-9 items-center justify-between gap-4 border-t border-border"
             >
               <span className="flex min-w-0 items-center gap-2 text-foreground">
-                <HomeAvatar name={personName(row.id)} />
-                <span className="truncate">{personName(row.id)}</span>
+                <HomeAvatarStack names={row.ids.map(personName)} />
+                <span className="truncate">{row.ids.map(personName).join(', ')}</span>
               </span>
               <span className={`shrink-0 ${HOME_META_CLASS}`}>
                 {row.part

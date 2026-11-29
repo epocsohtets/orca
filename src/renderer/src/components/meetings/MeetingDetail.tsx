@@ -1,10 +1,10 @@
 import React from 'react'
-import { Check, CircleAlert, CircleCheck, List, MessageSquare } from 'lucide-react'
+import { MessageSquare } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { HOME_BOARD_COLUMNS_CLASS, HOME_META_CLASS, HomeCard } from '@/components/home/HomeCard'
-import { HomePageHeading, HomeTileRow, type HomeTile } from '@/components/home/HomeHeader'
+import { HomePageHeading } from '@/components/home/HomeHeader'
 import type { HomeProjectId } from '@/components/home/home-board'
 import type { HomeProject } from '@/components/home/home-board-mock'
 import { InaxStatusBadge } from '@/components/task-page/inax/inax-status-badge'
@@ -12,9 +12,9 @@ import {
   SIDEBAR_CHAT_CONVERSATIONS,
   useSidebarChatOpenConversation
 } from '@/components/sidebar-chat/sidebar-chat-mock-data'
-import { openMeeting, openMeetingTask } from './meeting-navigation'
+import { openMeetingTask } from './meeting-navigation'
 import { personName } from './meeting-people'
-import { excerptAround, followUpCounts, followUpState, meetingAccess } from './meeting-rules'
+import { excerptAround, meetingAccess } from './meeting-rules'
 import { MeetingFollowUps } from './MeetingFollowUps'
 import { MeetingMinutes } from './MeetingMinutes'
 import { useMeetingText } from './MeetingParts'
@@ -163,8 +163,6 @@ function MeetingFacts({
   )
 }
 
-type TileId = 'decisions' | 'followUps' | 'done' | 'mine'
-
 /** One meeting: before (outline and materials), during (recording), after (minutes and follow-up tasks). */
 export function MeetingDetail({
   meeting,
@@ -175,45 +173,11 @@ export function MeetingDetail({
   projects: Record<HomeProjectId, HomeProject>
   before: React.ReactNode
 }): React.JSX.Element {
-  const t = useTranslate()
   const text = useMeetingText()
   const viewerId = useMeetings((state) => state.viewerId)
   const tasks = useMeetings((state) => state.tasks)
   const access = meetingAccess(meeting, viewerId, tasks)
   const isHost = meeting.hostId === viewerId
-  const counts = followUpCounts(meeting.followUps, tasks)
-  const mine = meeting.followUps.filter((followUp) => {
-    const state = followUpState(followUp, tasks)
-    return state.kind === 'task'
-      ? state.task.assigneeId === viewerId
-      : followUp.suggestedOwnerId === viewerId
-  })
-  const tiles: HomeTile<TileId>[] = [
-    {
-      id: 'decisions',
-      icon: CircleCheck,
-      label: t('meetings.minutes.decisions', 'Decisions'),
-      value: meeting.minutes?.decisions.length ?? 0
-    },
-    {
-      id: 'followUps',
-      icon: List,
-      label: t('meetings.followUps.title', 'Follow-up tasks'),
-      value: counts.total
-    },
-    {
-      id: 'done',
-      icon: Check,
-      label: t('meetings.tiles.done', 'Tasks done'),
-      value: counts.done
-    },
-    {
-      id: 'mine',
-      icon: CircleAlert,
-      label: t('meetings.followUps.mine', 'Mine'),
-      value: mine.length
-    }
-  ]
   const state =
     meeting.recordingStartedAt !== null ? 'recording' : meeting.minutes ? 'after' : 'before'
 
@@ -235,21 +199,6 @@ export function MeetingDetail({
         <MeetingExcerpt meeting={meeting} />
       ) : meeting.minutes ? (
         <>
-          <HomeTileRow
-            tiles={tiles}
-            onSelect={(tile) => {
-              if (tile === 'decisions' || tile === 'mine') {
-                openMeeting(meeting.id, { depth: 'brief' })
-              }
-              document
-                .querySelector<HTMLElement>(
-                  tile === 'decisions' || tile === 'mine'
-                    ? '[data-meeting-card="minutes"]'
-                    : '[data-meeting-card="follow-ups"]'
-                )
-                ?.scrollIntoView({ block: 'nearest' })
-            }}
-          />
           <div className={HOME_BOARD_COLUMNS_CLASS}>
             <div className="flex min-w-0 flex-col gap-4">
               <MeetingMinutes meeting={meeting} minutes={meeting.minutes} />
