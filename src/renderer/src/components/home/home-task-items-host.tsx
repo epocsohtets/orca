@@ -29,6 +29,8 @@ import {
   setHomeTaskStatus,
   settleHomeDayEnd
 } from './home-board-actions'
+import type { HomeTask } from './home-board'
+import { panelTaskStart } from './home-task-agent-start'
 import { inaxStatusLabels } from './home-task-loop-script'
 import { isViewingAsMe } from '@/components/meetings/meeting-people'
 import { buildHomeTaskItems } from './home-task-items'
@@ -119,6 +121,7 @@ const kept = new Map<string, HomeItemEntry>()
 let viewer = ''
 const keptKey = (uid: string): string => `${viewer}\u0000${uid}`
 let entries: HomeItemEntry[] = []
+let boardTasks: readonly HomeTask[] = []
 let seenEventId = 'e0'
 /** The board's time of day as the host last built it: an answer in the evening settles the task's day. */
 let evening = false
@@ -368,7 +371,8 @@ export function HomeTaskItemsHost(): null {
   useEffect(() => {
     evening = dayEndOpen
     viewer = viewerId
-  }, [dayEndOpen, viewerId])
+    boardTasks = view.boardTasks
+  }, [dayEndOpen, viewerId, view.boardTasks])
   const built = useMemo(
     () =>
       numbered({
@@ -416,6 +420,7 @@ export function HomeTaskItemsHost(): null {
     return serveLocalBotItems(HOME_TASKS_BOT_ID, {
       call,
       openChat,
+      start: (item) => panelTaskStart(boardTasks, entryOf(item)?.taskId, viewer),
       statuses,
       statusOf,
       live,

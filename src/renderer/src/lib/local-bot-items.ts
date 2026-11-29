@@ -6,6 +6,8 @@ import type { BotItemListGroup } from '../../../shared/bots/bot-item-groups'
 export type LocalBotItems = {
   call: (method: string, params: unknown) => Promise<unknown>
   openChat: (chatId: string) => void
+  /** Starts an agent on the item from its panel, when one can be started on it now. */
+  start?: (item: BotItem) => (() => void) | undefined
   /** What the status menu offers, by its own names, when the server's statuses are not Orca's six. */
   statuses?: readonly { status: BotItemStatus; label: string }[]
   /** Which of `statuses` the item is in, when Orca's status (which groups it) says something else. */

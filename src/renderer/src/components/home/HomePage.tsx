@@ -20,6 +20,7 @@ import {
 } from '@/components/meetings/meeting-navigation'
 import { MAKO, personName } from '@/components/meetings/meeting-people'
 import { answerHomeRecord, startHomeLoop } from './home-board-actions'
+import { startTaskWithAgent } from './home-task-agent-start'
 import { useHomeBoard, useHomePreview } from './use-home-board'
 import { HOME_BOARD_COLUMNS_CLASS, HOME_BOARD_PAGE_CLASS, HomeCard } from './HomeCard'
 import { HomeFirstSteps, HomeGreeting } from './HomeHeader'
@@ -253,10 +254,7 @@ export default function HomePage(): React.JSX.Element {
                           tab={tab}
                           onTabChange={setTab}
                           onOpenTask={(taskId) => openHomeItem(taskItemUid(taskId))}
-                          onStart={(task) => {
-                            startHomeLoop(task.id, task.title, task.status)
-                            openInaxTask(task.id)
-                          }}
+                          onStart={startTaskWithAgent}
                           onOpenTaskList={openInaxTaskList}
                         />
                       </div>

@@ -20,11 +20,10 @@ import {
   HomeProjectDot,
   useHomeChipWords
 } from '@/components/home/HomeCard'
-import type { HomeProjectId, HomeTask } from '@/components/home/home-board'
+import { homeTaskStartable, type HomeProjectId, type HomeTask } from '@/components/home/home-board'
 import type { HomeProject } from '@/components/home/home-board-mock'
 import { INAX_STATUSES } from '@/components/home/home-task-loop'
 import { inaxStatusLabels } from '@/components/home/home-task-loop-script'
-import { workStatusOf } from '@/lib/inax/inax-status-map'
 import { personName } from '@/components/meetings/meeting-people'
 
 /**
@@ -209,12 +208,7 @@ export function WorkBoard({
                         </DropdownMenu>
                       )}
                     </div>
-                    {!readOnly &&
-                    mine &&
-                    task.status === 'todo' &&
-                    // A task inAX keeps in a status 업무 has no name for (보류, 백로그) is not started from here.
-                    (task.inaxStatus === undefined || workStatusOf(task.inaxStatus) === 'todo') &&
-                    task.loop === undefined ? (
+                    {!readOnly && mine && homeTaskStartable(task) ? (
                       // On hover or focus only, over the card's last line: no empty slot under the card, nothing moves.
                       <div className="absolute right-2 bottom-2 rounded-md bg-background opacity-0 group-focus-within/work-card:opacity-100 group-hover/work-card:opacity-100 pointer-coarse:opacity-100">
                         <Button

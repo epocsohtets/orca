@@ -265,6 +265,14 @@ export function homeShownTasks(
     .slice(0, rows)
 }
 
+/** A task an agent can be started on, whatever its status: open, mine, and with no agent on it yet. One rule for
+ *  Home's row, the board's card and the task's panel. */
+export function homeTaskStartable(task: HomeTask): boolean {
+  return (
+    task.loop === undefined && task.who === null && !task.done && !task.assignee && !task.meetingId
+  )
+}
+
 /** 내 확인 필요: my answer or decision is awaited (an agent's question, a meeting's invitation, the evening's
  *  오늘 업무 정리). One rule for Home's tab, the item panel's group and the board's chip; a task waiting on someone
  *  else, with a draft up, or inside 오늘 업무 정리 is not it. */

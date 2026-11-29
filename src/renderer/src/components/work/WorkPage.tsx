@@ -24,8 +24,9 @@ import { inaxBoardColumns } from '@/lib/inax/inax-status-map'
 import { INAX_STATUSES } from '@/components/home/home-task-loop'
 import { useHomeBoard } from '@/components/home/use-home-board'
 import { resetSample } from '@/components/home/home-sample-reset'
-import { setHomeTaskStatus, startHomeLoop } from '@/components/home/home-board-actions'
-import { homeAgentName, homeBoardList, type HomeTask } from '@/components/home/home-board'
+import { setHomeTaskStatus } from '@/components/home/home-board-actions'
+import { startTaskWithAgent } from '@/components/home/home-task-agent-start'
+import { homeAgentName, homeBoardList } from '@/components/home/home-board'
 import { homeTaskTabLabels } from '@/components/home/HomeTasksCard'
 import { WorkBoard } from './WorkBoard'
 import { openInaxSignIn } from '@/components/integrations/task-trackers/inax-account-pointer'
@@ -100,10 +101,6 @@ export function WorkSurface(): React.JSX.Element {
       </DropdownMenuItem>
     </DemoMenu>
   )
-  const start = (target: HomeTask): void => {
-    startHomeLoop(target.id, target.title, target.status)
-    openInaxTask(target.id)
-  }
 
   if (!signedIn) {
     return (
@@ -201,7 +198,7 @@ export function WorkSurface(): React.JSX.Element {
                 setHomeTaskStatus(id, status, title)
               }
             }}
-            onStart={start}
+            onStart={startTaskWithAgent}
             agentOf={(entry) => homeAgentName(view.agents, entry)}
             folded={real && !list ? oldDone : undefined}
             columns={

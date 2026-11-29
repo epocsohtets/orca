@@ -14,6 +14,7 @@ import type { Translate } from '@/i18n/use-translate'
 import {
   homeBoardList,
   homeShownTasks,
+  homeTaskStartable,
   homeTaskTab,
   sortHomeTasks,
   type HomeProjectId,
@@ -69,9 +70,6 @@ export function HomeTasksCard({
     sortHomeTasks(tasks.filter((task) => homeTaskTab(task).includes(key)))
   const inTab = byTab(tab)
   const shown = homeShownTasks(inTab, tab, SHOWN_ROWS)
-  const startable = (task: HomeTask): boolean =>
-    task.who === null && !task.done && !task.assignee && !task.meetingId && task.status === 'todo'
-
   return (
     <HomeCard
       title={t('home.tasks.title', 'My work')}
@@ -146,7 +144,7 @@ export function HomeTasksCard({
                       <Button type="button" variant="outline" size="xs" onClick={go}>
                         {t('home.tasks.answer', 'Answer')}
                       </Button>
-                    ) : startable(task) ? (
+                    ) : homeTaskStartable(task) ? (
                       // Shown on the row's hover or focus only (R3); its slot stays, so dates keep their column.
                       <span className="flex opacity-0 group-focus-within/home-row:opacity-100 group-hover/home-row:opacity-100 pointer-coarse:opacity-100 @max-[20rem]/home-card:hidden!">
                         <Button
