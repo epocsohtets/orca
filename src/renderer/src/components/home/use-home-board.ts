@@ -6,6 +6,7 @@ import { useInaxMockAccount } from '@/lib/inax-mock-account'
 import { useInaxStore } from '@/lib/inax/inax-store'
 import { inaxHomeTasks } from './home-inax-tasks'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
+import { useNow } from '@/lib/window-activity/use-now'
 import { homeLoopPhase } from './home-task-loop'
 import { useHomeBoardStore } from './home-board-store'
 import { isScheduledMeeting, useMeetings } from '@/components/meetings/meetings-store'
@@ -54,10 +55,13 @@ export function useHomeBoard() {
     return installWindowVisibilityInterval({ run: () => setNow(Date.now()), intervalMs: 1000 })
   }, [working])
 
-  // One clock for the whole board: the sample day's, also at night and on a weekend; signed in to inAX, today's.
-  const sampleDay = real ? new Date(mountedAt).setHours(0, 0, 0, 0) : homeSampleDay(mountedAt)
+  // One clock for the whole board: the sample day's, also at night and on a weekend; signed in to inAX, today's,
+  // live: the panel stays mounted all day, and a clock read once kept yesterday as "today" past midnight.
+  const tick = useNow(60_000, real)
+  const liveNow = Math.max(tick, mountedAt)
+  const sampleDay = real ? new Date(liveNow).setHours(0, 0, 0, 0) : homeSampleDay(mountedAt)
   const minutes = real
-    ? Math.floor((mountedAt - sampleDay) / 60_000)
+    ? Math.floor((liveNow - sampleDay) / 60_000)
     : preview === 'auto'
       ? Math.floor((homeSampleMoment(mountedAt) - sampleDay) / 60_000)
       : HOME_PREVIEW_MINUTES[preview]

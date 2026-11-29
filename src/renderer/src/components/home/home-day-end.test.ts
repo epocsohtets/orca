@@ -49,6 +49,27 @@ describe('day-end cards', () => {
     expect(cards[0]).toMatchObject({ suggestion: 'agent line', proposed: 'review' })
   })
 
+  it('makes a card for an inAX task made today with no line yet (a follow-up, a drop), not one made before', () => {
+    const today = new Date(2026, 10, 30).getTime()
+    const cards = planHomeDayEnd({
+      tasks: [
+        task('follow-up', { createdAt: today + 30 * 60_000 }),
+        task('dropped', { receivedAt: today + 10 * 60_000 }),
+        task('yesterday', { createdAt: today - 60_000 })
+      ],
+      activity: [],
+      records: [],
+      recordAnswers: {},
+      viewerId: 'me',
+      meetings: [],
+      meetingTasks: [],
+      saved: [],
+      today,
+      suggestion: () => null
+    })
+    expect(cards.map((card) => card.id)).toEqual(['follow-up', 'dropped'])
+  })
+
   it('asks the host only about follow-ups the meeting gave nobody, and skips a task that only arrived', () => {
     const followUp = (id: string, taskId: string | null) => ({
       id,

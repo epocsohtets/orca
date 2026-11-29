@@ -110,6 +110,8 @@ export function planHomeDayEnd(args: {
   meetings: readonly Meeting[]
   meetingTasks: readonly MeetingTask[]
   saved: readonly HomeDayEndSaved[]
+  /** Today's midnight: a task made today (a meeting's follow-up, a drop) is something of today to settle. */
+  today?: number
   suggestion: (task: HomeTask) => string | null
 }): HomeDayEndCard[] {
   // A follow-up's card and a record's card stay while it is still open.
@@ -117,15 +119,17 @@ export function planHomeDayEnd(args: {
   const cards: HomeDayEndCard[] = []
   for (const task of args.tasks) {
     const lines = args.activity.filter((line) => line.taskId === task.id)
-    // "Moved today": someone (me, an agent, a colleague) did something on it today. A task that only arrived
-    // from a meeting today has nothing to report yet; its arrival line is `task:<id>`.
-    // A task already done has no "how far" to answer.
+    // "Moved today": someone (me, an agent, a colleague) did something on it today, or it was made today (an inAX
+    // task from today's meeting or a drop). A sample meeting's task, arrived only, has nothing to report yet; its
+    // arrival line is `task:<id>`. A task already done has no "how far" to answer.
+    const madeAt = task.receivedAt ?? task.createdAt
+    const madeToday = args.today !== undefined && madeAt !== undefined && madeAt >= args.today
     if (
       task.done ||
       task.meetingId ||
       task.assignee ||
       saved.has(task.id) ||
-      !lines.some((line) => line.day === 0 && line.id !== `task:${task.id}`)
+      (!madeToday && !lines.some((line) => line.day === 0 && line.id !== `task:${task.id}`))
     ) {
       continue
     }

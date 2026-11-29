@@ -51,7 +51,11 @@ function CardTitle({
       disabled={card.isDeleting || affiliateListMode}
       showUnreadEmphasis={card.showUnreadEmphasis || rolledUpUnread}
       dimReadTitle={props.dimWhenRead === true && !card.isActiveSurface}
-      className="text-[13px] leading-5"
+      // A folder workspace is named by its task's title: it wraps by whole words, never cut to 「…」.
+      wrapTitle={card.isFolder}
+      className={
+        card.isFolder ? 'text-[13px] leading-5 [word-break:keep-all]' : 'text-[13px] leading-5'
+      }
       editingClassName="flex-1"
       titleWrapper={props.tooltip === false ? withoutTitleTooltip : undefined}
       onEditingChange={affiliateListMode ? undefined : card.setTitleRenaming}

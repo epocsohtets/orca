@@ -251,9 +251,10 @@ export function buildHomeBoardView(
     ...(fromInax?.activity ?? []),
     ...fromMeetings.activity
   ]
+    // The sample's scripted lines wait for their minute; inAX's and mine already happened.
     .filter((entry) =>
       entry.day === 0
-        ? entry.at <= minutes
+        ? args.inaxTasks !== null || entry.at <= minutes
         : inSameWeek(sampleDay, addWorkdays(sampleDay, entry.day))
     )
     .sort((a, b) => b.day - a.day || b.at - a.at)
@@ -279,6 +280,7 @@ export function buildHomeBoardView(
         meetings: args.meetings.meetings,
         meetingTasks: args.meetings.tasks,
         saved: board.dayEnd,
+        today: sampleDay,
         // Only what the agent knows: a task nobody reported on gets no line written for it.
         suggestion: (task) =>
           task.id === 'copy' && board.answers.copy !== undefined
