@@ -47,7 +47,7 @@ export function WorkBoard({
   onMove: (taskId: string, status: InaxStatus) => void
   onStart: (task: HomeTask) => void
   /** The agent on a task, by the name Home's agent list gives it. */
-  agentOf: (taskId: string) => string | undefined
+  agentOf: (task: HomeTask) => string | undefined
 }): React.JSX.Element {
   const t = useTranslate()
   const chips = useHomeChipWords()
@@ -118,15 +118,15 @@ export function WorkBoard({
                         </span>
                         {/* Each kind in its own shape and place: the state a chip, the agent on it an avatar
                             and its name, the project at the left of the last line, the date at its right. */}
-                        {(task.who && !task.done) || agentOf(task.id) ? (
+                        {(task.who && !task.done) || agentOf(task) ? (
                           <span className="flex min-w-0 items-center gap-2">
                             {task.who && !task.done ? <HomeChip>{chips[task.who]}</HomeChip> : null}
-                            {agentOf(task.id) ? (
+                            {agentOf(task) ? (
                               <span
                                 className={`flex min-w-0 items-center gap-1.5 ${HOME_META_CLASS}`}
                               >
-                                <HomeAvatar name={agentOf(task.id) ?? ''} />
-                                <span className="truncate">{agentOf(task.id)}</span>
+                                <HomeAvatar name={agentOf(task) ?? ''} />
+                                <span className="truncate">{agentOf(task)}</span>
                               </span>
                             ) : null}
                           </span>

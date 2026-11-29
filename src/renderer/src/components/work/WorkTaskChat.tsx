@@ -149,7 +149,12 @@ export function WorkTaskChat({
       conversationShown={session.messages.length > 0}
       isVisible={isVisible}
       isFocusedGroup={isFocusedGroup}
-      placeholder={t('home.chat.placeholder', 'Message')}
+      // While the agent's question waits, a line written here answers it: the input says so as the answer box did.
+      placeholder={
+        task.loop === 'question' && !loop.answer
+          ? t('bots.items.comment.replyOrPick', 'Reply or pick an option')
+          : t('home.chat.placeholder', 'Message')
+      }
       onSend={onSay}
       data-work-chat={task.id}
     >

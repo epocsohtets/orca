@@ -200,19 +200,20 @@ function StatusMenu({
           ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
-      {/* Beside the chip, what Orca's status adds to it: Needs you, or what it waits on (the words Home's row
-          shows), so the task reads the same in both places. */}
-      {shown !== item.status && (item.status === 'needs_you' || item.status === 'waiting') ? (
+      {/* Beside the chip, what Orca's status adds to it. Needs you as its mark; what it waits on as the pill
+          Home's row shows, so it reads as the task's state word, not as a second status. */}
+      {shown !== item.status && item.status === 'needs_you' ? (
         <span
-          data-needs-you={item.status === 'needs_you' ? '' : undefined}
-          className="flex min-w-0 items-center gap-1 text-xs text-foreground"
+          data-needs-you=""
+          className="flex shrink-0 items-center gap-1 text-xs text-foreground"
         >
-          <BotItemStatusIcon status={item.status} />
-          <span className="truncate">
-            {item.status === 'waiting' && item.wait
-              ? item.wait.text
-              : botItemStatusName(item.status, t)}
-          </span>
+          <BotItemStatusIcon status="needs_you" />
+          {botItemStatusName('needs_you', t)}
+        </span>
+      ) : null}
+      {shown !== item.status && item.status === 'waiting' && item.wait ? (
+        <span className="inline-flex h-5 min-w-0 items-center rounded-full border border-border bg-muted/50 px-1.5 text-xs text-muted-foreground">
+          <span className="truncate">{item.wait.text}</span>
         </span>
       ) : null}
     </>

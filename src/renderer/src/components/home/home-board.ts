@@ -188,6 +188,16 @@ export function homeTaskTab(task: HomeTask): HomeTaskTab[] {
   return tabs
 }
 
+/** The agent on a task, by the name Home's agent list gives it: one name for one agent everywhere. */
+export function homeAgentName(
+  agents: readonly HomeAgent[],
+  task: Pick<HomeTask, 'id' | 'agentId'>
+): string | undefined {
+  const on = (agent: HomeAgent): boolean =>
+    agent.id !== 'meeting' && (agent.id === task.agentId || agent.taskId === task.id)
+  return agents.find(on)?.name
+}
+
 const AGENT_ORDER: Record<HomeAgentState, number> = {
   waiting: 0,
   blocked: 1,

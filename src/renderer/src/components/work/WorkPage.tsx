@@ -15,7 +15,7 @@ import { signInInaxMock } from '@/lib/inax-mock-account'
 import { useHomeBoard } from '@/components/home/use-home-board'
 import { resetSample } from '@/components/home/home-sample-reset'
 import { setHomeTaskStatus, startHomeLoop } from '@/components/home/home-board-actions'
-import type { HomeTask } from '@/components/home/home-board'
+import { homeAgentName, type HomeTask } from '@/components/home/home-board'
 import { WorkBoard } from './WorkBoard'
 import { HomeTaskItem } from '@/components/home/HomeItemsPanel'
 
@@ -91,9 +91,7 @@ export function WorkSurface(): React.JSX.Element {
             setHomeTaskStatus(id, status, view.boardTasks.find((entry) => entry.id === id)?.title)
           }
           onStart={start}
-          agentOf={(id) =>
-            view.agents.find((agent) => agent.taskId === id && agent.id !== 'meeting')?.name
-          }
+          agentOf={(entry) => homeAgentName(view.agents, entry)}
         />
         {panel}
       </div>

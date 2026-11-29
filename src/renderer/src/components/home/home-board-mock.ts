@@ -149,6 +149,7 @@ export function buildHomeTasks(t: Translate, sample: HomeSampleContext): HomeTas
       dueLabel: sample.dayName(1),
       done: false,
       who: 'draft',
+      agentId: 'triage',
       whoLabel: t('home.task.inquiriesWho', 'Draft ready · Inquiry agent'),
       detail: t(
         'home.task.inquiriesDetail',

@@ -25,6 +25,7 @@ import {
 import { homeAnsweredLine, homeDayEndAsk, makeHomeItemEntry } from './home-task-item-entry'
 import { buildPeerTaskItems, buildRecordsItem } from './home-task-items-unlisted'
 import { meetingRowAsk } from './home-task-item-asks'
+import { homeAgentName } from './home-board'
 
 export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
   const { t, view, board, agentName, stamp } = input
@@ -38,8 +39,10 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
   const entries: HomeItemEntry[] = []
   const dayEndCards = input.evening ? view.dayEnd : []
   const agentOf = (taskId: string): string =>
-    view.agents.find((agent) => agent.taskId === taskId && agent.id !== 'meeting')?.name ??
-    agentName
+    homeAgentName(view.agents, {
+      id: taskId,
+      agentId: view.tasks.find((task) => task.id === taskId)?.agentId
+    }) ?? agentName
   const ctx = { t, agentName, agentOf, snoozed: input.snoozed, now }
   /** The day-end ask comes after everything the task holds when it first shows, and stays there: a host never
    *  moves an event, and an item view reads only what comes after what it has. */
