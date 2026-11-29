@@ -24,6 +24,8 @@ import {
 export type HomeItemEntryContext = {
   t: Translate
   agentName: string
+  /** The name of the agent on a task, as Home's agent list calls it: one name for one agent everywhere. */
+  agentOf: (taskId: string) => string
   snoozed: ReadonlyMap<string, number>
   now: number
 }
@@ -101,7 +103,7 @@ export function makeHomeItemEntry(
     item: {
       uid,
       number,
-      owner: { botId: HOME_TASKS_BOT_ID, name: agentName },
+      owner: { botId: HOME_TASKS_BOT_ID, name: rest.taskId ? ctx.agentOf(rest.taskId) : agentName },
       title: task.title,
       description: task.detail || null,
       doneMeans: null,

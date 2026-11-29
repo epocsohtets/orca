@@ -44,7 +44,7 @@ export function buildPeerTaskItems(
     const entry = makeHomeItemEntry(ctx, uid, index + 1, task, drafts, null, {
       taskId: task.id,
       chat: { kind: 'task', taskId: task.id },
-      chatTitle: ctx.agentName,
+      chatTitle: ctx.agentOf(task.id),
       withDue: true,
       asker: personName(MAKO)
     })

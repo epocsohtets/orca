@@ -37,7 +37,10 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
   const now = Date.now()
   const entries: HomeItemEntry[] = []
   const dayEndCards = input.evening ? view.dayEnd : []
-  const ctx = { t, agentName, snoozed: input.snoozed, now }
+  const agentOf = (taskId: string): string =>
+    view.agents.find((agent) => agent.taskId === taskId && agent.id !== 'meeting')?.name ??
+    agentName
+  const ctx = { t, agentName, agentOf, snoozed: input.snoozed, now }
   /** The day-end ask comes after everything the task holds when it first shows, and stays there: a host never
    *  moves an event, and an item view reads only what comes after what it has. */
   const openDayEndAt = (uid: string, drafts: readonly Draft[]): number => {
@@ -288,7 +291,7 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
         : {
             taskId: task.id,
             chat: { kind: 'task', taskId: task.id },
-            chatTitle: agentName,
+            chatTitle: agentOf(task.id),
             withDue: true
           }
     )
