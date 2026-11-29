@@ -20,6 +20,7 @@ import type {
 import { NativeChatRewindContext } from '../actions/native-chat-rewind-context'
 import { nativeChatRowOffersRewind } from '../../../../../../shared/native-chat/transcript/turns/native-chat-rewind-eligibility'
 import { NativeChatForkContext } from '../actions/native-chat-fork-context'
+import { NativeChatScriptedContext } from '../../scripted/native-chat-scripted-context'
 import { nativeChatSlotOffersFork } from '../actions/native-chat-side-chat-fork-point'
 import { isActionableStructuredAgentSessionPrompt } from '../../../../../../shared/agent-session/view/structured-agent-session-live-turn'
 import { NativeChatNewRowsMarker } from '../../viewport/new-rows/NativeChatNewRowsMarker'
@@ -131,6 +132,7 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
   // Offered only on the conversation's own turn-opening prompts (`nativeChatRowOffersRewind`).
   const rewind = useContext(NativeChatRewindContext)
   const fork = useContext(NativeChatForkContext)
+  const scripted = useContext(NativeChatScriptedContext)
   if (slot.kind === 'subagent') {
     return (
       <NativeChatSubagentHead
@@ -156,18 +158,20 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
   ) : null
   // A settling quiet turn's bar fades alone, or with its whole row when nothing else draws in it.
   const leavesWhole = nativeChatSlotLeavesWhole(slot)
-  const bar = status ? (
-    <NativeChatWorkingStatus
-      bot={context.turnBot}
-      startedAt={status.startedAt}
-      workedSeconds={status.workedSeconds}
-      verdict={status.verdict}
-      expanded={expanded === true}
-      onToggleExpanded={
-        slot.turnFolds && turnKey ? () => context.onToggleExpandedTurn(turnKey) : undefined
-      }
-    />
-  ) : null
+  // A scripted conversation's line with no reply after it starts no turn: no agent head over nothing.
+  const bar =
+    status && !(scripted && slot.promptOnly) ? (
+      <NativeChatWorkingStatus
+        bot={context.turnBot}
+        startedAt={status.startedAt}
+        workedSeconds={status.workedSeconds}
+        verdict={status.verdict}
+        expanded={expanded === true}
+        onToggleExpanded={
+          slot.turnFolds && turnKey ? () => context.onToggleExpandedTurn(turnKey) : undefined
+        }
+      />
+    ) : null
   const statusRow =
     bar && slot.leaving === 'bar' && !leavesWhole ? (
       <NativeChatQuietTurnLeave gap={slot.statusAbove ? 'below' : 'above'}>

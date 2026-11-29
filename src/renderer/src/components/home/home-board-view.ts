@@ -290,7 +290,9 @@ export function buildHomeBoardView(
       })
     : []
   return {
-    tasks: phase === 'evening' ? withDayEndPass(t, tasks, dayEnd) : tasks,
+    // Signed in to inAX, 오늘 업무 정리 opens at any hour once a 업무 moved today: the sample keeps its evening.
+    tasks:
+      phase === 'evening' || args.inaxTasks !== null ? withDayEndPass(t, tasks, dayEnd) : tasks,
     sampleAsks: own
       ? homeSampleAsks(sampleTasks, sample.at(0, Math.min(minutes - 30, 10 * 60 + 40)))
       : {},

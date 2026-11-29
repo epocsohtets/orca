@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react'
+import { X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
@@ -24,7 +25,8 @@ import { INAX_STATUSES } from '@/components/home/home-task-loop'
 import { useHomeBoard } from '@/components/home/use-home-board'
 import { resetSample } from '@/components/home/home-sample-reset'
 import { setHomeTaskStatus, startHomeLoop } from '@/components/home/home-board-actions'
-import { homeAgentName, type HomeTask } from '@/components/home/home-board'
+import { homeAgentName, homeBoardList, type HomeTask } from '@/components/home/home-board'
+import { homeTaskTabLabels } from '@/components/home/HomeTasksCard'
 import { WorkBoard } from './WorkBoard'
 import { openInaxSignIn } from '@/components/integrations/task-trackers/inax-account-pointer'
 import { HomeTaskItem } from '@/components/home/HomeItemsPanel'
@@ -41,7 +43,10 @@ import { WORK_DONE_SHOWN_MS, useWorkTeamView } from './work-team-view'
 export function WorkSurface(): React.JSX.Element {
   const t = useTranslate()
   const taskId = useInaxSourceSelection((state) => state.taskId)
+  const list = useInaxSourceSelection((state) => state.list)
   const { view, viewerId, projects, signedIn, real, now } = useHomeBoard()
+  // Opened from Home's 「모두 보기 N」: the same N tasks, none folded.
+  const boardTasks = list ? homeBoardList(view.boardTasks, list) : view.boardTasks
   const own = real || viewerId === MAKO
   const inaxError = useInaxStore((state) => state.error)
   const scope = useWorkTeamView((state) => (real ? state.scope : 'mine'))
@@ -132,6 +137,27 @@ export function WorkSurface(): React.JSX.Element {
     <>
       <RailPageBand data-work-page={task ? 'task' : 'board'}>
         <h1 className="min-w-0 truncate text-[15px] font-semibold tracking-tight">{title}</h1>
+        {list ? (
+          <span
+            data-work-list={list}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-background py-0.5 pr-1 pl-2 text-xs text-foreground"
+          >
+            {homeTaskTabLabels(t)[list]}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label={t(
+                'components.workspace.cleanup.browse.removeFilter',
+                'Remove filter {{value0}}',
+                { value0: homeTaskTabLabels(t)[list] }
+              )}
+              onClick={() => useInaxSourceSelection.setState({ list: null })}
+            >
+              <X className="size-3" />
+            </Button>
+          </span>
+        ) : null}
         <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
           {t('auto.components.TaskPage.inaxSource', 'inAX')}
         </span>
@@ -159,7 +185,7 @@ export function WorkSurface(): React.JSX.Element {
       ) : (
         <div className="flex min-h-0 flex-1">
           <WorkBoard
-            tasks={view.boardTasks}
+            tasks={boardTasks}
             projects={projects}
             readOnly={!own}
             openId={task?.id ?? null}
@@ -177,12 +203,12 @@ export function WorkSurface(): React.JSX.Element {
             }}
             onStart={start}
             agentOf={(entry) => homeAgentName(view.agents, entry)}
-            folded={real ? oldDone : undefined}
+            folded={real && !list ? oldDone : undefined}
             columns={
               real
                 ? inaxBoardColumns(
                     t,
-                    view.boardTasks.flatMap((entry) => (entry.inaxStatus ? [entry.inaxStatus] : []))
+                    boardTasks.flatMap((entry) => (entry.inaxStatus ? [entry.inaxStatus] : []))
                   )
                 : undefined
             }

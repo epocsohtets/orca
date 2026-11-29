@@ -3026,6 +3026,7 @@
         "sendAfterStop": "Send a message to run after the stop",
         "toggleDetails": "Toggle turn details",
         "workedFor": "Worked for {{value0}}",
+        "working": "Working…",
         "workingFor": "Working for {{value0}}"
       },
       "subagents": {

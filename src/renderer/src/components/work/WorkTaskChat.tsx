@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react'
+import { BOT_MASCOT_URLS } from '@/components/bots/bot-mascots'
 import { ListTodo } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { NativeChatMessageList } from '@/components/native-chat/NativeChatMessageList'
@@ -166,9 +167,10 @@ export function WorkTaskChat({
           workingStartedAt={loop.answer?.at ?? loop.startedAt}
           expandSignal={false}
           timedRows={timedRows}
+          // The task agent's picture, as the item panel draws it (homeTasksBot): one mark for one agent.
           turnBot={{
             name: agentName,
-            src: null,
+            src: BOT_MASCOT_URLS.B1,
             fallback: agentName.charAt(0)
           }}
         />

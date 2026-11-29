@@ -119,7 +119,9 @@ export function planHomeDayEnd(args: {
     const lines = args.activity.filter((line) => line.taskId === task.id)
     // "Moved today": someone (me, an agent, a colleague) did something on it today. A task that only arrived
     // from a meeting today has nothing to report yet; its arrival line is `task:<id>`.
+    // A task already done has no "how far" to answer.
     if (
+      task.done ||
       task.meetingId ||
       task.assignee ||
       saved.has(task.id) ||

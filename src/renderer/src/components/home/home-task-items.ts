@@ -159,7 +159,7 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
         drafts.push({
           kind: 'commented',
           actor: bot,
-          data: { text: homeLoopNoted(t, loop) },
+          data: { text: homeLoopNoted(t) },
           at: said.at + 1
         })
       }
@@ -223,12 +223,6 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
         open = { ask, at: askAt, answer }
       }
       for (const said of loop.said) {
-        drafts.push({
-          kind: 'commented',
-          actor: bot,
-          data: { text: homeLoopNoted(t, loop) },
-          at: said.at + 1
-        })
         if (!(task.notes ?? []).some((note) => note.at === said.at)) {
           drafts.push({
             kind: 'commented',

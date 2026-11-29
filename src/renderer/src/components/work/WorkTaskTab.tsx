@@ -2,7 +2,7 @@ import React from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { useHomeBoard } from '@/components/home/use-home-board'
-import { answerHomeLoop, commentHomeTask } from '@/components/home/home-board-actions'
+import { answerHomeLoop, commentHomeTask, sayHomeTask } from '@/components/home/home-board-actions'
 import { WorkTaskChat } from './WorkTaskChat'
 
 /** The content of a task's chat tab in its workspace. */
@@ -39,11 +39,14 @@ export function WorkTaskTab({
           document.querySelector<HTMLElement>('[data-work-task-ask] [role="radio"]')?.focus()
         )
       }}
-      // While the agent's question waits, a line written here is my answer to it.
+      // While the agent's question waits, a line written here is my answer to it. On an inAX task a chat line
+      // stays in the chat: inAX gets only what the item's comment box sends.
       onSay={(text) =>
         task.loop === 'question' && !loop.answer
           ? answerHomeLoop(taskId, null, text)
-          : void commentHomeTask(taskId, text)
+          : task.inaxStatus
+            ? sayHomeTask(taskId, text)
+            : void commentHomeTask(taskId, text)
       }
     />
   )

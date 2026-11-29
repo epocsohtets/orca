@@ -6,6 +6,7 @@ import {
   HOME_META_CLASS,
   HOME_ROW_DETAIL_CLASS,
   HomeAvatar,
+  homeAgentPicture,
   HomeCard,
   HomeWhoMarker
 } from './HomeCard'
@@ -76,7 +77,7 @@ export function HomeAgentsCard({
                           onOpen(agent.id)
                         }}
                       >
-                        <HomeAvatar name={agent.name} />
+                        <HomeAvatar name={agent.name} src={homeAgentPicture(t, agent.name)} />
                         <span className="whitespace-nowrap">{agent.name}</span>
                       </button>
                     </th>

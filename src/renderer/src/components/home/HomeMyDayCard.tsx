@@ -101,8 +101,9 @@ export function HomeMyDayCard({
         </section>
       ) : null}
       {/* Only while records wait for a task: under an empty list the button read as having nothing to do.
-          The day-end cards also wait in the panel's Needs me. */}
-      {open.length > 0 && cardsLeft > 0 ? (
+          The day-end cards also wait in the panel's Needs me. With no records at all (signed in to inAX) it is
+          the way in at any hour. */}
+      {(open.length > 0 || records.length === 0) && cardsLeft > 0 ? (
         <div className="mx-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
           {/* Outline: the page's one primary is in its header. */}
           <Button

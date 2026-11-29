@@ -226,9 +226,10 @@ export function homeItemAnswerWrite(
         save: {
           kind: 'task',
           taskId: card.task.id,
-          // A status picked keeps the agent's note; my own words are the note and leave the status.
-          text: choice ? (card.suggestion ?? '') : first,
-          byAgent: choice !== undefined && Boolean(card.suggestion),
+          // A status picked keeps the agent's note; my own words are the note and leave the status. On inAX the
+          // note is a comment in my name, so only my own words go: a picked status sends the status alone.
+          text: choice ? (card.task.inaxStatus ? '' : (card.suggestion ?? '')) : first,
+          byAgent: choice !== undefined && Boolean(card.suggestion) && !card.task.inaxStatus,
           status: moved ? choice.work : null,
           current: card.task.status ?? 'todo',
           answersProposal: card.task.proposal !== undefined,

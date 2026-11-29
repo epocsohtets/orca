@@ -16,6 +16,7 @@ import { isRepoHidden } from '../../../../../shared/project/catalog/hidden-proje
 import { getRepoRowIdentity } from '@/store/repos/repo-host-identity'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { setProjectHidden } from './set-project-hidden'
+import { useShowsDeveloperPrompts } from '@/lib/inax/developer-prompts'
 
 function selectHiddenRepos(repos: readonly Repo[]): Repo[] {
   return repos
@@ -28,6 +29,7 @@ function selectHiddenRepos(repos: readonly Repo[]): Repo[] {
 /** Collapsed list of hidden projects under the workspace list, each with a Show action. */
 const HiddenProjectsSection = React.memo(function HiddenProjectsSection() {
   const t = useTranslate()
+  const developerPrompts = useShowsDeveloperPrompts()
   // Own language subscription: this memo boundary would otherwise keep the boot language.
   useTranslation()
   const listId = useId()
@@ -47,7 +49,8 @@ const HiddenProjectsSection = React.memo(function HiddenProjectsSection() {
         : null
     )
   )
-  if (hiddenRepos.length === 0) {
+  // Without Code or signed in to inAX the hidden first-run 「~」 project (use-hide-home-project) shows from Settings.
+  if (hiddenRepos.length === 0 || !developerPrompts) {
     return null
   }
 

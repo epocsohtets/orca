@@ -13,7 +13,9 @@ const MAX_AXIS_PX = 288
 const BLOCK_MIN_PX = 20
 
 const BLOCK_CLASS: Record<HomeDayBlock['kind'], string> = {
-  meeting: 'border-foreground bg-foreground text-background',
+  // Filled; in dark a quiet fill, since the light one inverted to a white bar that outshone the page.
+  meeting:
+    'border-foreground bg-foreground text-background dark:border-transparent dark:bg-foreground/20 dark:text-foreground',
   app: 'border-border bg-background text-foreground',
   mark: 'rounded-none border-0 border-l-2 border-muted-foreground/60 bg-transparent text-muted-foreground',
   record:
@@ -126,7 +128,7 @@ export function HomeDayColumn({
                         className={cn(
                           'shrink-0 tabular-nums',
                           block.kind === 'meeting'
-                            ? 'text-background/70'
+                            ? 'text-background/70 dark:text-foreground/60'
                             : 'text-muted-foreground/70'
                         )}
                       >

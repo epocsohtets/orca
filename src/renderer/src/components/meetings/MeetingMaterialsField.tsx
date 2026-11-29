@@ -160,10 +160,9 @@ export function MeetingMaterialsField({
         }}
       >
         <Paperclip aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+        {/* The dashed box and the paperclip say what it takes; no sentence explains it. */}
         <span className="min-w-0 flex-1 basis-40 text-xs text-muted-foreground">
-          {dragging
-            ? t('meetings.form.dropNow', 'Drop to attach.')
-            : t('meetings.form.dropHere', 'Drop files here, or')}
+          {t('meetings.form.files', 'Files')}
         </span>
         <input
           ref={picker}

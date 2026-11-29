@@ -268,21 +268,18 @@ export function buildHomeLoopTranscript(
   }
   loop.said.forEach((said, index) => {
     rows.push(message(`loop-said-${index}`, 'user', said.at, said.text))
-    // A comment on an inAX task gets no reply: no agent is on it, and inAX writes none.
-    if (!(loop.chatOnly && task.inaxStatus)) {
-      rows.push(
-        message(`loop-said-reply-${index}`, 'assistant', said.at + 1, homeLoopNoted(t, loop))
-      )
+    // Only a sample comment with no agent on it gets a reply; a scripted agent promises nothing it does not do,
+    // and inAX writes none.
+    if (loop.chatOnly && !task.inaxStatus) {
+      rows.push(message(`loop-said-reply-${index}`, 'assistant', said.at + 1, homeLoopNoted(t)))
     }
   })
   return rows.sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0))
 }
 
-/** The agent's reply to a line I wrote: about its draft, or, with nothing handed over, about the task. */
-export function homeLoopNoted(t: Translate, loop: HomeTaskLoop): string {
-  return loop.chatOnly
-    ? t('taskLoop.chat.notedOnTask', 'I have added it to the activity.')
-    : t('taskLoop.chat.noted', 'Noted. I will apply it to what I am writing now.')
+/** The reply to a sample comment on a task nothing was handed over on. */
+export function homeLoopNoted(t: Translate): string {
+  return t('taskLoop.chat.notedOnTask', 'I have added it to the activity.')
 }
 
 /** When the lines between messages fall: the status I moved at the start, and the agent's question. */

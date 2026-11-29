@@ -105,6 +105,16 @@ export function answerHomeLoop(taskId: string, choiceId: string | null, text?: s
   })
 }
 
+/** A line I write in an inAX task's chat: the conversation holds it; only the item's comment box writes to inAX. */
+export function sayHomeTask(taskId: string, text: string, at = Date.now()): void {
+  useHomeBoardStore.setState((state) => {
+    const loop = state.loops[taskId]
+    return loop
+      ? { loops: { ...state.loops, [taskId]: { ...loop, said: [...loop.said, { at, text }] } } }
+      : state
+  })
+}
+
 /**
  * What I write on a task, from its item's comment box or its chat: one progress note on inAX, and my line in
  * the conversation when the task has one. Returns the note's id.

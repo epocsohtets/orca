@@ -1,9 +1,9 @@
 import type { BotChatIdentity } from '../../../bots/use-bot-chat-identity'
 import { BotAvatarTile } from '../../../bots/BotAvatar'
-import type { ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
-import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import {
   describeNativeChatTurnStatus,
@@ -11,6 +11,7 @@ import {
 } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
 import type { AgentTurnOutcome } from '../../../../../../shared/agent-status/lifecycle/agent-turn-outcome'
 import { useNativeChatElapsedSeconds } from './use-native-chat-elapsed-seconds'
+import { NativeChatScriptedContext } from '../../scripted/native-chat-scripted-context'
 
 // Literal keys with literal fallbacks: a dynamic key registers no catalog reference.
 function turnStatusLabel(
@@ -44,6 +45,24 @@ function turnStatusLabel(
   }
 }
 
+/** The turn's time in the reader's units: 2분 24초, 2m 24s. */
+function formatTurnDuration(seconds: number, locale: string): string {
+  const total = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0
+  const unit = (value: number, name: 'hour' | 'minute' | 'second'): string =>
+    new Intl.NumberFormat(locale, { style: 'unit', unit: name, unitDisplay: 'narrow' }).format(
+      value
+    )
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  return [
+    hours ? unit(hours, 'hour') : null,
+    hours || minutes ? unit(minutes, 'minute') : null,
+    unit(total % 60, 'second')
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
 /** Run the clock beneath the prompt; after settlement its duration toggles turn details. */
 export function NativeChatWorkingStatus({
   bot,
@@ -66,17 +85,29 @@ export function NativeChatWorkingStatus({
   actions?: ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
+  const locale = useIntlLocale()
+  const scripted = useContext(NativeChatScriptedContext)
   const elapsedSeconds = useNativeChatElapsedSeconds(
     startedAt,
-    workedSeconds == null && !pendingLabel
+    workedSeconds == null && !pendingLabel && !scripted
   )
 
-  const { key, duration } = describeNativeChatTurnStatus({
+  const { key } = describeNativeChatTurnStatus({
     workedSeconds,
     elapsedSeconds,
     verdict
   })
-  const label = pendingLabel ?? turnStatusLabel(key, duration, t)
+  const duration = formatTurnDuration(workedSeconds ?? elapsedSeconds, locale)
+  // A scripted turn's time is made up: working says so with no clock, and a settled turn names its agent only.
+  const label =
+    pendingLabel ??
+    (scripted
+      ? workedSeconds == null
+        ? t('components.native-chat.status.working', NATIVE_CHAT_TURN_STATUS_COPY.working)
+        : bot?.showName
+          ? ''
+          : (bot?.name ?? '')
+      : turnStatusLabel(key, duration, t))
   const detailsLabel = t(
     'components.native-chat.status.toggleDetails',
     NATIVE_CHAT_TURN_STATUS_COPY.toggleDetails

@@ -369,20 +369,22 @@ function numbered(input: Parameters<typeof buildHomeTaskItems>[0]): HomeItemEntr
 /** Keeps the 업무 bot's items in step with the board; mount once. */
 export function HomeTaskItemsHost(): null {
   const t = useTranslate()
-  const { view, board, phase, viewerId } = useHomeBoard()
+  const { view, board, phase, real, viewerId } = useHomeBoard()
   const team = useTeamMemberHomeTasks()
   const agentName = t('taskLoop.agent.name', 'Task agent')
+  // Signed in to inAX, 오늘 업무 정리 is open at any hour.
+  const dayEndOpen = phase === 'evening' || real
   useEffect(() => {
-    evening = phase === 'evening'
+    evening = dayEndOpen
     viewer = viewerId
-  }, [phase, viewerId])
+  }, [dayEndOpen, viewerId])
   const built = useMemo(
     () =>
       numbered({
         t,
         view,
         board,
-        evening: phase === 'evening',
+        evening: dayEndOpen,
         own: viewerId === MAKO,
         agentName,
         stamp,
@@ -392,7 +394,7 @@ export function HomeTaskItemsHost(): null {
         askedAt,
         team
       }),
-    [t, view, board, phase, viewerId, agentName, team]
+    [t, view, board, dayEndOpen, viewerId, agentName, team]
   )
   useEffect(() => {
     // A 업무 has inAX's four statuses, by their inAX names: Needs you and Canceled are not offered.

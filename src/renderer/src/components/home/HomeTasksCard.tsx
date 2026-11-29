@@ -3,7 +3,10 @@ import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { TabsContent } from '@/components/ui/tabs'
 import { HomeCard, HomeRow, HomeStateIcon, useHomeChipWords } from './HomeCard'
+import type { Translate } from '@/i18n/use-translate'
 import {
+  homeBoardList,
+  homeShownTasks,
   homeTaskTab,
   sortHomeTasks,
   type HomeProjectId,
@@ -20,9 +23,19 @@ function isTaskTab(value: string): value is HomeTaskTab {
   return TABS.some((tab) => tab === value)
 }
 
+export function homeTaskTabLabels(t: Translate): Record<HomeTaskTab, string> {
+  return {
+    today: t('home.tasks.today', 'Remaining'),
+    waiting: t('home.tasks.waiting', 'Needs me'),
+    late: t('home.tasks.late', 'Late'),
+    done: t('home.tasks.done', 'Done')
+  }
+}
+
 /** My work: what is mine today, with who has each task right now. A row opens in the panel beside it. */
 export function HomeTasksCard({
   tasks,
+  boardTasks,
   projects,
   tab,
   onTabChange,
@@ -31,6 +44,8 @@ export function HomeTasksCard({
   onOpenTaskList
 }: {
   tasks: readonly HomeTask[]
+  /** The board's tasks: 「모두 보기 N」 counts what the board shows for the tab. */
+  boardTasks: readonly HomeTask[]
   projects: Record<HomeProjectId, HomeProject>
   tab: HomeTaskTab
   onTabChange: (tab: HomeTaskTab) => void
@@ -38,20 +53,15 @@ export function HomeTasksCard({
   onStart: (task: HomeTask) => void
   /** Opens the row's 업무 in the panel beside the board. */
   onOpenTask: (taskId: string) => void
-  onOpenTaskList: () => void
+  onOpenTaskList: (tab: HomeTaskTab) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const labels: Record<HomeTaskTab, string> = {
-    today: t('home.tasks.today', 'Remaining'),
-    waiting: t('home.tasks.waiting', 'Needs me'),
-    late: t('home.tasks.late', 'Late'),
-    done: t('home.tasks.done', 'Done')
-  }
+  const labels = homeTaskTabLabels(t)
   const chips = useHomeChipWords()
   const byTab = (key: HomeTaskTab): HomeTask[] =>
     sortHomeTasks(tasks.filter((task) => homeTaskTab(task).includes(key)))
   const inTab = byTab(tab)
-  const shown = inTab.slice(0, SHOWN_ROWS)
+  const shown = homeShownTasks(inTab, tab, SHOWN_ROWS)
   const startable = (task: HomeTask): boolean =>
     task.who === null && !task.done && !task.assignee && !task.meetingId && task.status === 'todo'
 
@@ -83,9 +93,11 @@ export function HomeTasksCard({
             variant="ghost-muted"
             size="xs"
             data-home-tasks-all=""
-            onClick={onOpenTaskList}
+            onClick={() => onOpenTaskList(tab)}
           >
-            {t('home.activity.all', 'View all {{count}}', { count: inTab.length })}
+            {t('home.activity.all', 'View all {{count}}', {
+              count: homeBoardList(boardTasks, tab).length
+            })}
           </Button>
         </span>
       }

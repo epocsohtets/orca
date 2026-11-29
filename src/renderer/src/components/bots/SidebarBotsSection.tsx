@@ -45,6 +45,7 @@ import { BotsCollapseAllButton } from './BotsCollapseAllButton'
 import { useBotsSidebarReveal } from './bots-sidebar-reveal'
 import { BotsRevealProvider } from './bots-sidebar-reveal-context'
 import { SidebarBotsEmptyState } from './SidebarBotsEmptyState'
+import { useShowsDeveloperPrompts } from '@/lib/inax/developer-prompts'
 import { BotSidebarVirtualRows } from './BotSidebarVirtualRows'
 import { MeetingBotChatRow } from '../meetings/MeetingBotChatRow'
 import { botSidebarVirtualScrollers } from './bot-sidebar-virtual-scroll'
@@ -58,6 +59,7 @@ export function SidebarBotsSection({
   reorderable?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
+  const developerPrompts = useShowsDeveloperPrompts()
   const bots = useBots()
   const savedCollapsed = useAppStore((s) => s.collapsedGroups.has(BOTS_GROUP_KEY))
   const toggleCollapsedGroup = useAppStore((s) => s.toggleCollapsedGroup)
@@ -277,7 +279,8 @@ export function SidebarBotsSection({
                 </div>
               )
             ) : entries.length === 0 ? (
-              collapsed ? null : (
+              // The card invites coding bots: not for someone without Code or signed in to inAX.
+              collapsed || !developerPrompts ? null : (
                 <SidebarBotsEmptyState onNewBot={openNewBot} />
               )
             ) : collapsed ? null : (

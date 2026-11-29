@@ -10,6 +10,7 @@ import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { SetupGuideSidebarEntry } from '../../setup-guide/SetupGuideSidebarEntry'
+import { useHideHomeProject } from '../hidden-projects/use-hide-home-project'
 import { SidebarTaskNavButton } from './SidebarTaskNavButton'
 import { HideSidebarMenu, SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME } from './sidebar-nav-controls'
 import { useTranslate } from '@/i18n/use-translate'
@@ -54,6 +55,8 @@ const AgentDashboardSidebarEntry = lazyWithRetry(
 
 const SidebarNav = React.memo(function SidebarNav() {
   const t = useTranslate()
+  // Mounted with the sidebar: hides the first-run 「~」 project once for inAX.
+  const developerPrompts = useHideHomeProject()
   const botsEnabled = useBotsEnabled()
   // Subscribe across this memo boundary; translate still handles pseudo-localization.
   useTranslation()
@@ -129,7 +132,7 @@ const SidebarNav = React.memo(function SidebarNav() {
           ))}
         </span>
       </button>
-      <SetupGuideSidebarEntry />
+      {developerPrompts ? <SetupGuideSidebarEntry /> : null}
       {appRailVisible ? null : <SidebarTaskNavButton />}
       {showArtifactsButton && !appRailVisible ? (
         <ContextMenu>

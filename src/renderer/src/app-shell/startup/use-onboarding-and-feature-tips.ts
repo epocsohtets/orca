@@ -17,7 +17,8 @@ import { useAppStore } from '../../store/index'
 import { isWebClientLocation } from '../platform/web-client-location'
 import { useBotsEnabled, useHasBot } from '../../lib/bot-catalog'
 import type { OnboardingState } from '../../../../shared/onboarding/onboarding-state-types'
-import { worksWithoutCode } from '../../../../shared/settings/work-styles'
+import { showsDeveloperPrompts } from '../../lib/inax/developer-prompts'
+import { useInaxStore } from '../../lib/inax/inax-store'
 
 export type OnboardingGate = ReturnType<typeof useOnboardingAndFeatureTips>
 
@@ -38,6 +39,10 @@ export function useOnboardingAndFeatureTips() {
   const chatUiLaunchTipVariant = useAppStore((s) => s.chatUiLaunchTipVariant)
   const contextualToursAutoEligible = useAppStore((s) => s.contextualToursAutoEligible)
   const hasBot = useHasBot(useBotsEnabled() && !isWebClientLocation())
+  // Unknown until main says whether an inAX token is stored; the tips and tours wait for it on desktop.
+  const inaxConnection = useInaxStore((state) => state.connection)
+  const inaxKnown = inaxConnection !== 'unknown' || isWebClientLocation()
+  const developerPrompts = showsDeveloperPrompts(settings, inaxConnection === 'signedIn')
   const actions = useAppStore(
     useShallow((s) => ({
       openModal: s.openModal,
@@ -59,9 +64,11 @@ export function useOnboardingAndFeatureTips() {
 
   useEffect(() => {
     // Suppress tours during unknown onboarding so first-run users cannot consume them before onboarding.
-    const suppressTours = !onboardingLoaded || shouldShowOnboarding(onboarding)
+    // The tours teach a developer's tools: none without Code or signed in to inAX.
+    const suppressTours =
+      !onboardingLoaded || shouldShowOnboarding(onboarding) || !inaxKnown || !developerPrompts
     actions.setContextualToursOnboardingVisible(suppressTours)
-  }, [actions, onboarding, onboardingLoaded])
+  }, [actions, onboarding, onboardingLoaded, inaxKnown, developerPrompts])
 
   useEffect(() => {
     if (!persistedUIReady || !onboardingLoaded || contextualToursAutoEligible !== null) {
@@ -144,7 +151,7 @@ export function useOnboardingAndFeatureTips() {
     }
 
     // The app-open tips teach the CLI, the palette and coding bots: not this person's tools.
-    if (featureTipsDecision.kind !== 'open' || worksWithoutCode(settings)) {
+    if (featureTipsDecision.kind !== 'open' || !inaxKnown || !developerPrompts) {
       return
     }
 
@@ -186,7 +193,9 @@ export function useOnboardingAndFeatureTips() {
     hasBot,
     onboarding,
     persistedUIReady,
-    settings
+    settings,
+    inaxKnown,
+    developerPrompts
   ])
 
   const shouldRender = onboarding !== null && shouldShowOnboarding(onboarding)

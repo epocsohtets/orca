@@ -5,6 +5,7 @@ import { NativeChatComposer } from '../composer/NativeChatComposer'
 import type { NativeChatComposerHandle } from '../composer/native-chat-composer-types'
 import type { NativeChatStructuredComposerTransport } from '../composer/submit/native-chat-structured-composer-transport'
 import { useNativeChatRevealLatest } from '../messages/actions/use-native-chat-reveal-latest'
+import { NativeChatScriptedContext } from './native-chat-scripted-context'
 
 const NO_OPTIONS: NativeChatStructuredComposerTransport['optionsSurface'] = {
   getSnapshot: () => [],
@@ -82,7 +83,9 @@ export function NativeChatScriptedSurface({
   return (
     <NativeChatSurface surface={surface} working={working} className="relative" {...dataAttributes}>
       {header}
-      {children(messageListRef)}
+      <NativeChatScriptedContext.Provider value={true}>
+        {children(messageListRef)}
+      </NativeChatScriptedContext.Provider>
       <NativeChatComposer
         ref={composerRef}
         terminalTabId={id}

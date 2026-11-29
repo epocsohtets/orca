@@ -5,6 +5,7 @@ import { useAppStore } from '@/store'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { activateAndRevealFolderWorkspaceWithOutcome } from '@/lib/workspace/activation/worktree-activation'
 import { openRoomTab } from '@/lib/bot-group-catalog'
+import { isInaxTask } from '@/lib/inax/inax-store'
 import { useHomeBoardStore } from '@/components/home/home-board-store'
 import { homeLoopQuestionAt } from '@/components/home/home-task-loop'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
@@ -45,6 +46,8 @@ const creating = new Map<string, Promise<string | null>>()
 // The sample's tasks keep their folders in one folder of their own, so starting over can remove them and
 // never touches another folder of the work folder location.
 const SAMPLE_TASK_FOLDER = 'orca-sample-tasks'
+// A real inAX task's folder is the person's work: its own root, which starting the sample over never touches.
+const INAX_TASK_FOLDER = 'inax-tasks'
 
 function pathSeparator(root: string): string {
   return root.includes('\\') ? '\\' : '/'
@@ -124,7 +127,7 @@ export async function ensureSampleFolderWorkspace({
 
 async function createTaskWorkspace(taskId: string, title: string): Promise<string | null> {
   const workspaceId = await ensureSampleFolderWorkspace({
-    sampleFolder: SAMPLE_TASK_FOLDER,
+    sampleFolder: isInaxTask(taskId) ? INAX_TASK_FOLDER : SAMPLE_TASK_FOLDER,
     name: title,
     title,
     groupName: translate('appRail.work', 'Work')

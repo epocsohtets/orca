@@ -8,7 +8,8 @@ import {
   FileText,
   MoreHorizontal
 } from 'lucide-react'
-import { useTranslate } from '@/i18n/use-translate'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { BOT_MASCOT_URLS } from '@/components/bots/bot-mascots'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -156,11 +157,19 @@ export function HomeProjectDot({ project }: { project: HomeProject }): React.JSX
 }
 
 /** A person or an agent: the first character of the name, on a tint that is fixed per name. */
+/** The task agent's picture, as its chat and the item panel draw it (homeTasksBot); other names keep a letter. */
+export function homeAgentPicture(t: Translate, name: string): string | undefined {
+  return name === t('taskLoop.agent.name', 'Task agent') ? BOT_MASCOT_URLS.B1 : undefined
+}
+
 export function HomeAvatar({
   name,
+  src,
   className
 }: {
   name: string
+  /** A picture in place of the letter: one agent has one mark everywhere. */
+  src?: string
   /** Its size where it stands larger or smaller than a row's. */
   className?: string
 }): React.JSX.Element {
@@ -170,13 +179,13 @@ export function HomeAvatar({
       aria-label={name}
       title={name}
       className={cn(
-        'flex size-5 shrink-0 items-center justify-center rounded-full text-xs leading-4',
+        'flex size-5 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs leading-4',
         className
       )}
       // Why inline: the tint is data, as a project's colour is.
-      style={nameTintStyle(name)}
+      style={src ? undefined : nameTintStyle(name)}
     >
-      {Array.from(name)[0]}
+      {src ? <img src={src} alt="" className="size-full object-cover" /> : Array.from(name)[0]}
     </span>
   )
 }

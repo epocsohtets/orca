@@ -5,6 +5,7 @@ import { MobileEmulatorTabIntroCallout } from '../../emulator-pane/tab-intro/Mob
 import { NewTabMenuTipSlot } from '../menu-fit/NewTabMenuTipSlot'
 import { ShellIcon } from '../../terminal/shells/ShellIcon'
 import { useAppStore } from '@/store/index'
+import { useShowsDeveloperPrompts } from '@/lib/inax/developer-prompts'
 import { usePluginNewFiles } from '@/store/plugins/file-creation/plugin-new-files'
 import { PluginContributionIcon } from '../../plugins/PluginContributionIcon'
 import type { WindowsShellMenuEntry } from './tab-bar-windows-shell-options'
@@ -54,6 +55,7 @@ export function TabBarStaticCreateMenu({
   queueNewActiveTerminalFocusAfterNewTabMenuClose: () => void
 }): React.ReactNode {
   const t = useTranslate()
+  const developerPrompts = useShowsDeveloperPrompts()
   const {
     newTabMenuSurface = 'tab-bar',
     onNewTerminalTab,
@@ -207,7 +209,10 @@ export function TabBarStaticCreateMenu({
       renderBelow={(shownIds, anchor) => (
         <NewTabMenuTipSlot
           eligible={
-            showMobileEmulatorIntroCallout && isMacOs && shownIds.has(CREATE_ROW_MOBILE_EMULATOR_ID)
+            showMobileEmulatorIntroCallout &&
+            developerPrompts &&
+            isMacOs &&
+            shownIds.has(CREATE_ROW_MOBILE_EMULATOR_ID)
           }
         >
           <MobileEmulatorTabIntroCallout anchor={anchor} />

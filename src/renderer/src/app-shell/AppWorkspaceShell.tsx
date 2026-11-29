@@ -3,6 +3,7 @@ import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { hidesDeveloperChrome } from '../../../shared/settings/work-styles'
+import { useInaxStore } from '../lib/inax/inax-store'
 import { usePluginViewCaptureStore } from '@/store/plugins/capture/plugin-view-capture'
 import { useBotShareReceiveRequest } from '@/components/bots/sharing/bot-share-receive-open'
 import { useHandToBotRequest } from '@/components/bots/hand-to-bot/hand-to-bot-open'
@@ -194,6 +195,7 @@ export function AppWorkspaceShell(props: {
   // `orca plugin shot` captures the right sidebar, which the parked launcher floats over.
   const capturingPluginShot = usePluginViewCaptureStore((s) => s.capturing)
   const hideDeveloper = useAppStore((s) => hidesDeveloperChrome(s.settings))
+  const inaxSignedIn = useInaxStore((state) => state.connection === 'signedIn')
   const toggleFloatingWorkspace = useCallback(
     () => setOpenWithFocus((open) => !open),
     [setOpenWithFocus]
@@ -310,7 +312,12 @@ export function AppWorkspaceShell(props: {
                     </RecoverableRenderErrorBoundary>
                   </Suspense>
                 </div>
-                {floatingWorkspace.showToggleButton && !capturingPluginShot && !hideDeveloper ? (
+                {/* Signed in to inAX the floating terminal is not this person's tool, and the button covered
+                    the task panel's text and the board's cards. */}
+                {floatingWorkspace.showToggleButton &&
+                !capturingPluginShot &&
+                !hideDeveloper &&
+                !inaxSignedIn ? (
                   <MemoFloatingTerminalToggleButton
                     open={floatingWorkspace.open}
                     onToggle={toggleFloatingWorkspace}

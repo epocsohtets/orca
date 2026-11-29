@@ -31480,8 +31480,7 @@
       "submit": "Create",
       "removeMaterial": "Remove “{{name}}”",
       "linkInvalid": "Enter the full address, starting with https://, such as https://example.com/file.",
-      "dropNow": "Drop to attach.",
-      "dropHere": "Drop files here, or",
+      "files": "Files",
       "pickFiles": "Choose files",
       "addLink": "Attach a link",
       "linkUrl": "Link address",
@@ -31998,7 +31997,6 @@
     },
     "chat": {
       "kickoff": "Please take this task: {{title}}",
-      "noted": "Noted. I will apply it to what I am writing now.",
       "moved": "Moved {{title}} {{to}}",
       "asked": "Asked you about {{items}}",
       "notedOnTask": "I have added it to the activity."

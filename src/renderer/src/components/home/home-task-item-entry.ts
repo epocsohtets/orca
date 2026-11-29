@@ -114,7 +114,10 @@ export function makeHomeItemEntry(
           : ownStatus
   // An inAX task with nothing written here dates from inAX's last change, not from when it was read.
   const first = events[0]?.at ?? task.updatedAt ?? now
-  const lastAt = Math.max(events.at(-1)?.at ?? first, task.updatedAt ?? 0)
+  // The day-end question asks about the day; it is not a change to the 업무, so the row keeps the 업무's age.
+  const changed =
+    open?.answer.kind === 'dayEnd' ? events.filter((event) => event.at !== open.at) : events
+  const lastAt = Math.max(changed.at(-1)?.at ?? task.updatedAt ?? first, task.updatedAt ?? 0)
   const lastId = events.at(-1)?.id ?? 'e0'
   const others = events.findLast((event) => event.actor.kind !== 'owner')?.id ?? 'e0'
   const snoozedUntil = ctx.snoozed.get(uid) ?? null

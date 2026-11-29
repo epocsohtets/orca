@@ -3,6 +3,9 @@ import { Check, ExternalLink, Loader2, Star, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import { useAppStore } from '@/store'
+import { showsDeveloperPrompts } from '@/lib/inax/developer-prompts'
+import { useInaxStore } from '@/lib/inax/inax-store'
 
 const ORCA_REPO_URL = 'https://github.com/stablyai/orca'
 type StarNagMode = 'gh' | 'web'
@@ -183,7 +186,13 @@ export function StarNagToastHost(): null {
       toast.dismiss(activeToastIdRef.current)
     }
     const unsubscribeShow = window.api.starNag.onShow((payload) => {
-      if (payload?.surface !== 'toast') {
+      if (
+        payload?.surface !== 'toast' ||
+        !showsDeveloperPrompts(
+          useAppStore.getState().settings,
+          useInaxStore.getState().connection === 'signedIn'
+        )
+      ) {
         return
       }
       dismissActiveToast()

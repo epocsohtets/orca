@@ -203,9 +203,36 @@ export function sortHomeTasks(tasks: readonly HomeTask[], now = Date.now()): Hom
     }
     return task.status === 'inProgress' || task.who === 'agentWorking' ? 4 : 5
   }
-  return [...tasks].sort(
-    (a, b) => rank(a) - rank(b) || (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity)
-  )
+  // Late ones most recent first: the oldest are the least likely to be today's work.
+  const byDue = (a: HomeTask, b: HomeTask): number =>
+    a.due === 'overdue' && b.due === 'overdue'
+      ? (b.dueAt ?? 0) - (a.dueAt ?? 0)
+      : (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity)
+  return [...tasks].sort((a, b) => rank(a) - rank(b) || byDue(a, b))
+}
+
+/** The board's tasks of one of Home's tabs: what its 「모두 보기 N」 counts and opens. */
+export function homeBoardList(boardTasks: readonly HomeTask[], tab: HomeTaskTab): HomeTask[] {
+  return boardTasks.filter((task) => homeTaskTab(task).includes(tab))
+}
+
+/** Home's rows of one tab: outside 지연, at most three late ones, so today's and this week's work shows. */
+export function homeShownTasks(
+  sorted: readonly HomeTask[],
+  tab: HomeTaskTab,
+  rows: number
+): HomeTask[] {
+  let late = 0
+  return sorted
+    .filter(
+      (task) =>
+        tab === 'late' ||
+        task.due !== 'overdue' ||
+        task.done ||
+        homeTaskNeedsMe(task) ||
+        ++late <= 3
+    )
+    .slice(0, rows)
 }
 
 /** 내 확인 필요: my answer or decision is awaited (an agent's question, a meeting's invitation, the evening's

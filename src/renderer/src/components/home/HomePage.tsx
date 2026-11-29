@@ -5,7 +5,7 @@ import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
 import { motionSafeScrollBehavior } from '@/hooks/theme/usePrefersReducedMotion'
 import { Button } from '@/components/ui/button'
 import { RailPage, RailPageScroll } from '@/components/rail-page/RailPage'
-import { openInaxTask } from '@/components/task-page/inax/inax-source-selection'
+import { openInaxTask, openInaxTaskList } from '@/components/task-page/inax/inax-source-selection'
 import { useAllAgentPaneThreads } from '@/components/activity/threads/use-agent-pane-threads'
 import { openInaxSignIn } from '@/components/integrations/task-trackers/inax-account-pointer'
 import { useBots } from '@/lib/bot-catalog'
@@ -231,6 +231,7 @@ export default function HomePage(): React.JSX.Element {
                     <>
                       <HomeTasksCard
                         tasks={tasks}
+                        boardTasks={view.boardTasks}
                         projects={projects}
                         tab={tab}
                         onTabChange={setTab}
@@ -239,7 +240,7 @@ export default function HomePage(): React.JSX.Element {
                           startHomeLoop(task.id, task.title, task.status)
                           openInaxTask(task.id)
                         }}
-                        onOpenTaskList={() => openInaxTask(null)}
+                        onOpenTaskList={openInaxTaskList}
                       />
                       <HomeAgentsCard
                         agents={view.agents}

@@ -15,6 +15,7 @@ import {
   HOME_FOCUS_RING_CLASS,
   HOME_META_CLASS,
   HomeAvatar,
+  homeAgentPicture,
   HomeChip,
   HomeProjectDot,
   useHomeChipWords
@@ -113,7 +114,7 @@ export function WorkBoard({
                     draggable={!readOnly && mine}
                     onDragStart={(event) => event.dataTransfer.setData('text/plain', task.id)}
                     className={cn(
-                      'group/work-card rounded-md border border-border bg-background shadow-xs',
+                      'group/work-card relative rounded-md border border-border bg-background shadow-xs',
                       openId === task.id && 'border-foreground/40'
                     )}
                   >
@@ -138,7 +139,10 @@ export function WorkBoard({
                               <span
                                 className={`flex min-w-0 items-center gap-1.5 ${HOME_META_CLASS}`}
                               >
-                                <HomeAvatar name={agentOf(task) ?? ''} />
+                                <HomeAvatar
+                                  name={agentOf(task) ?? ''}
+                                  src={homeAgentPicture(t, agentOf(task) ?? '')}
+                                />
                                 <span className="truncate">{agentOf(task)}</span>
                               </span>
                             ) : null}
@@ -211,8 +215,8 @@ export function WorkBoard({
                     // A task inAX keeps in a status 업무 has no name for (보류, 백로그) is not started from here.
                     (task.inaxStatus === undefined || workStatusOf(task.inaxStatus) === 'todo') &&
                     task.loop === undefined ? (
-                      // On hover or focus only, as on Home's rows; its slot stays, so nothing moves and no date is covered.
-                      <div className="px-3 pb-3 opacity-0 group-focus-within/work-card:opacity-100 group-hover/work-card:opacity-100 pointer-coarse:opacity-100">
+                      // On hover or focus only, over the card's last line: no empty slot under the card, nothing moves.
+                      <div className="absolute right-2 bottom-2 rounded-md bg-background opacity-0 group-focus-within/work-card:opacity-100 group-hover/work-card:opacity-100 pointer-coarse:opacity-100">
                         <Button
                           type="button"
                           variant="outline"
