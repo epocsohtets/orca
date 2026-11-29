@@ -7,9 +7,16 @@ import {
 } from '../../../../shared/bots/bot-item-ask'
 import type { BotItemActor, BotItemStatus } from '../../../../shared/bots/bot-items'
 import type { HomeTask } from './home-board'
+import type { HomeDayEndCard } from './home-day-end'
 import { INAX_STATUSES, type InaxStatus } from './home-task-loop'
 import { inaxStatusLabels } from './home-task-loop-script'
-import { inaxItemStatus } from '@/lib/inax/inax-status-map'
+import {
+  INAX_CLASSIC_STATUSES,
+  inaxItemStatus,
+  inaxStatusFor,
+  inaxStatusName,
+  workStatusOf
+} from '@/lib/inax/inax-status-map'
 import {
   BOT_STATUS,
   HOME_TASKS_BOT_ID,
@@ -19,7 +26,8 @@ import {
   type Draft,
   type HomeItemAnswer,
   type HomeItemEntry,
-  type HomeSentComment
+  type HomeSentComment,
+  type HomeStatusChoice
 } from './home-task-item-model'
 
 export type HomeItemEntryContext = {
@@ -161,21 +169,54 @@ export function makeHomeItemEntry(
   }
 }
 
+/** The statuses a task is asked by: inAX's five for an inAX task, never 검토 요청 (owner, item 155); 업무's four
+ *  for a sample task. */
+export function homeStatusChoices(
+  t: Translate,
+  task: Pick<HomeTask, 'inaxStatus'>
+): HomeStatusChoice[] {
+  if (!task.inaxStatus) {
+    const labels = inaxStatusLabels(t)
+    return INAX_STATUSES.map((key) => ({ key, label: labels[key], work: key }))
+  }
+  return INAX_CLASSIC_STATUSES.map((key) => ({
+    key,
+    label: inaxStatusName(t, key),
+    work: workStatusOf(key) ?? null
+  }))
+}
+
+/** What answering a task's day-end question does, by the statuses it was asked with. */
+export function homeDayEndAnswer(
+  t: Translate,
+  card: Extract<HomeDayEndCard, { kind: 'task' }>
+): HomeItemAnswer {
+  return {
+    kind: 'dayEnd',
+    card,
+    choices: homeStatusChoices(t, card.task),
+    current: card.task.inaxStatus ?? card.task.status ?? 'todo'
+  }
+}
+
 /** The day-end question: the question, the agent's note under it as its evidence, then the statuses. */
 export function homeDayEndAsk(
   t: Translate,
-  labels: Record<InaxStatus, string>,
+  task: Pick<HomeTask, 'inaxStatus'>,
   note: string | null,
   proposed: InaxStatus | null
 ): BotItemAsk {
+  const choices = homeStatusChoices(t, task)
+  const key = proposed && task.inaxStatus ? inaxStatusFor(proposed) : proposed
+  const recommended = choices.findIndex((choice) => choice.key === key)
   return {
     questions: [
       {
         prompt: [t('home.dayEnd.question', 'How far did this task get today?'), note]
           .filter(Boolean)
           .join('\n\n'),
-        options: INAX_STATUSES.map((value) => ({ label: labels[value] })),
-        ...(proposed ? { recommended: INAX_STATUSES.indexOf(proposed) } : {})
+        options: choices.map((choice) => ({ label: choice.label })),
+        ...(recommended !== -1 ? { recommended } : {})
       }
     ]
   }

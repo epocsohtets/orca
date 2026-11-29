@@ -1,7 +1,7 @@
 // An item's status glyph: Planned a dashed ring, In progress a spinner while a linked worker runs (a ring
 // otherwise), Waiting a grey ring with its lower half filled, Needs you an orange dot (grey once
 // stale), Done a check, Canceled a slashed circle.
-import { CircleCheck, CircleSlash } from 'lucide-react'
+import { CircleCheck, CircleDotDashed, CircleSlash } from 'lucide-react'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { cn } from '@/lib/class-names'
 import type { BotItemStatus } from '../../../../../shared/bots/bot-items'
@@ -15,13 +15,25 @@ export function BotItemStatusIcon({
   status,
   live = false,
   stale = false,
+  glyph,
   className
 }: {
   status: BotItemStatus
   live?: boolean
   stale?: boolean
+  /** A tracker's own status drawn apart from `status`: inAX's 백로그, a dotted ring unlike Planned's dashes. */
+  glyph?: 'backlog'
   className?: string
 }): React.JSX.Element {
+  if (glyph === 'backlog') {
+    return (
+      <CircleDotDashed
+        aria-hidden
+        {...LUCIDE}
+        className={cn(BOX, 'text-muted-foreground', className)}
+      />
+    )
+  }
   switch (status) {
     case 'needs_you':
       return (

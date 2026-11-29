@@ -261,7 +261,7 @@ function OwnStatusMenu({
             disabled={disabled}
             data-item-own-status={statuses.current}
           >
-            <BotItemStatusIcon status={current?.icon ?? item.status} />
+            <BotItemStatusIcon status={current?.icon ?? item.status} glyph={current?.glyph} />
             {current?.label ?? statuses.current}
             <ChevronDown className="size-3 text-muted-foreground" />
           </Button>
@@ -274,7 +274,7 @@ function OwnStatusMenu({
               onSelect={() => statuses.select(option.key)}
             >
               <span className="flex w-4 justify-center">
-                <BotItemStatusIcon status={option.icon} />
+                <BotItemStatusIcon status={option.icon} glyph={option.glyph} />
               </span>
               <span className="flex-1">{option.label}</span>
               {option.key === statuses.current ? <Check className="size-3" /> : null}

@@ -6,7 +6,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { emitBotsChangedWindowEvent } from '@/lib/bots-changed-window-event'
 import { serveLocalBotItems, type LocalItemStatuses } from '@/lib/local-bot-items'
 import { INAX_CLASSIC_STATUSES, inaxItemStatus, inaxStatusName } from '@/lib/inax/inax-status-map'
-import { moveInaxTaskWithNotice } from '@/lib/inax/inax-store'
+import { moveInaxTask, moveInaxTaskWithNotice } from '@/lib/inax/inax-store'
 import { openInaxTask } from '@/components/task-page/inax/inax-source-selection'
 import { openMeeting } from '@/components/meetings/meeting-navigation'
 import { respondToInvitation } from '@/components/meetings/meetings-store'
@@ -257,6 +257,12 @@ function applyWrite(write: NonNullable<ReturnType<typeof homeItemAnswerWrite>>):
       }
       return
     case 'dayEnd':
+      saveHomeDayEnd(write.save)
+      // 백로그 and 보류 are inAX's alone: no 업무 status carries them, so the move goes to inAX here.
+      if (write.inaxStatus && write.save.kind === 'task') {
+        void moveInaxTask(write.save.taskId, write.inaxStatus)
+      }
+      return
     case 'records':
       saveHomeDayEnd(write.save)
   }
@@ -399,7 +405,8 @@ export function HomeTaskItemsHost(): null {
         options: INAX_CLASSIC_STATUSES.map((key) => ({
           key,
           label: inaxStatusName(t, key),
-          icon: inaxItemStatus(key)
+          icon: inaxItemStatus(key),
+          ...(key === 'BACKLOG' ? { glyph: 'backlog' as const } : {})
         })),
         select: (key) => moveInaxTaskWithNotice(taskId, key, entry.item.title)
       }
