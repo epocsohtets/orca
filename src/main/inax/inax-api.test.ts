@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { createInaxClient } from './inax-api'
+import { createInaxClient, inaxTokenPageUrl } from './inax-api'
 import {
   FAKE_INAX_LOCKED_TASK,
   FAKE_INAX_TOKEN,
@@ -16,7 +16,12 @@ describe('inAX classic client against a server that answers like inAX', () => {
   it('reads my tasks, writes a status, and reads back the comment it adds', async () => {
     const api = createInaxClient(FAKE_INAX_TOKEN, server.baseUrl)
     const me = await api.me()
-    expect(me).toEqual({ membershipId: 'm-me', name: '마코', email: 'mako@example.com' })
+    expect(me).toEqual({
+      membershipId: 'm-me',
+      name: '마코',
+      email: 'mako@example.com',
+      workspace: '마이다스인'
+    })
 
     const tasks = await api.listMyTasks()
     expect(tasks.map((task) => [task.id, task.status])).toContainEqual(['t-1', 'PENDING'])
@@ -33,6 +38,13 @@ describe('inAX classic client against a server that answers like inAX', () => {
     await api.addComment('t-2', '올렸습니다.\n확인 부탁드려요.')
     const after = await api.listComments('t-2', me.membershipId)
     expect(after.at(-1)).toMatchObject({ text: '올렸습니다.\n확인 부탁드려요.', mine: true })
+  })
+
+  it('points at inAX web for the API in use', () => {
+    expect(inaxTokenPageUrl({})).toBe('https://inax.midasin.com/settings?section=account')
+    expect(inaxTokenPageUrl({ INAX_API_BASE_URL: 'https://api.inax.kr-dv-jainwon.com/' })).toBe(
+      'https://inax.kr-dv-jainwon.com/settings?section=account'
+    )
   })
 
   it('tells a refused token, a refused write, and an unreachable host apart', async () => {

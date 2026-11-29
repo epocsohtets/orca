@@ -37,7 +37,8 @@ export function WorkBoard({
   onOpen,
   onMove,
   onStart,
-  columns
+  columns,
+  folded
 }: {
   tasks: readonly HomeTask[]
   projects: Record<HomeProjectId, HomeProject>
@@ -49,11 +50,14 @@ export function WorkBoard({
   onStart: (task: HomeTask) => void
   /** inAX's statuses as columns; unset, a column per 업무 status. */
   columns?: readonly { id: string; label: string }[]
+  /** Cards a column keeps behind its 「모두 보기 N」 until opened, such as inAX tasks done long ago. */
+  folded?: ReadonlySet<string>
 }): React.JSX.Element {
   const t = useTranslate()
   const labels = inaxStatusLabels(t)
   const shown = columns ?? INAX_STATUSES.map((id) => ({ id, label: labels[id] }))
   const [dragOver, setDragOver] = useState<string | null>(null)
+  const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set())
   const statusLabel = t('taskLoop.detail.status', 'Status')
 
   return (
@@ -63,6 +67,8 @@ export function WorkBoard({
     >
       {shown.map(({ id: status, label }) => {
         const cards = tasks.filter((task) => (task.inaxStatus ?? task.status ?? 'todo') === status)
+        const hidden = unfolded.has(status) ? [] : cards.filter((task) => folded?.has(task.id))
+        const visible = hidden.length > 0 ? cards.filter((task) => !hidden.includes(task)) : cards
         return (
           <section
             key={status}
@@ -92,7 +98,7 @@ export function WorkBoard({
               <span className="text-muted-foreground tabular-nums">{cards.length}</span>
             </h2>
             <ul className="scrollbar-sleek flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
-              {cards.map((task) => {
+              {visible.map((task) => {
                 const mine = task.assignee === undefined
                 return (
                   <li
@@ -196,6 +202,19 @@ export function WorkBoard({
                   </li>
                 )
               })}
+              {hidden.length > 0 ? (
+                <li className="px-1">
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="inlineText"
+                    data-work-column-show-all=""
+                    onClick={() => setUnfolded((current) => new Set(current).add(status))}
+                  >
+                    {t('work.board.showAll', 'Show all {{count}}', { count: hidden.length })}
+                  </Button>
+                </li>
+              ) : null}
             </ul>
           </section>
         )

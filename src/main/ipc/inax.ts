@@ -1,6 +1,6 @@
 import { ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
-import { InaxApiError, createInaxClient, type InaxClient } from '../inax/inax-api'
+import { InaxApiError, createInaxClient, inaxTokenPageUrl, type InaxClient } from '../inax/inax-api'
 import { clearInaxToken, readInaxToken, saveInaxToken } from '../inax/inax-token-store'
 import type {
   InaxAccount,
@@ -39,13 +39,14 @@ async function client(): Promise<{ api: InaxClient; me: InaxAccount }> {
 
 export function registerInaxHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
   ipc.handle('inax:getConnection', async (): Promise<InaxConnection> => {
+    const tokenPageUrl = inaxTokenPageUrl()
     if (!(await readInaxToken().catch(() => null))) {
-      return { connected: false }
+      return { connected: false, tokenPageUrl }
     }
     const result = await run(async () => (await client()).me)
     return result.ok
-      ? { connected: true, account: result.value }
-      : { connected: true, account: null, error: result.error }
+      ? { connected: true, account: result.value, tokenPageUrl }
+      : { connected: true, account: null, error: result.error, tokenPageUrl }
   })
 
   ipc.handle('inax:connect', async (_event, token: unknown): Promise<InaxResult<InaxAccount>> => {

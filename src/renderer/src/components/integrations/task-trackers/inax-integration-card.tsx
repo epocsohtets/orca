@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
-import { Hexagon, LoaderCircle, Lock, Unlink } from 'lucide-react'
+import { ExternalLink, Hexagon, LoaderCircle, Lock, Unlink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
@@ -27,6 +28,7 @@ export function InaxIntegrationCard(): React.JSX.Element {
   const connection = useInaxStore((state) => state.connection)
   const account = useInaxStore((state) => state.account)
   const error = useInaxStore((state) => state.error)
+  const tokenPageUrl = useInaxStore((state) => state.tokenPageUrl)
   const connected = connection === 'signedIn'
   const subordinateRowClass = useIntegrationSubordinateRowClass('flex items-center gap-3')
   const mountedRef = useMountedRef()
@@ -98,8 +100,10 @@ export function InaxIntegrationCard(): React.JSX.Element {
               <p className="truncate text-sm font-medium text-foreground">
                 {account?.name || t('auto.components.TaskPage.inaxSource', 'inAX')}
               </p>
-              {account?.email ? (
-                <p className="truncate text-xs text-muted-foreground">{account.email}</p>
+              {account?.email || account?.workspace ? (
+                <p className="truncate text-xs text-muted-foreground">
+                  {[account.email, account.workspace].filter(Boolean).join(' · ')}
+                </p>
               ) : null}
             </div>
             {error ? <InaxErrorLine error={error} className="max-w-[220px] shrink" /> : null}
@@ -149,9 +153,18 @@ export function InaxIntegrationCard(): React.JSX.Element {
               </Button>
             </div>
             {connectError ? <InaxErrorLine id={errorId} error={connectError} /> : null}
-            <p className="text-xs text-muted-foreground">
-              {t('inax.signIn.where', 'Create a token in inAX settings.')}
-            </p>
+            {tokenPageUrl ? (
+              <Button
+                type="button"
+                variant="link"
+                size="inlineText"
+                data-inax-token-page=""
+                onClick={() => openAppHttpLink(tokenPageUrl)}
+              >
+                <ExternalLink />
+                {t('inax.signIn.where', 'Create a token in inAX settings.')}
+              </Button>
+            ) : null}
             <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground/70">
               <Lock className="size-3 shrink-0" />
               {t('inax.signIn.storage', 'The token is stored encrypted on this device.')}

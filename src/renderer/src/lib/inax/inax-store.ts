@@ -17,6 +17,8 @@ type InaxState = {
   /** My tasks as inAX last answered; null before the first answer. */
   tasks: InaxTask[] | null
   comments: Record<string, InaxComment[]>
+  /** inAX web's page for making a personal API token; null until the main process has said. */
+  tokenPageUrl: string | null
 }
 
 export const useInaxStore = create<InaxState>(() => ({
@@ -24,7 +26,8 @@ export const useInaxStore = create<InaxState>(() => ({
   account: null,
   error: null,
   tasks: null,
-  comments: {}
+  comments: {},
+  tokenPageUrl: null
 }))
 
 export function inaxErrorText(error: InaxError): string {
@@ -47,6 +50,7 @@ export function isInaxTask(taskId: string): boolean {
 
 export async function refreshInaxConnection(): Promise<void> {
   const connection = await window.api.inax.getConnection()
+  useInaxStore.setState({ tokenPageUrl: connection.tokenPageUrl })
   if (!connection.connected) {
     useInaxStore.setState({ connection: 'signedOut', account: null, error: null, tasks: null })
     return

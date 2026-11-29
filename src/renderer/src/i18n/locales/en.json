@@ -32123,5 +32123,10 @@
       "storage": "The token is stored encrypted on this device.",
       "tokenPlaceholder": "inax_pat_..."
     }
+  },
+  "work": {
+    "board": {
+      "showAll": "Show all {{count}}"
+    }
   }
 }

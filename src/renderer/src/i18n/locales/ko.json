@@ -29819,5 +29819,10 @@
       "storage": "토큰은 이 기기에 암호화해 저장합니다.",
       "tokenPlaceholder": "inax_pat_..."
     }
+  },
+  "work": {
+    "board": {
+      "showAll": "모두 보기 {{count}}"
+    }
   }
 }

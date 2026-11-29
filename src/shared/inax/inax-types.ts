@@ -5,7 +5,14 @@ export type InaxErrorKind = 'unauthorized' | 'forbidden' | 'offline' | 'failed'
 export type InaxError = { kind: InaxErrorKind; message: string }
 export type InaxResult<T> = { ok: true; value: T } | { ok: false; error: InaxError }
 
-export type InaxAccount = { name: string; email: string | null; membershipId: string }
+export type InaxAccount = {
+  /** The name this workspace shows for me (`user.name` of `/api/auth/me`). */
+  name: string
+  email: string | null
+  membershipId: string
+  /** The workspace (tenant) name. */
+  workspace: string | null
+}
 
 /** One task from `GET /api/v1/tasks` (scope mine). `status` is inAX's own value, unmapped. */
 export type InaxTask = {
@@ -27,6 +34,10 @@ export type InaxComment = {
   mine: boolean
 }
 
-export type InaxConnection =
+export type InaxConnection = (
   | { connected: false }
   | { connected: true; account: InaxAccount | null; error?: InaxError }
+) & {
+  /** inAX web's settings page where a personal API token is made, for the inAX in use. */
+  tokenPageUrl: string
+}

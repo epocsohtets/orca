@@ -16,6 +16,14 @@ export function inaxBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
   return (env.INAX_API_BASE_URL?.trim() || DEFAULT_BASE_URL).replace(/\/+$/, '')
 }
 
+/** inAX web for the API in use: the API host without `api.` (api.inax.midasin.com → inax.midasin.com). */
+export function inaxTokenPageUrl(env: NodeJS.ProcessEnv = process.env): string {
+  const api = new URL(inaxBaseUrl(env))
+  const web = env.INAX_WEB_BASE_URL?.trim() || `${api.protocol}//${api.host.replace(/^api\./, '')}`
+  // AccessTokenSection of inAX 2.8.3.
+  return `${web.replace(/\/+$/, '')}/settings?section=account`
+}
+
 export class InaxApiError extends Error {
   constructor(
     readonly kind: InaxErrorKind,
@@ -86,6 +94,7 @@ export function createInaxClient(token: string, baseUrl = inaxBaseUrl()) {
     const raw = await call<{
       membershipId?: string
       user?: { name?: string; email?: string }
+      tenant?: { name?: string }
     }>('/api/auth/me')
     if (!raw?.membershipId) {
       throw new InaxApiError('failed', 'inAX did not say who this token belongs to')
@@ -93,7 +102,8 @@ export function createInaxClient(token: string, baseUrl = inaxBaseUrl()) {
     return {
       membershipId: raw.membershipId,
       name: raw.user?.name ?? '',
-      email: raw.user?.email ?? null
+      email: raw.user?.email ?? null,
+      workspace: raw.tenant?.name ?? null
     }
   }
 

@@ -7,7 +7,9 @@ import type { AddressInfo } from 'node:net'
 export const FAKE_INAX_TOKEN = 'inax_pat_fake_good'
 export const FAKE_INAX_ME = {
   membershipId: 'm-me',
-  user: { name: '마코', email: 'mako@example.com' }
+  role: 'MEMBER',
+  user: { name: '마코', email: 'mako@example.com' },
+  tenant: { id: 'tn-1', name: '마이다스인', slug: 'midasin' }
 }
 /** A task the token may read but not change: its status write answers 403. */
 export const FAKE_INAX_LOCKED_TASK = 't-locked'
@@ -58,6 +60,13 @@ function seed(): { tasks: Task[]; threads: Record<string, Thread[]> } {
         dueDate: null,
         updatedAt: '2026-11-19T02:00:00Z'
       },
+      ...[1, 2, 3].map((n) => ({
+        id: `t-old-${n}`,
+        title: `지난 분기 업무 ${n}`,
+        status: 'DONE',
+        dueDate: null,
+        updatedAt: `2026-0${n}-15T02:00:00Z`
+      })),
       {
         id: FAKE_INAX_LOCKED_TASK,
         title: '팀 주간 보고 취합',

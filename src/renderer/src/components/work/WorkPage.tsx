@@ -30,12 +30,25 @@ import { HomeTaskItem } from '@/components/home/HomeItemsPanel'
  * Work: the board of my tasks. A task I started with an agent opens its workspace; any other task opens
  * beside the board.
  */
+const DONE_SHOWN_MS = 14 * 24 * 60 * 60 * 1000
+
 export function WorkSurface(): React.JSX.Element {
   const t = useTranslate()
   const taskId = useInaxSourceSelection((state) => state.taskId)
-  const { view, viewerId, projects, signedIn, real } = useHomeBoard()
+  const { view, viewerId, projects, signedIn, real, now } = useHomeBoard()
   const own = real || viewerId === MAKO
   const inaxError = useInaxStore((state) => state.error)
+  const inaxTasks = useInaxStore((state) => state.tasks)
+  // inAX gives every task I ever finished; the 완료 column shows the last two weeks and folds the rest.
+  const oldDone = new Set(
+    (inaxTasks ?? []).flatMap((entry) =>
+      entry.status === 'DONE' &&
+      entry.updatedAt &&
+      Date.parse(entry.updatedAt) < now - DONE_SHOWN_MS
+        ? [entry.id]
+        : []
+    )
+  )
   useEffect(() => {
     // Opening the board reads inAX again: a change made on inAX's own site shows here.
     if (real) {
@@ -131,6 +144,7 @@ export function WorkSurface(): React.JSX.Element {
             }
           }}
           onStart={start}
+          folded={real ? oldDone : undefined}
           columns={
             real
               ? inaxBoardColumns(
