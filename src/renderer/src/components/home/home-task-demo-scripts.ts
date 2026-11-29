@@ -48,7 +48,7 @@ function wikiScript(loop?: HomeTaskLoop): HomeLoopScript {
       const revised = wikiOutline(loop, said.at)
       const file = said.work && 'file' in said.work ? said.work.file : null
       const link = agentFileLink(WIKI_FILE, file)
-      return `**목차안 고침**\n\n${revised.change}. ${revised.edited ? `${link}에 반영했습니다.` : `${link}는 그대로 두었습니다.`}\n\n${wikiSectionLines(revised.outline)}`
+      return `**목차안 고침**\n\n${revised.change?.(link) ?? ''}.\n\n${wikiSectionLines(revised.outline)}`
     }
   }
 }

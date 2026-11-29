@@ -95,7 +95,13 @@ export function NativeChatScriptedSurface({
     </NativeChatScriptedContext.Provider>
   )
   return (
-    <NativeChatSurface surface={surface} working={working} className="relative" {...dataAttributes}>
+    <NativeChatSurface
+      surface={surface}
+      working={working}
+      // The header's actions float over the pane: the transcript scrolls below them, never under them.
+      className={header ? 'relative pt-(--orca-pane-title-height)' : 'relative'}
+      {...dataAttributes}
+    >
       {header}
       {openFileLink ? (
         <NativeChatLinkClickContext value={openFileLink}>{transcript}</NativeChatLinkClickContext>

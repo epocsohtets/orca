@@ -10,6 +10,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/
 import { HOME_META_CLASS } from '@/components/home/HomeCard'
 import { MeetingPersonChip } from '@/components/meetings/MeetingPeoplePicker'
 import type { MailDraft, MailRecipient } from '../../../../shared/mail/mail-types'
+import { typedRecipients } from '../../../../shared/mail/mail-recipients'
 
 const useMailDraft = create<{ draft: MailDraft | null; nonce: number }>(() => ({
   draft: null,
@@ -69,20 +70,22 @@ function MailDraftBody({ draft }: { draft: MailDraft }): React.JSX.Element {
   const [body, setBody] = useState(draft.body)
   const [opening, setOpening] = useState(false)
   const addTyped = (): void => {
-    const entry = typed.trim().replace(/[,;]$/, '')
-    if (entry) {
-      setTo([
-        ...to,
-        { name: entry, address: entry.includes('@') ? entry : null, key: `typed-${Date.now()}` }
-      ])
-    }
+    const at = Date.now()
+    setTo([
+      ...to,
+      ...typedRecipients(typed).map((recipient, index) => ({
+        ...recipient,
+        key: `typed-${at}-${index}`
+      }))
+    ])
     setTyped('')
   }
   const open = async (): Promise<void> => {
     setOpening(true)
+    // Text still in the address box counts, whether or not Enter or a blur made it a chip.
     const failed = await openInMailApp({
       ...draft,
-      to: to.map(({ name, address }) => ({ name, address })),
+      to: [...to.map(({ name, address }) => ({ name, address })), ...typedRecipients(typed)],
       subject,
       body
     })

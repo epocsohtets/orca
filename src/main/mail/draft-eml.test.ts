@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import PostalMime from 'postal-mime'
+import { typedRecipients } from '../../shared/mail/mail-recipients'
 import { buildDraftEml, buildMailtoUrl } from './draft-eml'
 
 const subject = '11월 협의체 회의록 — 결정 사항과 후속 업무, 담당자별 기한 정리본'
@@ -49,6 +50,25 @@ describe('buildDraftEml', () => {
     expect(parsed.subject).toBe('Plain')
     expect(parsed.text?.trim()).toBe('본문')
     expect(parsed.attachments).toEqual([])
+  })
+
+  it('addresses text left typed in the address box, beside the chips', async () => {
+    const eml = buildDraftEml({
+      to: [
+        { name: '김병석', address: 'bs.kim@example.com' },
+        ...typedRecipients(' jane@example.com, wt.jung@example.com ')
+      ],
+      subject: 'Plain',
+      body: '본문',
+      attachment: null
+    })
+    const parsed = await PostalMime.parse(eml)
+    expect(parsed.to?.map((entry) => entry.address)).toEqual([
+      'bs.kim@example.com',
+      'jane@example.com',
+      'wt.jung@example.com'
+    ])
+    expect(typedRecipients('  ')).toEqual([])
   })
 })
 

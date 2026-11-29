@@ -146,12 +146,16 @@ export function HomeDayColumn({
           })}
         </ol>
         {now > start && now < end ? (
+          // On the axis only, up to where the blocks start: across the column it struck through a block's name.
           <span
             aria-hidden
             data-home-day-now=""
-            className="absolute -left-px right-0 h-px bg-destructive"
+            className="absolute -left-1 flex -translate-y-1/2 items-center"
             style={{ top: y(now) }}
-          />
+          >
+            <span className="size-1.5 rounded-full bg-destructive" />
+            <span className="h-px w-1 bg-destructive" />
+          </span>
         ) : null}
       </div>
     </div>
