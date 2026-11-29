@@ -110,6 +110,8 @@ export function buildHomeBoardView(
   // The written sample is 마코's day. Seen as someone else, the board holds only what the meetings give them.
   // Signed in to inAX, the board is mine: the sample's "who is looking" is a demo control.
   const own = args.inaxTasks !== null || args.meetings.viewerId === MAKO
+  // Signed in to inAX, nothing of the written sample is shown: its agents, activity, day and upcoming.
+  const sampled = own && args.inaxTasks === null
   const dayLabel = (dayStart: number): string => {
     const away = calendarDaysBetween(sampleDay, dayStart)
     return away === 0
@@ -190,8 +192,8 @@ export function buildHomeBoardView(
   const agents = orderHomeAgents(
     [
       ...loopAgents,
-      ...buildHomeAgents(t, tasks, sample, fromMeetings.agent).filter(
-        (agent) => own || agent.id === 'meeting'
+      ...buildHomeAgents(t, tasks, sample, fromMeetings.agent).filter((agent) =>
+        sampled ? true : agent.id === 'meeting' && (!own || recording)
       )
     ],
     tasks,
@@ -204,19 +206,24 @@ export function buildHomeBoardView(
 
   const me = t('home.activity.me', 'I')
   const mine: HomeActivity[] = [
-    ...Object.entries(board.answers).map(([taskId, choiceId]) => {
-      const task = sampleTasks.find((entry) => entry.id === taskId)
-      const choice = task?.choices?.find((entry) => entry.id === choiceId)
-      return {
-        id: `answer-${taskId}`,
-        day: 0,
-        at: minutes,
-        who: me,
-        text: t('home.activity.answered', 'answered: {{choice}}', { choice: choice?.label ?? '' }),
-        byAgent: false,
-        taskId
-      }
-    }),
+    // Only answers on tasks this board has: one given to the sample is not shown beside inAX's tasks.
+    ...Object.entries(board.answers)
+      .filter(([taskId]) => sampleTasks.some((entry) => entry.id === taskId))
+      .map(([taskId, choiceId]) => {
+        const task = sampleTasks.find((entry) => entry.id === taskId)
+        const choice = task?.choices?.find((entry) => entry.id === choiceId)
+        return {
+          id: `answer-${taskId}`,
+          day: 0,
+          at: minutes,
+          who: me,
+          text: t('home.activity.answered', 'answered: {{choice}}', {
+            choice: choice?.label ?? ''
+          }),
+          byAgent: false,
+          taskId
+        }
+      }),
     ...buildHomeLoopActivity(t, { board, tasks, minutes, me, agent: loopAgent }),
     ...(fromMeetings.recording
       ? [
@@ -238,7 +245,7 @@ export function buildHomeBoardView(
   }
   const activity: HomeActivityRow[] = [
     ...(own ? mine : mine.filter((entry) => entry.id === 'meeting-started')),
-    ...(own ? buildHomeActivity(t) : []),
+    ...(sampled ? buildHomeActivity(t) : []),
     ...fromMeetings.activity
   ]
     .filter((entry) =>
@@ -253,7 +260,7 @@ export function buildHomeBoardView(
       when: entry.day === 0 ? formatHomeClock(entry.at) : sample.dayName(entry.day)
     }))
 
-  const day = own ? buildHomeDay(t, phase, args.app, minutes) : { blocks: [], records: [] }
+  const day = sampled ? buildHomeDay(t, phase, args.app, minutes) : { blocks: [], records: [] }
   const blocks = own
     ? placeHomeDayBlocks(day.blocks, tasks, board.records, { ...args.meetings, sampleDay, minutes })
     : []
@@ -300,7 +307,7 @@ export function buildHomeBoardView(
     agents,
     activity,
     upcoming: [
-      ...(own ? buildHomeUpcoming(t, { sampleDay, minutes, weekday }) : []),
+      ...(sampled ? buildHomeUpcoming(t, { sampleDay, minutes, weekday }) : []),
       ...fromMeetings.upcoming
     ]
       .filter((item) => args.signedIn || !item.taskId)

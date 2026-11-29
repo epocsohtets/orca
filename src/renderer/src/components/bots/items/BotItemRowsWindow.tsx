@@ -9,6 +9,7 @@
 // and leaves Tab and the keys to the panel, as a plain list does.
 import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLatestHandler } from '@/lib/use-latest-handler'
+import { localBotItems } from '@/lib/local-bot-items'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
 import { botItemsDocumentHidden, type BotItemsViewport } from './bot-items-viewport'
 import {
@@ -79,13 +80,16 @@ export function BotItemRowsWindow({
 }): React.JSX.Element {
   const container = useRef<HTMLDivElement | null>(null)
   const count = items.length
-  // Between half and all of ALL_ROWS a group keeps the mode it has, so updates around the threshold don't
+  // shortcut: a server's own rows (업무) wrap their titles, so they have no height to window by and every row
+  // is drawn; window them by measured heights if such a group grows past a few hundred rows.
+  const limit = items.some((item) => localBotItems(item.owner.botId)) ? Infinity : ALL_ROWS
+  // Between half and all of the limit a group keeps the mode it has, so updates around the threshold don't
   // remount rows; well below it (filtered down, say) it's a plain list again.
-  const [windowed, setWindowed] = useState(count > ALL_ROWS)
-  if (windowed !== (count > ALL_ROWS || (windowed && count > ALL_ROWS / 2))) {
+  const [windowed, setWindowed] = useState(count > limit)
+  if (windowed !== (count > limit || (windowed && count > limit / 2))) {
     setWindowed(!windowed)
   }
-  const all = windowed ? count <= ALL_ROWS / 2 : count <= ALL_ROWS
+  const all = windowed ? count <= limit / 2 : count <= limit
   // Heights follow from which rows have a chat line: in one bot's list none do, so positions are a count.
   // Keyed by those heights alone, so content changes leave the positions as they were.
   const tallKey = useMemo(

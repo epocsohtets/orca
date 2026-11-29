@@ -155,6 +155,9 @@ export type ScheduleInput = MeetingDraft & {
   whisperMessageId?: string
 }
 
+/** A meeting someone scheduled in the app, not one of the seeded sample. */
+export const isScheduledMeeting = (id: string): boolean => id.startsWith('meeting-')
+
 export function scheduleMeeting({ startNow, whisperMessageId, ...input }: ScheduleInput): string {
   const { viewerId, meetings, whisperHandled } = get()
   const id = `meeting-${meetings.length + 1}-${input.startsAt}`

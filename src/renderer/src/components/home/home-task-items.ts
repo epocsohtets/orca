@@ -144,7 +144,8 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
     }
     let open: { ask: BotItemAsk; at: number; answer: HomeItemAnswer } | null = null
     if (loop?.chatOnly) {
-      for (const said of loop.said) {
+      // A comment on an inAX task gets no reply: inAX writes none.
+      for (const said of task.inaxStatus ? [] : loop.said) {
         drafts.push({
           kind: 'commented',
           actor: bot,

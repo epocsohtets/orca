@@ -223,10 +223,17 @@ function BotItemRowView({
             {/* A server's own items (업무) are named by their title; the open item keeps the number. */}
             {localBotItems(item.owner.botId) ? null : <BotItemNumberColumn number={item.number} />}
             <span className="min-w-0 flex-1">
-              <span className="flex min-w-0 items-center gap-2">
+              {/* A server's own items (업무) wrap their whole title; a bot's stay one line. */}
+              <span
+                className={cn(
+                  'flex min-w-0 gap-2',
+                  localBotItems(item.owner.botId) ? 'items-baseline' : 'items-center'
+                )}
+              >
                 <span
                   className={cn(
-                    'min-w-0 flex-1 truncate text-[13px] leading-5',
+                    'min-w-0 flex-1 text-[13px] leading-5',
+                    localBotItems(item.owner.botId) ? 'break-keep wrap-break-word' : 'truncate',
                     closed ? 'text-muted-foreground' : 'text-foreground'
                   )}
                 >

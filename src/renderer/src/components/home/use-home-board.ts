@@ -8,7 +8,7 @@ import { inaxHomeTasks } from './home-inax-tasks'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { homeLoopPhase } from './home-task-loop'
 import { useHomeBoardStore } from './home-board-store'
-import { useMeetings } from '@/components/meetings/meetings-store'
+import { isScheduledMeeting, useMeetings } from '@/components/meetings/meetings-store'
 import './home-meeting-task-sync'
 import { buildHomeProjects } from './home-board-mock'
 import { buildHomeBoardView } from './home-board-view'
@@ -53,10 +53,11 @@ export function useHomeBoard() {
     return installWindowVisibilityInterval({ run: () => setNow(Date.now()), intervalMs: 1000 })
   }, [working])
 
-  const sampleDay = homeSampleDay(mountedAt)
-  // One clock for the whole board: the sample day's, also at night and on a weekend.
-  const minutes =
-    preview === 'auto'
+  // One clock for the whole board: the sample day's, also at night and on a weekend; signed in to inAX, today's.
+  const sampleDay = real ? new Date(mountedAt).setHours(0, 0, 0, 0) : homeSampleDay(mountedAt)
+  const minutes = real
+    ? Math.floor((mountedAt - sampleDay) / 60_000)
+    : preview === 'auto'
       ? Math.floor((homeSampleMoment(mountedAt) - sampleDay) / 60_000)
       : HOME_PREVIEW_MINUTES[preview]
   const phase = homePhaseForMinutes(minutes)
@@ -76,7 +77,14 @@ export function useHomeBoard() {
     signedIn,
     app,
     duration,
-    meetings: { viewerId, meetings, tasks: meetingTasks },
+    // Signed in to inAX, the seeded sample meetings are not on Home; the ones I made are.
+    meetings: real
+      ? {
+          viewerId,
+          meetings: meetings.filter((meeting) => isScheduledMeeting(meeting.id)),
+          tasks: meetingTasks.filter((task) => isScheduledMeeting(task.meetingId))
+        }
+      : { viewerId, meetings, tasks: meetingTasks },
     inaxTasks: real
       ? inaxHomeTasks(t, intlLocale, {
           tasks: inaxTasks ?? [],

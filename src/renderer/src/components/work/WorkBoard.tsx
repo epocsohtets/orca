@@ -125,7 +125,7 @@ export function WorkBoard({
                         )}
                         onClick={() => onOpen(task.id)}
                       >
-                        <span className="line-clamp-2 text-[13px] font-medium text-foreground">
+                        <span className="text-[13px] font-medium break-keep wrap-break-word text-foreground">
                           {task.title}
                         </span>
                         {/* Each kind in its own shape and place: the state a chip, the agent on it an avatar

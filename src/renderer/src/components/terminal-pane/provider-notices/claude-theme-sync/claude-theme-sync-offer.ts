@@ -3,14 +3,19 @@ import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store/index'
 import type { AppState } from '@/store/types'
+import { normalizeWorkStyles } from '../../../../../../shared/settings/work-styles'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { TRAILING_ACTIONS_CLASS_NAMES } from '@/components/ui/sonner'
 import { whenAgentTerminalAppears } from '../agent-presence/agent-terminal-presence'
 
 const OFFER_TOAST_ID = 'claude-theme-sync-offer'
 
+// Only for someone who chose Code: it stays pending for the others until they do.
 function isOfferDue(state: AppState): boolean {
-  return state.settings?.claudeCodeThemeSyncOffer === 'pending'
+  return (
+    state.settings?.claudeCodeThemeSyncOffer === 'pending' &&
+    normalizeWorkStyles(state.settings.workStyles).includes('code')
+  )
 }
 
 function showClaudeThemeSyncOffer(): void {

@@ -9,6 +9,7 @@ import { openInaxTask } from '@/components/task-page/inax/inax-source-selection'
 import { useAllAgentPaneThreads } from '@/components/activity/threads/use-agent-pane-threads'
 import { openInaxSignIn } from '@/components/integrations/task-trackers/inax-account-pointer'
 import { useBots } from '@/lib/bot-catalog'
+import { useInaxStore } from '@/lib/inax/inax-store'
 import { homeTaskTab, type HomeTaskTab } from './home-board'
 import { useHomeBoardStore } from './home-board-store'
 import {
@@ -61,8 +62,9 @@ export default function HomePage(): React.JSX.Element {
   const bots = useBots()
   const hasAgentThread = useAllAgentPaneThreads().allThreads.length > 0
   const preview = useHomePreview((state) => state.preview)
-  const { board, view, viewerId, projects, signedIn, myApps, phase, sampleDay, minutes } =
+  const { board, view, viewerId, projects, signedIn, real, myApps, phase, sampleDay, minutes } =
     useHomeBoard()
+  const accountName = useInaxStore((state) => state.account?.name)
   const [previewFirstRun, setPreviewFirstRun] = useState(false)
   const [tab, setTab] = useState<HomeTaskTab>('today')
   const [openAgentId, setOpenAgentId] = useState<string | null>(null)
@@ -142,7 +144,13 @@ export default function HomePage(): React.JSX.Element {
           {/* Why pb-24: the last row scrolls clear of the floating panel toggle. */}
           <div className={HOME_BOARD_PAGE_CLASS}>
             <HomeGreeting
-              name={viewerId === MAKO ? t('home.header.me', 'Mako') : personName(viewerId)}
+              name={
+                real
+                  ? (accountName ?? '')
+                  : viewerId === MAKO
+                    ? t('home.header.me', 'Mako')
+                    : personName(viewerId)
+              }
               date={uiDateTimeFormat(DATE_OPTIONS, intlLocale).format(sampleDay)}
             >
               <Button
@@ -174,12 +182,14 @@ export default function HomePage(): React.JSX.Element {
                 onAdd={addTask}
                 data-home-hand-off=""
               />
-              <HomePreviewMenu
-                preview={preview}
-                onPreviewChange={(next) => useHomePreview.setState({ preview: next })}
-                firstRun={previewFirstRun}
-                onFirstRunChange={setPreviewFirstRun}
-              />
+              {real ? null : (
+                <HomePreviewMenu
+                  preview={preview}
+                  onPreviewChange={(next) => useHomePreview.setState({ preview: next })}
+                  firstRun={previewFirstRun}
+                  onFirstRunChange={setPreviewFirstRun}
+                />
+              )}
             </HomeGreeting>
             {firstRun ? (
               <HomeFirstSteps

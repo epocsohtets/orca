@@ -50,6 +50,7 @@ export function makeHomeItemEntry(
     whoLabel?: string
     waitLabel?: string
     waitAt?: number
+    updatedAt?: number
   },
   drafts: Draft[],
   open: { ask: BotItemAsk; at: number; answer: HomeItemAnswer } | null,
@@ -109,8 +110,9 @@ export function makeHomeItemEntry(
         : task.who === 'blocked'
           ? 'waiting'
           : ownStatus
-  const first = events[0]?.at ?? now
-  const lastAt = events.at(-1)?.at ?? first
+  // An inAX task with nothing written here dates from inAX's last change, not from when it was read.
+  const first = events[0]?.at ?? task.updatedAt ?? now
+  const lastAt = Math.max(events.at(-1)?.at ?? first, task.updatedAt ?? 0)
   const lastId = events.at(-1)?.id ?? 'e0'
   const others = events.findLast((event) => event.actor.kind !== 'owner')?.id ?? 'e0'
   const snoozedUntil = ctx.snoozed.get(uid) ?? null

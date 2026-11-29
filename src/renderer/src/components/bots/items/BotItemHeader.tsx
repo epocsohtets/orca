@@ -1,6 +1,7 @@
 // The open item's top: number and title, when and where it was made, its status (and snooze) and its links. It
 // stays at the top of the item's scroll the whole time (CSS sticky, nothing read on scroll), so the
 // links are in view while the owner reads the activity or answers a question below.
+import { cn } from '@/lib/class-names'
 import { useEffect, useRef } from 'react'
 import { AlarmClock, Check, ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -64,7 +65,13 @@ export function BotItemHeader({
       <div>
         <h2
           title={item.title}
-          className="line-clamp-2 break-words text-[15px] font-semibold leading-[21px] text-foreground [@media(max-height:620px)]:line-clamp-1"
+          // A server's own item (업무) shows its whole title; a bot's is cut at two lines.
+          className={cn(
+            'text-[15px] font-semibold leading-[21px] text-foreground',
+            localBotItems(item.owner.botId)
+              ? 'break-keep wrap-break-word'
+              : 'line-clamp-2 break-words [@media(max-height:620px)]:line-clamp-1'
+          )}
         >
           <span className="font-normal tabular-nums text-muted-foreground">
             {formatBotItemNumber(item.number)}

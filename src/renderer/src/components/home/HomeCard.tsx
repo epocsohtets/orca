@@ -237,8 +237,8 @@ export function HomeChip({ children }: { children: React.ReactNode }): React.JSX
 }
 
 /**
- * One 36px line of a list: state icon, title, state chip, then the fixed columns (project, people, date) and a
- * 48px slot for the one button or the menu. The title is cut before anything else.
+ * One line of a list, 36px unless its title wraps: state icon, title, state chip, then the fixed columns
+ * (project, people, date) and a 48px slot for the one button or the menu. The title is never cut.
  */
 export function HomeRow({
   icon,
@@ -279,7 +279,7 @@ export function HomeRow({
     <Main
       type={onClick ? 'button' : undefined}
       aria-expanded={expanded}
-      className={`${HOME_FOCUS_RING_CLASS} flex h-full min-w-0 flex-1 items-center gap-2 rounded-sm text-left text-[13px] leading-5`}
+      className={`${HOME_FOCUS_RING_CLASS} flex min-w-0 flex-1 items-center gap-2 rounded-sm text-left text-[13px] leading-5`}
       onClick={onClick}
       {...button}
     >
@@ -288,8 +288,8 @@ export function HomeRow({
           {icon}
         </span>
       )}
-      {/* The title is the last thing cut: the project goes first, then (a very narrow card) the chip and date. */}
-      <span className="min-w-0 truncate text-foreground">{title}</span>
+      {/* The whole title, wrapped: the project goes first, then (a very narrow card) the chip and date. */}
+      <span className="min-w-0 break-keep wrap-break-word text-foreground">{title}</span>
       {chip ? (
         <span className="contents @max-[20rem]/home-card:hidden">
           <HomeChip>{chip}</HomeChip>
@@ -324,7 +324,7 @@ export function HomeRow({
   )
   return (
     <li
-      className={`group/home-row relative -mx-2 flex h-9 items-center rounded-md px-2 transition-colors before:absolute before:inset-x-2 before:top-0 before:border-t before:border-border motion-reduce:transition-none data-[highlighted=true]:bg-accent ${onClick ? 'hover:bg-accent' : ''}`}
+      className={`group/home-row relative -mx-2 flex min-h-9 items-center rounded-md px-2 py-2 transition-colors before:absolute before:inset-x-2 before:top-0 before:border-t before:border-border motion-reduce:transition-none data-[highlighted=true]:bg-accent ${onClick ? 'hover:bg-accent' : ''}`}
       onMouseEnter={onHover}
       {...props}
     >

@@ -59,6 +59,8 @@ export type HomeTask = {
   status?: InaxStatus
   /** inAX's own status value, for a task read from inAX: the board's column, mapped or not. */
   inaxStatus?: string
+  /** When inAX last changed the task, for a task read from inAX. */
+  updatedAt?: number
   /** Progress notes on inAX, oldest first. */
   notes?: HomeTaskNote[]
   /** Where my conversation with its agent stands, when I started one. */

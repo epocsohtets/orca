@@ -267,10 +267,13 @@ export function buildHomeLoopTranscript(
     rows.push(message('loop-draft', 'assistant', draftAt, script.draft ?? script.next))
   }
   loop.said.forEach((said, index) => {
-    rows.push(
-      message(`loop-said-${index}`, 'user', said.at, said.text),
-      message(`loop-said-reply-${index}`, 'assistant', said.at + 1, homeLoopNoted(t, loop))
-    )
+    rows.push(message(`loop-said-${index}`, 'user', said.at, said.text))
+    // A comment on an inAX task gets no reply: no agent is on it, and inAX writes none.
+    if (!(loop.chatOnly && task.inaxStatus)) {
+      rows.push(
+        message(`loop-said-reply-${index}`, 'assistant', said.at + 1, homeLoopNoted(t, loop))
+      )
+    }
   })
   return rows.sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0))
 }

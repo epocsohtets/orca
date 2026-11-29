@@ -15,7 +15,7 @@ import {
   handoffLinearIssueForm as handoff
 } from '@/components/task-page/creation/use-task-creation-draft-retention'
 import { useNewLinearIssueProjects } from './use-new-linear-issue-projects'
-import { useContextualTour } from '@/components/contextual-tours/use-contextual-tour'
+import { useTasksTour } from '../../use-tasks-tour'
 import { writeNewLinearIssueDraft, writeNewLinearProjectDraft } from '../../task-page-draft-storage'
 import { defaultScopeSource } from '@/runtime/hosts/selection/default-creation-host'
 type FormAction = (value: LinearIssueForm, target: string) => LinearIssueForm
@@ -234,8 +234,7 @@ export function useTaskPageLinearCreationState(model: TaskPageJiraListProjection
   }, [newLinearStates.data, newLinearIssueStateId, setNewLinearIssueStateId])
   const [linearConnectOpen, setLinearConnectOpen] = useState(false)
   const [jiraConnectOpen, setJiraConnectOpen] = useState(false)
-  useContextualTour(
-    'tasks',
+  useTasksTour(
     !dialogWorkItem &&
       !gitlabDialogItem &&
       !selectedLinearIssue &&
@@ -244,8 +243,7 @@ export function useTaskPageLinearCreationState(model: TaskPageJiraListProjection
       !newLinearIssueOpen &&
       !linearConnectOpen &&
       !jiraConnectOpen &&
-      activeModal === 'none',
-    'tasks_open'
+      activeModal === 'none'
   )
   return Object.assign(model, issueForm, {
     resetNewLinearIssue: () => {
