@@ -99,9 +99,9 @@ export function MeetingNoticeCard(): React.JSX.Element | null {
               run: () => openMeeting(soon.id)
             }
           : null
-  // What the meeting agent sent is also in its list and in Recent activity, so its notice leaves by itself
-  // and does not stay over the next screen. A notice about a time (recording, starting soon) stays.
-  const passingKey = notice && item && !recording ? notice.key : null
+  // Every notice leaves by itself and never stays over the screen: what it says is also in the meeting agent's
+  // list, Recent activity, the meeting's own page or Upcoming.
+  const passingKey = notice?.key ?? null
   useEffect(() => {
     if (!passingKey) {
       return

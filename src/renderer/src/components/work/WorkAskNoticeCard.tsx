@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { ListTodo, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,8 @@ import {
   openInaxTask,
   useInaxSourceSelection
 } from '@/components/task-page/inax/inax-source-selection'
+
+const NOTICE_STAY_MS = 8_000
 
 /** Brings an agent's question to me when I am somewhere else: the one notice a task sends during the day. */
 export function WorkAskNoticeCard(): React.JSX.Element | null {
@@ -33,10 +35,18 @@ export function WorkAskNoticeCard(): React.JSX.Element | null {
     (entry) =>
       entry.loop === 'question' && openTaskId !== entry.id && !isSeen(seen, keyOf(entry.id))
   )
-  if (!task) {
+  const key = task ? keyOf(task.id) : null
+  // Shown once, then it folds into the panel's Needs me count: it never stays over the screen's content.
+  useEffect(() => {
+    if (!key) {
+      return
+    }
+    const timer = window.setTimeout(() => markSeen([key]), NOTICE_STAY_MS)
+    return () => window.clearTimeout(timer)
+  }, [key])
+  if (!task || !key) {
     return null
   }
-  const key = keyOf(task.id)
   return (
     <div data-work-ask-notice={task.id}>
       <Card size="notice" role="complementary" aria-labelledby="work-ask-notice-heading">
