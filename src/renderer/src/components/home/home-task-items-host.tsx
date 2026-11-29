@@ -19,6 +19,7 @@ import { BOT_ITEM_STATUSES, parseBotItemEventId } from '../../../../shared/bots/
 import { isRecord } from '../../../../shared/agent-status/child-work/agent-status-child-work-value-guards'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { useHomeBoard } from './use-home-board'
+import { homeItemNumber, resetHomeItemNumbers } from './home-item-numbers'
 import { useHomeBoardStore } from './home-board-store'
 import {
   answerHomeLoop,
@@ -111,16 +112,6 @@ const sent = new Map<string, HomeSentComment>()
 const noteRequests = new Map<string, string>()
 const snoozed = new Map<string, number>()
 const askedAt = new Map<string, number>()
-/** Each item's number, given once: a row leaving the list never moves another item's number. */
-const numbers = new Map<string, number>()
-const numberOf = (uid: string): number => {
-  const known = numbers.get(uid)
-  if (known !== undefined) {
-    return known
-  }
-  numbers.set(uid, numbers.size + 1)
-  return numbers.size
-}
 /** Decisions with no task, answered here: their row goes from the board, and they stay as closed items of the
  *  person who answered them, by `<viewer>\0<uid>`. */
 const kept = new Map<string, HomeItemEntry>()
@@ -134,9 +125,10 @@ let evening = false
 
 /** Starting the sample over: what this window sent and when each ask came go with the board. */
 export function resetHomeTaskItems(): void {
-  for (const map of [stamps, sent, noteRequests, snoozed, kept, askedAt, numbers]) {
+  for (const map of [stamps, sent, noteRequests, snoozed, kept, askedAt]) {
     map.clear()
   }
+  resetHomeItemNumbers()
 }
 
 const stamp = (key: string, proposed: number): number => {
@@ -363,7 +355,7 @@ function numbered(input: Parameters<typeof buildHomeTaskItems>[0]): HomeItemEntr
   return buildHomeTaskItems(input).map((entry) => ({
     ...entry,
     // A colleague's view of a task has the task's number.
-    item: { ...entry.item, number: numberOf(entry.item.uid.replace(/^peer:/, 'task:')) }
+    item: { ...entry.item, number: homeItemNumber(entry.item.uid.replace(/^peer:/, 'task:')) }
   }))
 }
 
