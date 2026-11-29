@@ -3,7 +3,8 @@ import { ensureTaskWorkspace } from '@/components/work/work-task-workspace'
 import { useInaxStore } from '@/lib/inax/inax-store'
 import { useHomeBoardStore } from './home-board-store'
 import type { HomeLoopWork } from './home-task-loop'
-import { WIKI_FILE, homeDemoTaskKind, wikiMarkdown } from './home-task-demo-scripts'
+import { homeDemoTaskKind } from './home-task-demo-scripts'
+import { WIKI_FILE, wikiMarkdown, wikiOutline } from './home-task-demo-wiki'
 
 /** Saves the work on the loop, or on the line I wrote (`saidAt`) that asked for it again. */
 function saveWork(taskId: string, work: HomeLoopWork, saidAt?: number): void {
@@ -37,13 +38,8 @@ export async function runHomeDemoTaskWork(taskId: string, saidAt?: number): Prom
   const loop = useHomeBoardStore.getState().loops[taskId]
   const title = useInaxStore.getState().tasks?.find((task) => task.id === taskId)?.title ?? ''
   const kind = homeDemoTaskKind(title)
-  // Only the settlement has more to do on a later line: the folder's files may have changed since.
-  if (
-    !loop?.answer ||
-    !kind ||
-    running.has(taskId) ||
-    (saidAt !== undefined && kind !== 'settlement')
-  ) {
+  // A later line runs it again: the wiki outline is revised to fit the line, the settlement reads the folder anew.
+  if (!loop?.answer || !kind || running.has(taskId)) {
     return
   }
   running.add(taskId)
@@ -57,7 +53,10 @@ export async function runHomeDemoTaskWork(taskId: string, saidAt?: number): Prom
     const sep = folder.includes('\\') ? '\\' : '/'
     if (kind === 'wiki') {
       const file = `${folder}${sep}${WIKI_FILE}`
-      await window.api.fs.writeFile({ filePath: file, content: wikiMarkdown(loop) })
+      await window.api.fs.writeFile({
+        filePath: file,
+        content: wikiMarkdown(wikiOutline(loop, saidAt).outline)
+      })
       saveWork(taskId, { file }, saidAt)
       return
     }

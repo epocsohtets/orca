@@ -2,6 +2,7 @@ import type { SettlementSummary } from '../../../../shared/task-agent/task-agent
 import type { HomeTask } from './home-board'
 import type { HomeLoopWork, HomeTaskLoop } from './home-task-loop'
 import type { HomeLoopScript } from './home-task-loop-script'
+import { WIKI_FILE, wikiLead, wikiOutline, wikiSectionLines } from './home-task-demo-wiki'
 
 // shortcut: the demo's two kinds of task (option 가, 2026-11-30) get a script of their own and do their work for
 // real on the task's folder; the words are Korean only, as the demo tasks are. Replace with a real agent session.
@@ -16,8 +17,6 @@ export function homeDemoTaskKind(title: string): HomeDemoTaskKind | null {
   return title.includes('정산') ? 'settlement' : null
 }
 
-export const WIKI_FILE = '목차안.md'
-
 /** A file as a link in an agent's markdown, which the chat opens; its bare name while it is not written yet. */
 export function agentFileLink(name: string, filePath: string | null | undefined): string {
   return filePath ? `[${name}](<${filePath}>)` : `「${name}」`
@@ -26,71 +25,11 @@ export function agentFileLink(name: string, filePath: string | null | undefined)
 const workFile = (loop?: HomeTaskLoop): string | null =>
   loop?.work && 'file' in loop.work ? loop.work.file : null
 const won = (amount: number): string => `${amount.toLocaleString('ko-KR')}원`
-const byTeam = (loop?: HomeTaskLoop): boolean => loop?.answer?.choiceId === 'b'
-
-const WIKI_SECTIONS: Record<'work' | 'team', { name: string; docs: string[] }[]> = {
-  work: [
-    { name: '처음 오신 분', docs: ['입사 첫 주', '계정과 장비', '자주 묻는 질문'] },
-    { name: '일하는 방식', docs: ['회의와 보고', '결재', '휴가와 근태'] },
-    { name: '개발', docs: ['저장소와 배포', '코드 리뷰', '장애 대응'] },
-    { name: '제품', docs: ['제품 소개', '출시 기록', '고객 문의 답변'] },
-    { name: '운영', docs: ['보안 규칙', '사무실과 비품', '서식'] }
-  ],
-  team: [
-    { name: '공통', docs: ['처음 오신 분', '휴가와 근태', '보안 규칙', '서식'] },
-    { name: '경영지원팀', docs: ['결재', '사무실과 비품', '구매'] },
-    { name: '개발팀', docs: ['저장소와 배포', '코드 리뷰', '장애 대응'] },
-    { name: '제품팀', docs: ['제품 소개', '출시 기록', '요구사항 문서'] },
-    { name: '영업팀', docs: ['고객사 목록', '제안서 서식', '고객 문의 답변'] }
-  ]
-}
-
-function wikiOutline(loop?: HomeTaskLoop): {
-  lead: string
-  move: string
-  sections: { name: string; docs: string[] }[]
-} {
-  return byTeam(loop)
-    ? {
-        lead: '팀으로 다섯 갈래로 나눴습니다.',
-        move: '여러 팀이 같이 보는 규칙(보안, 결재 순서)은 「공통」으로 올립니다.',
-        sections: WIKI_SECTIONS.team
-      }
-    : {
-        lead: '하는 일로 다섯 갈래로 나눴습니다.',
-        move: '팀마다 따로 있는 온보딩 문서는 「처음 오신 분」 한 곳으로 모읍니다.',
-        sections: WIKI_SECTIONS.work
-      }
-}
-
-export function wikiMarkdown(loop?: HomeTaskLoop): string {
-  const { lead, move, sections } = wikiOutline(loop)
-  return [
-    '# 사내 위키 목차안',
-    '',
-    lead,
-    '',
-    ...sections.flatMap((section, index) => [
-      `## ${index + 1}. ${section.name}`,
-      '',
-      ...section.docs.map((doc) => `- ${doc}`),
-      ''
-    ]),
-    '## 옮길 문서',
-    '',
-    `- ${move}`,
-    '- 1년 넘게 고치지 않은 문서는 「보관」 갈래로 옮기고, 목차에서는 뺍니다.',
-    '',
-    '## 정할 것',
-    '',
-    '- 갈래마다 문서를 관리할 사람',
-    '- 목차를 바꾼 뒤 옛 주소로 들어온 사람을 새 문서로 보내는 방법',
-    ''
-  ].join('\n')
-}
 
 function wikiScript(loop?: HomeTaskLoop): HomeLoopScript {
-  const { lead, move, sections } = wikiOutline(loop)
+  // The result is the outline as my answer left it; lines I write after it revise the file (wikiOutline).
+  const { outline } = wikiOutline(loop, Number.NEGATIVE_INFINITY)
+  const { lead, move } = wikiLead(outline)
   return {
     plan: `이렇게 진행하겠습니다.\n\n1. 위키의 큰 갈래를 정합니다.\n2. 갈래마다 들어갈 문서와 옮길 문서를 나눕니다.\n3. 목차안을 업무 폴더에 「${WIKI_FILE}」로 둡니다.`,
     question: '위키의 큰 갈래를 무엇으로 나눌까요?',
@@ -98,14 +37,19 @@ function wikiScript(loop?: HomeTaskLoop): HomeLoopScript {
       { id: 'a', label: '하는 일로 나누기', recommended: true },
       { id: 'b', label: '팀으로 나누기' }
     ],
-    draft: `**사내 위키 목차안**\n\n${lead} ${agentFileLink(WIKI_FILE, workFile(loop))}를 업무 폴더에 두었습니다.\n\n${sections
-      .map((section, index) => `${index + 1}. ${section.name}: ${section.docs.join(', ')}`)
-      .join('\n')}\n\n${move}`,
+    draft: `**사내 위키 목차안**\n\n${lead} ${agentFileLink(WIKI_FILE, workFile(loop))}를 업무 폴더에 두었습니다.\n\n${wikiSectionLines(outline)}\n\n${move}`,
     next: '',
     output: '사내 위키 목차안',
-    note: `사내 위키 목차안을 썼습니다. ${lead.replace('나눴습니다.', '나눴습니다')}: ${sections
+    note: `사내 위키 목차안을 썼습니다. ${lead.replace('나눴습니다.', '나눴습니다')}: ${outline.sections
       .map((section) => section.name)
-      .join(', ')}. 검토를 부탁드립니다.`
+      .join(', ')}. 검토를 부탁드립니다.`,
+    // A line I write after the result revises 목차안.md to fit it (home-task-demo-work writes the file).
+    followUp: (said) => {
+      const revised = wikiOutline(loop, said.at)
+      const file = said.work && 'file' in said.work ? said.work.file : null
+      const link = agentFileLink(WIKI_FILE, file)
+      return `**목차안 고침**\n\n${revised.change}. ${revised.edited ? `${link}에 반영했습니다.` : `${link}는 그대로 두었습니다.`}\n\n${wikiSectionLines(revised.outline)}`
+    }
   }
 }
 

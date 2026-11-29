@@ -32,7 +32,7 @@ export type HomeLoopScript = {
   note: string
   /**
    * The agent's next step for a line I wrote after its result, as markdown. Absent: the agent has no step for it
-   * and keeps working (never a canned acknowledgement).
+   * and works on the line for a moment, then goes back to its result (never a canned acknowledgement).
    */
   followUp?: (said: HomeTaskLoop['said'][number]) => string
 }

@@ -27,7 +27,7 @@ export function applyHomeTaskLoops(
     /** What the draft is called. */
     output: string
     note: string
-    /** Its step for a line I wrote after its result; absent, it keeps working on the line. */
+    /** Its step for a line I wrote after its result; absent, it works on the line for a moment and stops. */
     followUp?: (said: HomeTaskLoop['said'][number]) => string
   },
   labels: {
@@ -62,13 +62,9 @@ export function applyHomeTaskLoops(
     const scripted = script(task, loop)
     const reached = homeLoopPhase(loop, now)
     const taken = homeLoopFollowUps(loop).at(-1)
-    // With no draft there is no result: after my answer the agent keeps working. A line I wrote after its result
-    // it takes and works on; with no step for it in its script it keeps working.
+    // With no draft there is no result: after my answer the agent keeps working.
     const phase =
-      (scripted.draft === null && loop.answer && reached !== 'question') ||
-      (taken && !scripted.followUp)
-        ? 'working'
-        : reached
+      scripted.draft === null && loop.answer && reached !== 'question' ? 'working' : reached
     const mine = {
       ...base,
       loop: phase,
