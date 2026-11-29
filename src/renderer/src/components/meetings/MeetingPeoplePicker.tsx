@@ -69,10 +69,8 @@ export function MeetingPeoplePicker({
   value,
   chatMemberIds,
   disabled,
-  invalid,
   describedBy,
-  onChange,
-  onBlur
+  onChange
 }: {
   id: string
   hostId: string
@@ -80,10 +78,8 @@ export function MeetingPeoplePicker({
   /** People of the chat the meeting was started from: named as such in the list. */
   chatMemberIds?: readonly string[]
   disabled?: boolean
-  invalid: boolean
   describedBy?: string
   onChange: (ids: string[]) => void
-  onBlur: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const listId = useId()
@@ -111,17 +107,14 @@ export function MeetingPeoplePicker({
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) {
           setOpen(false)
-          onBlur()
         }
       }}
     >
       {/* The box is the field: it carries the border and the ring, the text run inside has none. */}
       <div
         data-meeting-people-picker=""
-        aria-invalid={invalid}
         className={cn(
           'flex min-h-9 flex-wrap items-center gap-1.5 rounded-md border border-input bg-transparent px-2 py-1.5 shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30',
-          invalid && 'border-destructive',
           disabled && 'pointer-events-none opacity-50'
         )}
         onClick={() => input.current?.focus()}
@@ -146,7 +139,6 @@ export function MeetingPeoplePicker({
             open && found[marked] ? `${listId}-${found[marked].id}` : undefined
           }
           aria-autocomplete="list"
-          aria-invalid={invalid}
           aria-describedby={describedBy}
           autoComplete="off"
           disabled={disabled}

@@ -31467,7 +31467,6 @@
     "form": {
       "titleRequired": "Enter a title so attendees know what the meeting is for.",
       "titleTooLong": "Use {{max}} characters or fewer.",
-      "attendeesRequired": "Add at least one person besides the host.",
       "fromChat": "From the chat “{{name}}”",
       "title": "Title",
       "when": "When",

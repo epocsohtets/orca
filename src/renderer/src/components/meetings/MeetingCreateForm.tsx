@@ -108,11 +108,7 @@ export function MeetingCreateForm({
               'This is longer than 14 days. Move the end date earlier.'
             )
           : undefined
-    },
-    attendees: (ids = attendeeIds): string | undefined =>
-      ids.length === 0
-        ? t('meetings.form.attendeesRequired', 'Add at least one person besides the host.')
-        : undefined
+    }
   }
   const whenError = whenTouched || typedTime !== null ? check.when() : undefined
   const blur = (field: keyof typeof check) => () =>
@@ -125,10 +121,11 @@ export function MeetingCreateForm({
 
   const submit = (event: React.FormEvent): void => {
     event.preventDefault()
-    const next = { title: check.title(), when: check.when(), attendees: check.attendees() }
+    // A meeting with only me is a meeting: no attendee is required.
+    const next = { title: check.title(), when: check.when() }
     setErrors(next)
     setWhenTouched(true)
-    const firstInvalid = (['title', 'when', 'attendees'] as const).find((field) => next[field])
+    const firstInvalid = (['title', 'when'] as const).find((field) => next[field])
     if (firstInvalid) {
       document.getElementById(ID(firstInvalid))?.focus()
       return
@@ -286,7 +283,6 @@ export function MeetingCreateForm({
               )
             : undefined
         }
-        error={errors.attendees}
       >
         <MeetingPeoplePicker
           id={ID('attendees')}
@@ -294,17 +290,8 @@ export function MeetingCreateForm({
           value={attendeeIds}
           chatMemberIds={chatMemberIds}
           disabled={saving}
-          invalid={Boolean(errors.attendees)}
-          describedBy={
-            errors.attendees ? `${ID('attendees')}-error` : `${ID('attendees')}-description`
-          }
-          onChange={(next) => {
-            setAttendeeIds(next)
-            if (errors.attendees && !check.attendees(next)) {
-              setErrors((current) => ({ ...current, attendees: undefined }))
-            }
-          }}
-          onBlur={blur('attendees')}
+          describedBy={`${ID('attendees')}-description`}
+          onChange={setAttendeeIds}
         />
       </MeetingFormField>
 

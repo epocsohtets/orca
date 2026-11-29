@@ -29163,7 +29163,6 @@
     "form": {
       "titleRequired": "참석자가 무슨 회의인지 알 수 있게 제목을 입력하세요.",
       "titleTooLong": "{{max}}자 이하로 입력하세요.",
-      "attendeesRequired": "주최자 말고 한 명 이상을 넣으세요.",
       "fromChat": "채팅 「{{name}}」에서 생성하는 회의",
       "title": "제목",
       "when": "언제",
