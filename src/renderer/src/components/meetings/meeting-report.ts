@@ -12,7 +12,7 @@ import type { Meeting, MeetingTask } from './meeting-types'
 // a real agent writes it from the transcript.
 
 export const MEETING_REPORT_FILE = '보고서 초안.md'
-const MEETING_FOLDER = 'orca-meetings'
+export const MEETING_FOLDER = 'orca-meetings'
 
 /** Whether a line asked of the meeting agent asks for a document. */
 export const asksForReport = (question: string): boolean => /보고|문서|초안/.test(question)

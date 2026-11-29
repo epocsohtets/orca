@@ -29,10 +29,15 @@ function base64Lines(bytes: Uint8Array | string): string {
 }
 
 function address(recipient: MailRecipient): string {
-  const name = recipient.name.replace(/["\\\r\n]/g, '')
-  return recipient.address
-    ? `${/^[\x20-\x7e]*$/.test(name) ? `"${name}"` : encodeWords(name)} <${recipient.address}>`
-    : encodeWords(name)
+  const name = recipient.name.replace(/["\\\r\n]/g, '').trim()
+  if (!recipient.address) {
+    return encodeWords(name)
+  }
+  // A typed address comes as its own name: only a person's name is a display name.
+  if (!name || name === recipient.address) {
+    return recipient.address
+  }
+  return `${/^[\x20-\x7e]*$/.test(name) ? `"${name}"` : encodeWords(name)} <${recipient.address}>`
 }
 
 /**

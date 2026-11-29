@@ -123,6 +123,7 @@
     "dev": "node config/scripts/workspace-package-build/build-workspace-packages.mjs && node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron && node config/scripts/development/launch/run-electron-vite-dev.mjs",
     "dev-stable-name": "pnpm run build:packages && pnpm run ensure:electron-runtime && node config/scripts/development/launch/run-electron-vite-dev.mjs --stable-name",
     "dev:fresh": "pnpm run build:packages && node config/scripts/development/profile-seeding/dev-fresh-profile.mjs",
+    "demo:reset": "node config/scripts/development/profile-seeding/poc-demo-reset.mjs",
     "dev:seed-profile": "node config/scripts/development/profile-seeding/dev-profile-seed.mjs",
     "dev:web": "vite --config vite.web.config.ts --host 127.0.0.1",
     "dev:fixtures": "vite --config config/vite.fixtures.config.ts",

@@ -33,6 +33,8 @@ export type InaxApi = {
     folder: string,
     rule: SettlementOutlierRule
   ) => Promise<InaxResult<SettlementSummary | null>>
+  /** True once after `pnpm demo:reset`: this start clears the demo's own state. */
+  takeDemoReset: () => Promise<boolean>
 }
 
 export const inaxApi = {
@@ -49,5 +51,6 @@ export const inaxApi = {
     ipcRenderer.invoke('inax:memberTasks', organizationId, membershipId),
   createTask: (input) => ipcRenderer.invoke('inax:createTask', input),
   summarizeSettlement: (folder, rule) =>
-    ipcRenderer.invoke('inax:summarizeSettlement', folder, rule)
+    ipcRenderer.invoke('inax:summarizeSettlement', folder, rule),
+  takeDemoReset: () => ipcRenderer.invoke('inax:takeDemoReset')
 } satisfies PreloadApi['inax']

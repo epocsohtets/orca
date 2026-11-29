@@ -28,10 +28,14 @@ export type HomeTaskRecord = {
   notes: HomeTaskNote[]
 }
 
-/** What the agent made on the task's folder for a demo task: the file it wrote, or why it could not. */
-export type HomeLoopWork =
+/**
+ * What the agent made on the task's folder for a demo task: the file it wrote, or why it could not; `text`, the
+ * step's words as they were written when it ran, which the chat shows unchanged by any later build.
+ */
+export type HomeLoopWork = (
   | { file: string | null; settlement?: SettlementSummary | null }
   | { error: string }
+) & { text?: string }
 
 /** One task's conversation with its agent, as far as I have taken it. */
 export type HomeTaskLoop = {

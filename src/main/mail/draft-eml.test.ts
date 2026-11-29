@@ -62,6 +62,7 @@ describe('buildDraftEml', () => {
       body: '본문',
       attachment: null
     })
+    expect(eml).toContain('\r\n jane@example.com,\r\n wt.jung@example.com\r\n')
     const parsed = await PostalMime.parse(eml)
     expect(parsed.to?.map((entry) => entry.address)).toEqual([
       'bs.kim@example.com',

@@ -1,4 +1,4 @@
-import { appendFile } from 'node:fs/promises'
+import { appendFile, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { app, ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
@@ -20,6 +20,8 @@ import type {
 } from '../../shared/task-agent/task-agent-types'
 
 let account: InaxAccount | null = null
+
+export const DEMO_RESET_REQUEST_FILE = 'poc-demo-reset.request'
 
 async function run<T>(work: () => Promise<T>): Promise<InaxResult<T>> {
   try {
@@ -159,5 +161,13 @@ export function registerInaxHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
         const { summarizeSettlementFolder } = await import('../task-agent/settlement-workbook')
         return summarizeSettlementFolder(String(folder), rule)
       })
+  )
+
+  // `pnpm demo:reset` leaves this file with the app closed; the first window to ask after a start takes it.
+  ipc.handle('inax:takeDemoReset', async (): Promise<boolean> =>
+    unlink(join(app.getPath('userData'), DEMO_RESET_REQUEST_FILE)).then(
+      () => true,
+      () => false
+    )
   )
 }

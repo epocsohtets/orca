@@ -108,12 +108,22 @@ if (typeof window !== 'undefined' && window.api?.fs) {
 }
 
 /** Starting the sample over: the workspaces the sample's tasks made, and their folders, go to the trash. */
-export async function removeSampleTaskWorkspaces(): Promise<void> {
+export function removeSampleTaskWorkspaces(): Promise<void> {
+  return removeWorkFolderWorkspaces(SAMPLE_TASK_FOLDER)
+}
+
+/** `pnpm demo:reset`: the folders inAX tasks made too, real or not, and their workspaces. */
+export function removeInaxTaskWorkspaces(): Promise<void> {
+  return removeWorkFolderWorkspaces(INAX_TASK_FOLDER)
+}
+
+/** The workspaces under one folder of the work folder location, then that folder, go to the trash. */
+export async function removeWorkFolderWorkspaces(folderName: string): Promise<void> {
   const root = useAppStore.getState().settings?.workspaceDir
   if (!root) {
     return
   }
-  const sample = sampleTaskRoot(root)
+  const sample = `${root}${pathSeparator(root)}${folderName}`
   const inside = `${sample}${pathSeparator(root)}`
   const store = useAppStore.getState()
   await store.fetchFolderWorkspaces({ runtimeEnvironmentId: null })

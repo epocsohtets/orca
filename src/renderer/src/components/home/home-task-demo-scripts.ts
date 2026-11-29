@@ -105,8 +105,33 @@ function settlementScript(loop?: HomeTaskLoop): HomeLoopScript {
   }
 }
 
-/** The demo task's own script; null for a task that is not one of the demo's. */
-export function homeDemoTaskScript(task: HomeTask, loop?: HomeTaskLoop): HomeLoopScript | null {
+const freshScript = (kind: HomeDemoTaskKind, loop?: HomeTaskLoop): HomeLoopScript =>
+  kind === 'wiki' ? wikiScript(loop) : settlementScript(loop)
+
+/** The demo task's own script; null for a task that is not one of the demo's. A step that ran shows as kept. */
+export function homeDemoTaskScript(
+  task: Pick<HomeTask, 'title'>,
+  loop?: HomeTaskLoop
+): HomeLoopScript | null {
   const kind = homeDemoTaskKind(task.title)
-  return kind === 'wiki' ? wikiScript(loop) : kind === 'settlement' ? settlementScript(loop) : null
+  if (!kind) {
+    return null
+  }
+  const script = freshScript(kind, loop)
+  return {
+    ...script,
+    draft: loop?.work?.text ?? script.draft,
+    followUp: (said) => said.work?.text ?? script.followUp?.(said) ?? ''
+  }
+}
+
+/** The words of the step the work just finished (`saidAt`: the line that asked for it), to keep with the work. */
+export function homeDemoStepText(
+  kind: HomeDemoTaskKind,
+  loop: HomeTaskLoop,
+  saidAt?: number
+): string {
+  const script = freshScript(kind, loop)
+  const said = loop.said.find((entry) => entry.at === saidAt)
+  return said ? (script.followUp?.(said) ?? '') : (script.draft ?? '')
 }

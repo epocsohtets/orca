@@ -15,6 +15,7 @@ import WorktreeBaseFallbackDialog from './components/sidebar/workspace-creation/
 import ClaudeAccountSwitchDialog from './components/provider-accounts/claude/ClaudeAccountSwitchDialog'
 import { AppBackgroundServices } from './app-shell/AppBackgroundServices'
 import { HomeTaskItemsHost } from './components/home/home-task-items-host'
+import { resetDemoIfRequested } from './components/home/home-sample-reset'
 import { MailDraftSheetHost } from './components/mail/MailDraftSheet'
 import { AppRootSurfaces } from './app-shell/AppRootSurfaces'
 import { AppWorkspaceShell } from './app-shell/AppWorkspaceShell'
@@ -73,6 +74,7 @@ function App(): React.JSX.Element {
   useEffect(() => void runWslMoveRendererStoreRewrites(), [])
   // A Windows-drive conversion's own stores, after the restart that converted the project.
   useEffect(() => void runWslDriveUncRendererStoreRewrites(), [])
+  useEffect(() => void resetDemoIfRequested(), [])
   useAppStartupHydration(onboardingGate.applyStartupOnboardingState)
   useAppSessionPersistence()
   useRuntimeGraphSync()

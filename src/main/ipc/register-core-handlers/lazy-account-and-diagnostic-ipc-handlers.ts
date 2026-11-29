@@ -37,7 +37,8 @@ const INAX_CHANNELS = [
   'inax:team',
   'inax:memberTasks',
   'inax:createTask',
-  'inax:summarizeSettlement'
+  'inax:summarizeSettlement',
+  'inax:takeDemoReset'
 ] as const
 
 const MAIL_CHANNELS = ['mail:summarizeDrop', 'mail:saveDrop', 'mail:openDraft'] as const

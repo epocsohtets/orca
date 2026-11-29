@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { wikiMarkdown, wikiOutline } from './home-task-demo-wiki'
 import type { HomeTaskLoop } from './home-task-loop'
+import { homeDemoStepText, homeDemoTaskScript } from './home-task-demo-scripts'
 
 const after = (lines: string[]): HomeTaskLoop => ({
   startedAt: 0,
@@ -91,5 +92,28 @@ describe('revising the demo wiki outline from my chat lines', () => {
       '운영',
       '처음 오신 분'
     ])
+  })
+})
+
+describe('a demo step that ran', () => {
+  it('shows the words kept when it ran, not words this build would compute from the same loop', () => {
+    const task = { title: '[시험] 사내 위키 목차 개편' }
+    const fresh = after(['3장과 4장 합쳐줘'])
+    const computed = homeDemoTaskScript(task, fresh)?.followUp?.(fresh.said[0])
+    const kept: HomeTaskLoop = {
+      ...fresh,
+      work: { file: '/w/목차안.md', text: '목차안을 두었습니다(이전 판).' },
+      said: [
+        { ...fresh.said[0], work: { file: '/w/목차안.md', text: '「정할 것」에 넣었습니다.' } }
+      ]
+    }
+    const script = homeDemoTaskScript(task, kept)
+
+    expect(computed).toContain('합쳤습니다')
+    expect(script?.draft).toBe('목차안을 두었습니다(이전 판).')
+    expect(script?.followUp?.(kept.said[0])).toBe('「정할 것」에 넣었습니다.')
+    expect(homeDemoStepText('wiki', { ...fresh, work: { file: '/w/목차안.md' } })).toContain(
+      '[목차안.md](</w/목차안.md>)'
+    )
   })
 })
