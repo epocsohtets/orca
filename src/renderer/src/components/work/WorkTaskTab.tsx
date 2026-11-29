@@ -2,7 +2,12 @@ import React, { useEffect } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { useHomeBoard } from '@/components/home/use-home-board'
-import { answerHomeLoop, commentHomeTask, sayHomeTask } from '@/components/home/home-board-actions'
+import {
+  answerHomeLoop,
+  commentHomeTask,
+  sayHomeTask,
+  startHomeLoop
+} from '@/components/home/home-board-actions'
 import { runHomeDemoTaskWork } from '@/components/home/home-task-demo-work'
 import { useHomeBoardStore } from '@/components/home/home-board-store'
 import { NativeChatPaneHeader } from '@/components/native-chat/pane/actions/NativeChatPaneHeader'
@@ -78,7 +83,12 @@ export function WorkTaskTab({
           return
         }
         if (task.inaxStatus) {
-          sayHomeTask(taskId, text)
+          const at = Date.now()
+          sayHomeTask(taskId, text, at)
+          // A line in the chat of an inAX task nothing was handed over on hands it to its agent, as 에이전트와 시작 does.
+          if (loop.chatOnly) {
+            startHomeLoop(taskId, task.title, task.status, at)
+          }
         } else {
           commentHomeTask(taskId, text)
         }

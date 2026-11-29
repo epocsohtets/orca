@@ -6,6 +6,7 @@ import {
   HOME_LOOP_FOLLOW_UP_MS,
   homeLoopDraftAt,
   homeLoopFollowUps,
+  homeLoopHandedByLine,
   homeLoopQuestionAt,
   type HomeTaskLoop,
   type InaxStatus
@@ -264,14 +265,9 @@ export function buildHomeLoopTranscript(
   const rows = loop.chatOnly
     ? []
     : [
-        message(
-          'loop-kickoff',
-          'user',
-          loop.startedAt,
-          t('taskLoop.chat.kickoff', 'Please take this task: {{title}}', {
-            title: task.title
-          })
-        ),
+        ...(homeLoopHandedByLine(loop)
+          ? []
+          : [message('loop-kickoff', 'user', loop.startedAt, homeLoopKickoff(t, task.title))]),
         message('loop-plan', 'assistant', loop.startedAt + 2, script.plan)
       ]
   const draftAt = homeLoopDraftAt(loop)
@@ -295,6 +291,11 @@ export function buildHomeLoopTranscript(
 }
 
 /** The reply to a sample comment on a task nothing was handed over on. */
+/** My hand-over of a task to its agent, when I gave it by 에이전트와 시작 rather than a line of my own. */
+export function homeLoopKickoff(t: Translate, title: string): string {
+  return t('taskLoop.chat.kickoff', 'Please take this task: {{title}}', { title })
+}
+
 export function homeLoopNoted(t: Translate): string {
   return t('taskLoop.chat.notedOnTask', 'I have added it to the activity.')
 }

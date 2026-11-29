@@ -8,12 +8,14 @@ import {
   HOME_LOOP_FOLLOW_UP_MS,
   homeLoopDraftAt,
   homeLoopFollowUps,
+  homeLoopHandedByLine,
   homeLoopQuestionAt,
   type InaxStatus
 } from './home-task-loop'
 import {
   buildHomeLoopScript,
   homeLoopAnswerText,
+  homeLoopKickoff,
   homeLoopNoted,
   inaxStatusLabels
 } from './home-task-loop-script'
@@ -173,17 +175,14 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
       const script = buildHomeLoopScript(t, task, loop)
       const askAt = homeLoopQuestionAt(loop)
       // The conversation as the chat tab has it: my hand-over, the agent's plan, its reply to each line I wrote.
-      drafts.push({
-        kind: 'commented',
-        actor: ME,
-        data: {
-          text: t('taskLoop.chat.kickoff', 'Please take this task: {{title}}', {
-            title: task.title
-          })
-        },
-        // Before the status move it caused.
-        at: loop.startedAt - 1
-      })
+      if (!homeLoopHandedByLine(loop)) {
+        drafts.push({
+          kind: 'commented',
+          actor: ME,
+          data: { text: homeLoopKickoff(t, task.title) },
+          at: loop.startedAt - 1 // before the status move it caused
+        })
+      }
       drafts.push({
         kind: 'commented',
         actor: bot,

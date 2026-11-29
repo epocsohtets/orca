@@ -50,12 +50,16 @@ export function setHomeTaskStatus(taskId: string, status: InaxStatus, title?: st
  * Hands a task to its agent: the conversation starts, a "to do" task is in progress at once (a real inAX task
  * keeps its status until the day-end confirm), and its workspace is made. Starting again keeps the conversation that exists.
  */
-export function startHomeLoop(taskId: string, title: string, status: InaxStatus = 'todo'): void {
+export function startHomeLoop(
+  taskId: string,
+  title: string,
+  status: InaxStatus = 'todo',
+  at = Date.now()
+): void {
   const known = useHomeBoardStore.getState().loops[taskId]
   if (known && !known.chatOnly) {
     return
   }
-  const at = Date.now()
   // On a real inAX task nothing goes to inAX before the day-end confirm, not even the start's move to 진행 중.
   const keepStatus = isInaxTask(taskId)
   useHomeBoardStore.setState((state) => ({

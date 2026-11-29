@@ -67,6 +67,11 @@ export const HOME_LOOP_SECOND_WORK_MS = 20_000
 /** How long the agent works on a line I wrote after its result before its next step shows. */
 export const HOME_LOOP_FOLLOW_UP_MS = 2_500
 
+/** Handed over by the line I wrote in its chat (it starts the loop): that line is the hand-over, no other is said. */
+export function homeLoopHandedByLine(loop: HomeTaskLoop): boolean {
+  return loop.said.some((said) => said.at === loop.startedAt)
+}
+
 export function homeLoopQuestionAt(loop: HomeTaskLoop): number {
   return loop.startedAt + HOME_LOOP_FIRST_WORK_MS
 }
