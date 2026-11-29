@@ -70,6 +70,7 @@ export function HomeTasksCard({
     sortHomeTasks(tasks.filter((task) => homeTaskTab(task).includes(key)))
   const inTab = byTab(tab)
   const shown = homeShownTasks(inTab, tab, SHOWN_ROWS)
+  const allCount = homeBoardList(boardTasks, tab).length
   return (
     <HomeCard
       title={t('home.tasks.title', 'My work')}
@@ -91,20 +92,21 @@ export function HomeTasksCard({
       }}
       action={
         // A very narrow card leaves the list to the rail's 업무, so its tabs keep their names. Why the span: the
-        // button's own `inline-flex` wins over the container rule that hides it.
-        <span className="@max-[20rem]/home-card:hidden">
-          <Button
-            type="button"
-            variant="ghost-muted"
-            size="xs"
-            data-home-tasks-all=""
-            onClick={() => onOpenTaskList(tab)}
-          >
-            {t('home.activity.all', 'View all {{count}}', {
-              count: homeBoardList(boardTasks, tab).length
-            })}
-          </Button>
-        </span>
+        // button's own `inline-flex` wins over the container rule that hides it. Only while the list holds more
+        // than the card shows: 「내 확인 필요 1」 beside 「모두 보기 0」 (the 정리 row is not a 업무) said two counts.
+        allCount > shown.length ? (
+          <span className="@max-[20rem]/home-card:hidden">
+            <Button
+              type="button"
+              variant="ghost-muted"
+              size="xs"
+              data-home-tasks-all=""
+              onClick={() => onOpenTaskList(tab)}
+            >
+              {t('home.activity.all', 'View all {{count}}', { count: allCount })}
+            </Button>
+          </span>
+        ) : null
       }
     >
       <TabsContent value={tab}>

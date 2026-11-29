@@ -112,19 +112,25 @@ export async function loadInaxHomeFeed(): Promise<void> {
 }
 
 const pendingWrites = new Set<string>()
+/** Each task's writes, counted: a list read while one was made is older than that write. */
+const writeCounts = new Map<string, number>()
 
 export async function loadInaxTasks(): Promise<void> {
+  const writesBefore = new Map(writeCounts)
   const result = await window.api.inax.listTasks()
   if (!result.ok) {
     useInaxStore.setState({ error: result.error })
     return
   }
-  // A write still on its way keeps the status I gave it, not the one inAX had before it.
+  // A write still on its way, or one made while this list was on its way (a long list answers after a quick
+  // write), keeps the status I gave it, not the one inAX had when it read the list.
   const shown = useInaxStore.getState().tasks ?? []
+  const wroteSince = (id: string): boolean =>
+    pendingWrites.has(id) || (writeCounts.get(id) ?? 0) !== (writesBefore.get(id) ?? 0)
   useInaxStore.setState({
     error: null,
     tasks: result.value.map(
-      (task) => (pendingWrites.has(task.id) && shown.find((s) => s.id === task.id)) || task
+      (task) => (wroteSince(task.id) && shown.find((s) => s.id === task.id)) || task
     )
   })
 }
@@ -143,6 +149,7 @@ export async function moveInaxTask(taskId: string, status: string): Promise<bool
   }
   replaceTask({ ...before, status })
   pendingWrites.add(taskId)
+  writeCounts.set(taskId, (writeCounts.get(taskId) ?? 0) + 1)
   try {
     const result = await window.api.inax.setStatus(taskId, status)
     if (result.ok) {
