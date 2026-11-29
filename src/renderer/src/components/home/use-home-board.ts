@@ -3,6 +3,8 @@ import { create } from 'zustand'
 import { useAppStore } from '@/store'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useInaxMockAccount } from '@/lib/inax-mock-account'
+import { useInaxStore } from '@/lib/inax/inax-store'
+import { inaxHomeTasks } from './home-inax-tasks'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { homeLoopPhase } from './home-task-loop'
 import { useHomeBoardStore } from './home-board-store'
@@ -27,7 +29,12 @@ export function useHomeBoard() {
   const preview = useHomePreview((state) => state.preview)
   const t = useTranslate()
   const intlLocale = useIntlLocale()
-  const signedIn = useInaxMockAccount((state) => state.signedIn)
+  const mockSignedIn = useInaxMockAccount((state) => state.signedIn)
+  const inaxTasks = useInaxStore((state) => state.tasks)
+  const inaxComments = useInaxStore((state) => state.comments)
+  // Signed in to inAX, its tasks replace the sample; the sample stays for the demo when not.
+  const real = useInaxStore((state) => state.connection === 'signedIn')
+  const signedIn = real || mockSignedIn
   const myApps = useAppStore((s) => s.settings?.myApps)
   // The whole mock board is one small object, read as it is.
   const board = useSyncExternalStore(useHomeBoardStore.subscribe, useHomeBoardStore.getState)
@@ -69,7 +76,15 @@ export function useHomeBoard() {
     signedIn,
     app,
     duration,
-    meetings: { viewerId, meetings, tasks: meetingTasks }
+    meetings: { viewerId, meetings, tasks: meetingTasks },
+    inaxTasks: real
+      ? inaxHomeTasks(t, intlLocale, {
+          tasks: inaxTasks ?? [],
+          comments: inaxComments,
+          board,
+          today: new Date(now).setHours(0, 0, 0, 0)
+        })
+      : null
   })
   return {
     board,
@@ -77,6 +92,7 @@ export function useHomeBoard() {
     viewerId,
     projects: buildHomeProjects(t),
     signedIn,
+    real,
     myApps,
     app,
     phase,

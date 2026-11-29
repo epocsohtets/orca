@@ -56,7 +56,7 @@ export function useHomeDayEndRows(
               title: task.title,
               what: entry.noteId ? t('home.dayEnd.progress', 'Progress note') : '',
               status: entry.status,
-              project: projects[task.project],
+              project: task.project ? projects[task.project] : undefined,
               time: timeOf(entry.at),
               open: () => openInaxTask(task.id),
               undo: () => undoHomeDayEndAt(index)

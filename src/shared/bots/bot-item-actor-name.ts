@@ -10,6 +10,10 @@ export function botItemActorName(event: BotItemEvent, item: BotItem, t: Translat
     case 'orca':
       return 'Orca'
     case 'bot':
+      // A person from a connected tracker, such as an inAX colleague's comment, carries their name.
+      if (typeof event.data.authorName === 'string') {
+        return event.data.authorName
+      }
       if (event.actor.botId === item.owner.botId) {
         return item.owner.name ?? ''
       }

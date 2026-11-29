@@ -11,7 +11,9 @@ export type HomeTaskNote = {
   text: string
   status: InaxStatus
   /** Who wrote it and who let it through: the agent's words as I confirmed them, or my own. */
-  by: 'agentConfirmed' | 'me'
+  by: 'agentConfirmed' | 'me' | 'person'
+  /** Who wrote it, for a comment someone else left on inAX. */
+  author?: string
   /** False for a note saved without a status change. */
   statusChanged?: boolean
 }

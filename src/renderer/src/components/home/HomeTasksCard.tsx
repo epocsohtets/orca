@@ -96,7 +96,7 @@ export function HomeTasksCard({
                 title={task.title}
                 tip={task.whoLabel}
                 chip={task.who && !task.done ? chips[task.who] : undefined}
-                project={projects[task.project]}
+                project={task.project ? projects[task.project] : undefined}
                 date={task.dueLabel}
                 dateAlert={task.due === 'overdue' && !task.done}
                 onClick={go}

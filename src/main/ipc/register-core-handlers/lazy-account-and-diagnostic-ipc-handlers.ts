@@ -25,6 +25,16 @@ const COMPUTER_USE_PERMISSION_CHANNELS = [
 
 const MY_APPS_CHANNELS = ['myApps:listInstalled'] as const
 
+const INAX_CHANNELS = [
+  'inax:getConnection',
+  'inax:connect',
+  'inax:disconnect',
+  'inax:listTasks',
+  'inax:setStatus',
+  'inax:listComments',
+  'inax:addComment'
+] as const
+
 const OPENCODE_GO_CREDENTIALS_CHANNELS = [
   'opencodeGoCredentials:getStatus',
   'opencodeGoCredentials:saveApiKey',
@@ -69,6 +79,11 @@ export function registerLazyAccountAndDiagnosticIpcHandlers(rateLimits: RateLimi
   registerLazyIpcHandleGroup(MY_APPS_CHANNELS, async (ipc) => {
     const { registerMyAppsHandlers } = await import('../my-apps')
     registerMyAppsHandlers(ipc)
+  })
+
+  registerLazyIpcHandleGroup(INAX_CHANNELS, async (ipc) => {
+    const { registerInaxHandlers } = await import('../inax')
+    registerInaxHandlers(ipc)
   })
 
   registerLazyIpcHandleGroup(OPENCODE_GO_CREDENTIALS_CHANNELS, async (ipc) => {

@@ -17,6 +17,7 @@ import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { useInaxSelected, useInaxSourceSelection } from './inax/inax-source-selection'
 import { useAppStore } from '@/store'
 import { InaxDemoNote } from './inax/InaxDemoNote'
+import { useInaxStore } from '@/lib/inax/inax-store'
 import { worksWithoutCode } from '../../../../shared/settings/work-styles'
 
 function sourceButtonClass(active: boolean, disabled?: boolean): string {
@@ -34,6 +35,7 @@ export function TaskPageSourceBar({
   model: TaskPageComposerActionsModel
 }): React.JSX.Element | null {
   const t = useTranslate()
+  const inaxReal = useInaxStore((state) => state.connection === 'signedIn')
   const inaxSelected = useInaxSelected()
   // Code hosts are not this person's trackers when they chose to work without code.
   const withoutCode = useAppStore((state) => worksWithoutCode(state.settings))
@@ -165,7 +167,7 @@ export function TaskPageSourceBar({
             >
               {t('taskLoop.source.chip', 'inAX · my work')}
             </p>
-            <InaxDemoNote />
+            {inaxReal ? null : <InaxDemoNote />}
           </>
         ) : (
           <div

@@ -49,6 +49,7 @@ import type {
   NotificationsApi
 } from './api/desktop-permissions/os-permission-api'
 import type { MyAppsApi } from './api/my-apps/my-apps-bridge'
+import type { InaxApi } from './api/inax/inax-bridge'
 import type { PetApi } from './api/pets/pet-api'
 import type { AppIconApi } from './api/window-ui/app-icon-api'
 import type { BrowserPasswordsApi } from './api/browser/browser-passwords-api'
@@ -147,6 +148,7 @@ export type PreloadApi = {
   developerPermissions: DeveloperPermissionsApi
   computerUsePermissions: ComputerUsePermissionsApi
   myApps: MyAppsApi
+  inax: InaxApi
   shell: ShellApi
   botChanges: BotChangesApi
   googleSetup: GoogleSetupApi

@@ -54,6 +54,7 @@ import { macosTccPromptsApi } from './api/desktop-permissions/macos-tcc-prompts-
 import { developerPermissionsApi } from './api/desktop-permissions/developer-permissions-bridge'
 import { computerUsePermissionsApi } from './api/desktop-permissions/computer-use-permissions-bridge'
 import { myAppsApi } from './api/my-apps/my-apps-bridge'
+import { inaxApi } from './api/inax/inax-bridge'
 import { shellApi } from './api/terminal/shell-bridge'
 import { botChangesApi } from './api/bot-changes-bridge'
 import { googleSetupApi } from './api/google-setup-bridge'
@@ -170,6 +171,7 @@ const api = {
   developerPermissions: developerPermissionsApi,
   computerUsePermissions: computerUsePermissionsApi,
   myApps: myAppsApi,
+  inax: inaxApi,
   shell: shellApi,
   botChanges: botChangesApi,
   googleSetup: googleSetupApi,

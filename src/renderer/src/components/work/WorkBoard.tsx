@@ -20,8 +20,9 @@ import {
 } from '@/components/home/HomeCard'
 import type { HomeProjectId, HomeTask } from '@/components/home/home-board'
 import type { HomeProject } from '@/components/home/home-board-mock'
-import { INAX_STATUSES, type InaxStatus } from '@/components/home/home-task-loop'
+import { INAX_STATUSES } from '@/components/home/home-task-loop'
 import { inaxStatusLabels } from '@/components/home/home-task-loop-script'
+import { workStatusOf } from '@/lib/inax/inax-status-map'
 import { personName } from '@/components/meetings/meeting-people'
 
 /**
@@ -35,19 +36,24 @@ export function WorkBoard({
   openId,
   onOpen,
   onMove,
-  onStart
+  onStart,
+  columns
 }: {
   tasks: readonly HomeTask[]
   projects: Record<HomeProjectId, HomeProject>
   readOnly: boolean
   openId: string | null
   onOpen: (taskId: string) => void
-  onMove: (taskId: string, status: InaxStatus) => void
+  /** A column id: the 업무 status, or inAX's own status for tasks read from inAX. */
+  onMove: (taskId: string, column: string) => void
   onStart: (task: HomeTask) => void
+  /** inAX's statuses as columns; unset, a column per 업무 status. */
+  columns?: readonly { id: string; label: string }[]
 }): React.JSX.Element {
   const t = useTranslate()
   const labels = inaxStatusLabels(t)
-  const [dragOver, setDragOver] = useState<InaxStatus | null>(null)
+  const shown = columns ?? INAX_STATUSES.map((id) => ({ id, label: labels[id] }))
+  const [dragOver, setDragOver] = useState<string | null>(null)
   const statusLabel = t('taskLoop.detail.status', 'Status')
 
   return (
@@ -55,12 +61,12 @@ export function WorkBoard({
       data-work-board=""
       className="scrollbar-sleek grid min-h-0 flex-1 auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-3 overflow-x-auto px-(--rail-page-gutter) pt-4 pb-6"
     >
-      {INAX_STATUSES.map((status) => {
-        const cards = tasks.filter((task) => (task.status ?? 'todo') === status)
+      {shown.map(({ id: status, label }) => {
+        const cards = tasks.filter((task) => (task.inaxStatus ?? task.status ?? 'todo') === status)
         return (
           <section
             key={status}
-            aria-label={labels[status]}
+            aria-label={label}
             data-work-column={status}
             className={cn(
               'flex min-h-0 flex-col rounded-lg bg-muted/40',
@@ -82,7 +88,7 @@ export function WorkBoard({
             }}
           >
             <h2 className="flex shrink-0 items-center gap-2 px-3 pt-3 pb-2 text-xs font-medium text-foreground">
-              {labels[status]}
+              {label}
               <span className="text-muted-foreground tabular-nums">{cards.length}</span>
             </h2>
             <ul className="scrollbar-sleek flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
@@ -115,7 +121,9 @@ export function WorkBoard({
                           <HomeWhoMarker who={task.who} label={task.whoLabel} />
                         ) : null}
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <HomeProjectDot project={projects[task.project]} />
+                          {task.project ? (
+                            <HomeProjectDot project={projects[task.project]} />
+                          ) : null}
                           <span
                             className={
                               task.due === 'overdue' && !task.done
@@ -152,15 +160,14 @@ export function WorkBoard({
                             <DropdownMenuRadioGroup
                               value={status}
                               onValueChange={(value) => {
-                                const next = INAX_STATUSES.find((entry) => entry === value)
-                                if (next && next !== status) {
-                                  onMove(task.id, next)
+                                if (value !== status) {
+                                  onMove(task.id, value)
                                 }
                               }}
                             >
-                              {INAX_STATUSES.map((value) => (
-                                <DropdownMenuRadioItem key={value} value={value}>
-                                  {labels[value]}
+                              {shown.map((column) => (
+                                <DropdownMenuRadioItem key={column.id} value={column.id}>
+                                  {column.label}
                                 </DropdownMenuRadioItem>
                               ))}
                             </DropdownMenuRadioGroup>
@@ -168,7 +175,12 @@ export function WorkBoard({
                         </DropdownMenu>
                       )}
                     </div>
-                    {!readOnly && mine && status === 'todo' && task.loop === undefined ? (
+                    {!readOnly &&
+                    mine &&
+                    task.status === 'todo' &&
+                    // A task inAX keeps in a status 업무 has no name for (보류, 백로그) is not started from here.
+                    (task.inaxStatus === undefined || workStatusOf(task.inaxStatus) === 'todo') &&
+                    task.loop === undefined ? (
                       <div className="px-3 pb-3">
                         <Button
                           type="button"

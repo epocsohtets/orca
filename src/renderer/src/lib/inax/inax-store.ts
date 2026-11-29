@@ -1,0 +1,147 @@
+import { create } from 'zustand'
+import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
+import type {
+  InaxAccount,
+  InaxComment,
+  InaxError,
+  InaxTask
+} from '../../../../shared/inax/inax-types'
+
+type InaxState = {
+  /** 'unknown' until the main process has said whether a token is stored. */
+  connection: 'unknown' | 'signedOut' | 'signedIn'
+  account: InaxAccount | null
+  /** Why the stored token could not be used, last time it was tried. */
+  error: InaxError | null
+  /** My tasks as inAX last answered; null before the first answer. */
+  tasks: InaxTask[] | null
+  comments: Record<string, InaxComment[]>
+}
+
+export const useInaxStore = create<InaxState>(() => ({
+  connection: 'unknown',
+  account: null,
+  error: null,
+  tasks: null,
+  comments: {}
+}))
+
+export function inaxErrorText(error: InaxError): string {
+  switch (error.kind) {
+    case 'unauthorized':
+      return translate('inax.error.unauthorized', 'This token is wrong or has expired.')
+    case 'forbidden':
+      return translate('inax.error.forbidden', 'This inAX account cannot change this task.')
+    case 'offline':
+      return translate('inax.error.offline', 'Cannot reach inAX. Check your network.')
+    case 'failed':
+      return translate('inax.error.failed', 'inAX returned an error. Try again.')
+  }
+}
+
+/** Whether a task on the board is a real inAX task rather than a sample one. */
+export function isInaxTask(taskId: string): boolean {
+  return useInaxStore.getState().tasks?.some((task) => task.id === taskId) ?? false
+}
+
+export async function refreshInaxConnection(): Promise<void> {
+  const connection = await window.api.inax.getConnection()
+  if (!connection.connected) {
+    useInaxStore.setState({ connection: 'signedOut', account: null, error: null, tasks: null })
+    return
+  }
+  useInaxStore.setState({
+    connection: 'signedIn',
+    account: connection.account,
+    error: connection.error ?? null
+  })
+  if (connection.account) {
+    await loadInaxTasks()
+  }
+}
+
+/** Checks the token with inAX, keeps it, and brings my tasks in. Returns the error to show, if any. */
+export async function connectInax(token: string): Promise<InaxError | null> {
+  const result = await window.api.inax.connect(token)
+  if (!result.ok) {
+    return result.error
+  }
+  useInaxStore.setState({ connection: 'signedIn', account: result.value, error: null })
+  await loadInaxTasks()
+  return null
+}
+
+export async function disconnectInax(): Promise<void> {
+  await window.api.inax.disconnect()
+  useInaxStore.setState({
+    connection: 'signedOut',
+    account: null,
+    error: null,
+    tasks: null,
+    comments: {}
+  })
+}
+
+const pendingWrites = new Set<string>()
+
+export async function loadInaxTasks(): Promise<void> {
+  const result = await window.api.inax.listTasks()
+  if (!result.ok) {
+    useInaxStore.setState({ error: result.error })
+    return
+  }
+  // A write still on its way keeps the status I gave it, not the one inAX had before it.
+  const shown = useInaxStore.getState().tasks ?? []
+  useInaxStore.setState({
+    error: null,
+    tasks: result.value.map(
+      (task) => (pendingWrites.has(task.id) && shown.find((s) => s.id === task.id)) || task
+    )
+  })
+}
+
+function replaceTask(next: InaxTask): void {
+  useInaxStore.setState((state) => ({
+    tasks: state.tasks?.map((task) => (task.id === next.id ? next : task)) ?? null
+  }))
+}
+
+/** Moves a task on inAX at once; the card shows the move before inAX answers and goes back if it refuses. */
+export async function moveInaxTask(taskId: string, status: string): Promise<boolean> {
+  const before = useInaxStore.getState().tasks?.find((task) => task.id === taskId)
+  if (!before || before.status === status) {
+    return false
+  }
+  replaceTask({ ...before, status })
+  pendingWrites.add(taskId)
+  try {
+    const result = await window.api.inax.setStatus(taskId, status)
+    if (result.ok) {
+      replaceTask(result.value)
+      return true
+    }
+    replaceTask(before)
+    toast.error(inaxErrorText(result.error))
+    return false
+  } finally {
+    pendingWrites.delete(taskId)
+  }
+}
+
+export async function loadInaxComments(taskId: string): Promise<void> {
+  const result = await window.api.inax.listComments(taskId)
+  if (result.ok) {
+    useInaxStore.setState((state) => ({ comments: { ...state.comments, [taskId]: result.value } }))
+  }
+}
+
+export async function addInaxComment(taskId: string, text: string): Promise<boolean> {
+  const result = await window.api.inax.addComment(taskId, text)
+  if (!result.ok) {
+    toast.error(inaxErrorText(result.error))
+    return false
+  }
+  await loadInaxComments(taskId)
+  return true
+}

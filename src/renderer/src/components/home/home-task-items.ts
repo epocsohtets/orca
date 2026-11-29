@@ -26,6 +26,9 @@ import { homeAnsweredLine, homeDayEndAsk, makeHomeItemEntry } from './home-task-
 import { buildPeerTaskItems, buildRecordsItem } from './home-task-items-unlisted'
 import { meetingRowAsk } from './home-task-item-asks'
 
+/** A colleague's comment on inAX: named by the event's `authorName`. */
+const INAX_PERSON: BotItemActor = { kind: 'bot', botId: 'inax-person', chatId: '' }
+
 export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
   const { t, view, board, agentName, stamp } = input
   const bot: BotItemActor = {
@@ -104,8 +107,12 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
       }
       drafts.push({
         kind: 'commented',
-        actor: note.by === 'me' ? ME : bot,
-        data: { text: note.text, ...(requestId ? { requestId } : {}) },
+        actor: note.by === 'me' ? ME : note.by === 'person' ? INAX_PERSON : bot,
+        data: {
+          text: note.text,
+          ...(requestId ? { requestId } : {}),
+          ...(note.author ? { authorName: note.author } : {})
+        },
         at: note.at
       })
       if (note.statusChanged !== false) {
