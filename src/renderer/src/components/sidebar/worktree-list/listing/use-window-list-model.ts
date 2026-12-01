@@ -1,3 +1,5 @@
+import { hidesDeveloperChrome } from '../../../../../../shared/settings/work-styles'
+import type { Worktree } from '../../../../../../shared/worktree/types'
 import type { SidebarListModel, SidebarListModelArgs } from './sidebar-list-model'
 import { useSidebarExternalWorktreeCards } from './use-external-worktree-cards'
 import { useSidebarHostVisibleScope } from './use-host-visible-scope'
@@ -6,22 +8,29 @@ import { useSidebarWorktreeSortOrder } from './use-sort-order'
 import { useOrderHeldWhileEngaged } from './use-order-hold'
 import { useVisibleSidebarWorktrees } from './use-visible-worktrees'
 
+const NO_WORKTREES: Worktree[] = []
+
 export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarListModel {
   const { filterState, sortBy, repoMap, repos, defaultHostId } = args
   const sortedIds = useOrderHeldWhileEngaged(
     useSidebarWorktreeSortOrder({ repoMap, sortBy }),
     sortBy
   )
-  const { visibleWorktrees, pairedDeviceIdsByEnvironment, botListedWorktreeIdentities } =
-    useVisibleSidebarWorktrees({
-      filterState,
-      sortBy,
-      sortedIds,
-      repoMap,
-      worktreeLineageById: args.worktreeLineageById,
-      defaultHostId,
-      agentSendTargetWorktreeId: args.agentSendTargetWorktreeId
-    })
+  const {
+    visibleWorktrees: storeWorktrees,
+    pairedDeviceIdsByEnvironment,
+    botListedWorktreeIdentities
+  } = useVisibleSidebarWorktrees({
+    filterState,
+    sortBy,
+    sortedIds,
+    repoMap,
+    worktreeLineageById: args.worktreeLineageById,
+    defaultHostId,
+    agentSendTargetWorktreeId: args.agentSendTargetWorktreeId
+  })
+  // Without Code the caller passes no repos (workspaceListForWorkStyles); the store's git rows go with them.
+  const visibleWorktrees = hidesDeveloperChrome(args.settings) ? NO_WORKTREES : storeWorktrees
   const visibleScope = useSidebarHostVisibleScope({
     filterState,
     defaultHostId,

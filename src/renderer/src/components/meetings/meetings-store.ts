@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { homeSampleMoment } from '@/components/home/home-day'
 import { useInaxStore } from '@/lib/inax/inax-store'
-import { createMyInaxTask, meetingAskTime, withInaxDemoTitles } from './meeting-inax-signed-in'
+import { createMyInaxTask, meetingAskTime } from './meeting-inax-signed-in'
 import { MEETING_PEOPLE, MAKO } from './meeting-people'
 import { answerQuestion, botItemsFor, nextInaxTaskId } from './meeting-rules'
 import { askAnswersFor, sampleResult, seedMeetings } from './meeting-sample-seed'
@@ -210,7 +210,6 @@ export function startRecording(id: string): void {
 export function stopRecording(id: string): void {
   patchMeeting(id, (m) => {
     const result = sampleResult(m)
-    result.followUps = withInaxDemoTitles(result.followUps, get().viewerId)
     // The meeting was held while it was recorded: it ends now, whatever was planned, and it began no later than
     // the recording did. The calendar then shows it as over, not as going on.
     const startsAt = Math.min(m.startsAt, scenarioMoment(m.recordingStartedAt ?? Date.now()))

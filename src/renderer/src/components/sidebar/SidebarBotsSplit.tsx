@@ -4,7 +4,8 @@ import { useSidebarResize } from '@/hooks/useSidebarResize'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { BOTS_GROUP_KEY } from '../../../../shared/sidebar-list/sections/group-keys'
-import { hidesDeveloperChrome } from '../../../../shared/settings/work-styles'
+import { workspaceListScope } from '../../../../shared/settings/work-styles'
+import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import {
   SIDEBAR_BOTS_MIN_HEIGHT,
   SIDEBAR_PROJECTS_MIN_LIST_HEIGHT,
@@ -254,7 +255,7 @@ export function SidebarBotsSplit({
   )
 }
 
-/** A project row opens a terminal workspace, so the list is not shown to someone who left Code out. */
-export function useShowsProjects(): boolean {
-  return useAppStore((s) => !hidesDeveloperChrome(s.settings))
+/** Someone who left Code out sees the list for its task and meeting workspaces only (WorktreeList drops the code rows). */
+export function useProjectsListScope(): ReturnType<typeof workspaceListScope> {
+  return useAppStore((s) => workspaceListScope(s.settings, selectFolderWorkspaces(s).length))
 }

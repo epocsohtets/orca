@@ -38,7 +38,8 @@ export function MeetingBotChatRow(): React.JSX.Element {
           {t('meetings.bot.name', 'Meeting agent')}
         </span>
         <span className="flex min-w-0 items-center gap-1.5">
-          <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+          {/* A meeting's title wraps by whole words, never cut to 「…」. */}
+          <span className="min-w-0 flex-1 text-xs [word-break:keep-all] text-muted-foreground">
             {last
               ? last.kind === 'minutes'
                 ? t('meetings.bot.rowMinutes', 'Minutes: {{title}}', { title: last.meeting.title })

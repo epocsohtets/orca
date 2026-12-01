@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { createInaxClient, inaxTokenPageUrl } from './inax-api'
+import { createInaxClient, inaxCreatedTaskTitle, inaxTokenPageUrl } from './inax-api'
 import {
   FAKE_INAX_LOCKED_TASK,
   FAKE_INAX_TOKEN,
@@ -141,5 +141,16 @@ describe('inAX classic client against a server that answers like inAX', () => {
     ).rejects.toMatchObject({
       kind: 'offline'
     })
+  })
+})
+
+describe('the title of a task made on inAX', () => {
+  it('is what was asked by default, and takes the test prefix once only when the launch sets it', () => {
+    expect(inaxCreatedTaskTitle('사내 위키 목차 개편', {})).toBe('사내 위키 목차 개편')
+    const demo = { ORCA_INAX_TEST_TITLE_PREFIX: '[시험] ' }
+    expect(inaxCreatedTaskTitle('사내 위키 목차 개편', demo)).toBe('[시험] 사내 위키 목차 개편')
+    expect(inaxCreatedTaskTitle('[시험] 사내 위키 목차 개편', demo)).toBe(
+      '[시험] 사내 위키 목차 개편'
+    )
   })
 })

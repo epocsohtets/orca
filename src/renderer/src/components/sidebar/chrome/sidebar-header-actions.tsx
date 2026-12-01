@@ -8,6 +8,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { openWorkspaceCreationComposerWithTourHandoff } from '../../contextual-tours/workspace-creation-tour-handoff'
 import type { AddRepoDialogEntryRequest } from '../project-admission/dialog/add-repo-dialog-types'
 import { AddProjectMenu } from '../project-admission/menu/AddProjectMenu'
+import { hidesDeveloperChrome } from '../../../../../shared/settings/work-styles'
 import SidebarWorkspaceOptionsMenu from '../worktree-list/controls/SidebarWorkspaceOptionsMenu'
 
 function AddProjectButton({
@@ -99,6 +100,8 @@ export function SidebarHeaderActions({
   agentsViewActive?: boolean
   activityOptionsTarget?: React.Ref<HTMLDivElement>
 }): React.JSX.Element {
+  // Adding a project adds a code repository.
+  const hideCode = useAppStore((s) => hidesDeveloperChrome(s.settings))
   const openMenusRef = useRef({ options: false, addProject: false })
   const updateMenuOpen = useCallback(
     (menu: 'options' | 'addProject', open: boolean) => {
@@ -120,10 +123,12 @@ export function SidebarHeaderActions({
           />
         )}
       </div>
-      <AddProjectButton
-        preserveWorkspaceBoardOpen
-        onMenuOpenChange={(open) => updateMenuOpen('addProject', open)}
-      />
+      {hideCode ? null : (
+        <AddProjectButton
+          preserveWorkspaceBoardOpen
+          onMenuOpenChange={(open) => updateMenuOpen('addProject', open)}
+        />
+      )}
       <NewWorkspaceButton preserveWorkspaceBoardOpen />
     </div>
   )
