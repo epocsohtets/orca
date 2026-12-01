@@ -14,7 +14,7 @@ import type { Meeting } from './meeting-types'
 import { askMeetingBot, useMeetings } from './meetings-store'
 import { MEETING_REPORT_FILE, asksForReport, writeMeetingReport } from './meeting-report'
 import { agentFileLink } from '@/components/home/home-task-demo-scripts'
-import { openFolderWorkspaceFile } from '@/components/work/work-task-workspace'
+import { openFolderWorkspaceFile } from '@/components/work/work-folder-file-open'
 import { partialJsonStrings, writtenHeadings } from '@/lib/work-text/partial-json-text'
 import { workTextFailureText } from '@/lib/work-text/work-text-failure-text'
 

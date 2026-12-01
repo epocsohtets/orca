@@ -16,7 +16,7 @@ import {
 import type { NativeChatTimedRow } from '@/components/native-chat/conversation/slots/native-chat-timed-rows'
 import type { NativeChatLiveSession } from '@/components/native-chat/session/terminal/read/native-chat-live-session-contract'
 import { BotItemStatusIcon } from '@/components/bots/items/BotItemStatusIcon'
-import { openFolderWorkspaceFile } from './work-task-workspace'
+import { openFolderWorkspaceFile } from './work-folder-file-open'
 import { workTaskChatId } from './work-task-workspace-owner'
 import type { HomeTask } from '@/components/home/home-board'
 import { homeLoopFollowUps, type HomeTaskLoop } from '@/components/home/home-task-loop'

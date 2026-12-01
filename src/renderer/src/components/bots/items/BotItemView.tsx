@@ -30,7 +30,7 @@ import { NativeChatFileLinkExistenceContext } from '../../native-chat/links/acti
 import { NativeChatLinkClickContext } from '../../native-chat/links/actions/native-chat-link-click-context'
 import { NativeChatLinkPeekProvider } from '../../native-chat/links/previews/native-chat-link-peek-context'
 import { useNativeChatLinkActions } from '../../native-chat/links/actions/use-native-chat-link-actions'
-import { openFolderWorkspaceFileLink as openTaskFileLink } from '@/components/work/work-task-workspace'
+import { openFolderWorkspaceFileLink as openTaskFileLink } from '@/components/work/work-folder-file-open'
 import { BotItemActivityList } from './BotItemActivityList'
 import { useBotItemStatusNotes } from './BotItemStatusNoteDialog'
 import { BotItemClampedText } from './BotItemClampedText'

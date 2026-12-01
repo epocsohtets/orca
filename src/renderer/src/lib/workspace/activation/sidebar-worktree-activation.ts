@@ -31,6 +31,11 @@ export function onSidebarFolderOpen(open: (folderWorkspaceId: string) => boolean
   folderOpeners.push(open)
 }
 
+/** The page of the task or the meeting this folder workspace stands for; false when it stands for neither. */
+export function openFolderPage(folderWorkspaceId: string): boolean {
+  return folderOpeners.some((open) => open(folderWorkspaceId))
+}
+
 export async function activateWorktreeFromSidebar(
   worktreeId: string,
   executionHostId?: ExecutionHostId,
@@ -39,7 +44,7 @@ export async function activateWorktreeFromSidebar(
   const workspaceScope = parseWorkspaceKey(worktreeId)
   if (workspaceScope?.type === 'folder') {
     const { folderWorkspaceId } = workspaceScope
-    if (folderOpeners.some((open) => open(folderWorkspaceId))) {
+    if (openFolderPage(folderWorkspaceId)) {
       return
     }
     activateAndRevealFolderWorkspace(workspaceScope.folderWorkspaceId, {
