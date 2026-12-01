@@ -61,7 +61,10 @@ export function WorkTaskTab({
             colorScheme={undefined}
             leading={
               <span className="[font-family:var(--chat-font-family)]">
-                <ScheduleMeetingFromChatButton conversationId={null} title={task.title} />
+                <ScheduleMeetingFromChatButton
+                  conversationId={null}
+                  task={{ id: task.id, title: task.title, orgTask: task.orgTask }}
+                />
               </span>
             }
           />

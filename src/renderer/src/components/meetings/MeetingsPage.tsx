@@ -1,44 +1,50 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { CalendarPlus, ChevronLeft } from 'lucide-react'
-import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
+import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { TabsContent } from '@/components/ui/tabs'
 import { RailPage, RailPageScroll } from '@/components/rail-page/RailPage'
-import {
-  HOME_BOARD_COLUMNS_CLASS,
-  HOME_BOARD_PAGE_CLASS,
-  HomeCard
-} from '@/components/home/HomeCard'
+import { HOME_BOARD_PAGE_CLASS } from '@/components/home/HomeCard'
 import { HomePageHeading } from '@/components/home/HomeHeader'
 import { useHomeBoard } from '@/components/home/use-home-board'
-import { openMeetingBot, openScheduleForm } from './meeting-navigation'
-import { isParticipant, meetingAccess } from './meeting-rules'
-import { MeetingAgenda } from './MeetingAgenda'
+import { useNow } from '@/lib/window-activity/use-now'
+import { openScheduleForm } from './meeting-navigation'
+import { meetingAccess } from './meeting-rules'
+import { addDays } from './meeting-schedule'
+import {
+  calendarDays,
+  calendarEntries,
+  nextUpcoming,
+  type CalendarView
+} from './meeting-calendar-layout'
+import { MeetingCalendar } from './MeetingCalendar'
+import { MeetingInfoCard, MeetingNextCard } from './MeetingCalendarPanel'
 import { MeetingCreateForm } from './MeetingCreateForm'
 import { MeetingDetail } from './MeetingDetail'
-import { MeetingList } from './MeetingList'
-import { MeetingAgentCard, MeetingWaitingCard } from './MeetingsSideCards'
+import { MeetingFinder } from './MeetingFinder'
 import { MeetingViewerMenu } from './MeetingViewerMenu'
 import { resetSample } from '@/components/home/home-sample-reset'
-import { useMeetings, type MeetingsPane } from './meetings-store'
+import { scenarioNow, useMeetings } from './meetings-store'
+import { useInaxCalendarEvents } from './use-inax-calendar-events'
 
-const DATE_OPTIONS: Intl.DateTimeFormatOptions = { weekday: 'long', month: 'long', day: 'numeric' }
-const PANES: MeetingsPane[] = ['upcoming', 'past', 'agenda']
-
-/** Meetings as a board like Home: my meetings, what waits on me, and one meeting's page. */
+/** Meetings on a calendar, the next and the picked meeting beside it; a meeting's own page and the form replace it. */
 export default function MeetingsPage(): React.JSX.Element {
   const t = useTranslate()
-  const intlLocale = useIntlLocale()
-  const { view, projects, real } = useHomeBoard()
+  const { projects, real } = useHomeBoard()
   const meetings = useMeetings((state) => state.meetings)
   const tasks = useMeetings((state) => state.tasks)
   const viewerId = useMeetings((state) => state.viewerId)
   const selectedId = useMeetings((state) => state.selectedId)
-  const pane = useMeetings((state) => state.pane)
   const composing = useMeetings((state) => state.composing)
   const day = useMeetings((state) => state.day)
+  // Kept while a meeting's own page or the form is open, so the way back lands where it left.
+  const [calendar, setCalendar] = useState<{ view: CalendarView; anchor: number }>({
+    view: 'week',
+    anchor: day
+  })
+  const [pickedId, setPickedId] = useState<string | null>(null)
+  useNow(60_000)
+  const now = scenarioNow()
 
   const visible = meetings.filter((m) => meetingAccess(m, viewerId, tasks) !== 'none')
   const selected = visible.find((m) => m.id === selectedId) ?? null
@@ -51,20 +57,27 @@ export default function MeetingsPage(): React.JSX.Element {
       heading?.focus({ preventScroll: true })
     }
   }, [screen, composing])
+  // The meeting whose page is open is the one picked on the calendar behind it.
+  const openId = selected?.id
+  const openStartsAt = selected?.startsAt
+  useEffect(() => {
+    if (openId !== undefined && openStartsAt !== undefined) {
+      setPickedId(openId)
+      setCalendar((current) => ({ ...current, anchor: openStartsAt }))
+    }
+  }, [openId, openStartsAt])
 
   const select = (id: string | null): void => {
     useMeetings.setState({ selectedId: id, composing: null, focus: null, depth: 'brief' })
   }
-  const mine = visible.filter((m) => isParticipant(m, viewerId))
-  // Today's meetings that ended stay in the list, marked 종료.
-  // A meeting with minutes is over: it is in 지난 회의 only, so the tab's number is the rows it shows.
-  const upcoming = mine.filter((m) => !m.minutes).sort((a, b) => a.startsAt - b.startsAt)
-  const past = visible.filter((m) => m.minutes).sort((a, b) => b.startsAt - a.startsAt)
-  // The same 내 확인 필요 as Home's: one number, the same rows.
-  const waiting = view.tasks.filter((task) => task.who === 'waiting' && !task.done)
-  const setPane = (value: MeetingsPane): void => {
-    useMeetings.setState({ pane: value })
-  }
+  const days = calendarDays(calendar.view, calendar.anchor)
+  const shownEvents = useInaxCalendarEvents(days[0]!, addDays(days.at(-1)!, 1))
+  // The next meeting may be past the days shown.
+  const comingEvents = useInaxCalendarEvents(day, addDays(day, 14))
+  const events = [...new Map([...comingEvents, ...shownEvents].map((e) => [e.id, e])).values()]
+  const entries = calendarEntries(visible, events)
+  const next = nextUpcoming(entries, now)
+  const picked = entries.find((entry) => entry.id === pickedId) ?? next
   const createLabel = t('meetings.schedule', 'New meeting')
   const back = (
     <Button
@@ -79,17 +92,17 @@ export default function MeetingsPage(): React.JSX.Element {
       {t('meetings.title', 'Meetings')}
     </Button>
   )
-  const paneLabels: Record<MeetingsPane, string> = {
-    upcoming: t('meetings.pane.upcoming', 'Coming up'),
-    past: t('meetings.pane.past', 'Past'),
-    agenda: t('meetings.pane.agenda', 'Schedule')
-  }
-
   return (
     <RailPage as="main" data-meetings-page="" data-meetings-screen={screen}>
       <RailPageScroll className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto">
-        {/* Why pb-24: the last row scrolls clear of the floating panel toggle. */}
-        <div className={HOME_BOARD_PAGE_CLASS}>
+        {/* Why pb-24: the last row scrolls clear of the floating panel toggle. The calendar takes the whole window instead: its days need the width. */}
+        <div
+          className={
+            screen === 'index'
+              ? `${HOME_BOARD_PAGE_CLASS} h-full max-w-none! pb-6!`
+              : HOME_BOARD_PAGE_CLASS
+          }
+        >
           {composing ? (
             <>
               <HomePageHeading title={createLabel} before={back} />
@@ -108,11 +121,15 @@ export default function MeetingsPage(): React.JSX.Element {
             <MeetingDetail key={selected.id} meeting={selected} projects={projects} before={back} />
           ) : (
             <>
-              <HomePageHeading
-                title={t('meetings.title', 'Meetings')}
-                line={uiDateTimeFormat(DATE_OPTIONS, intlLocale).format(day)}
-              >
+              <HomePageHeading title={t('meetings.title', 'Meetings')}>
                 {real ? null : <MeetingViewerMenu onReset={resetSample} />}
+                <MeetingFinder
+                  meetings={visible}
+                  onPick={(meeting) => {
+                    setPickedId(meeting.id)
+                    setCalendar((current) => ({ ...current, anchor: meeting.startsAt }))
+                  }}
+                />
                 <Button
                   type="button"
                   size="sm"
@@ -123,44 +140,31 @@ export default function MeetingsPage(): React.JSX.Element {
                   {createLabel}
                 </Button>
               </HomePageHeading>
-              <div className={HOME_BOARD_COLUMNS_CLASS}>
-                <HomeCard
-                  title={t('meetings.mine', 'My meetings')}
-                  data-meeting-card="list"
-                  tabs={{
-                    label: t('meetings.mine', 'My meetings'),
-                    value: pane,
-                    onValueChange: (value) =>
-                      setPane(PANES.find((key) => key === value) ?? 'upcoming'),
-                    items: PANES.map((key) => ({
-                      value: key,
-                      label: paneLabels[key],
-                      count:
-                        key === 'agenda'
-                          ? undefined
-                          : key === 'upcoming'
-                            ? upcoming.length
-                            : past.length,
-                      data: { 'data-meeting-pane': key }
-                    }))
-                  }}
+              {/* Beside each other the calendar fills the window and scrolls inside; stacked, the page scrolls. The panel's
+                  last card scrolls clear of the floating panel toggle. */}
+              <div className="grid gap-4 @min-[72rem]/board-page:min-h-0 @min-[72rem]/board-page:flex-1 @min-[72rem]/board-page:grid-cols-[minmax(0,1fr)_21rem] @min-[72rem]/board-page:grid-rows-[minmax(0,1fr)]">
+                <MeetingCalendar
+                  className="h-[40rem] @min-[72rem]/board-page:h-auto"
+                  view={calendar.view}
+                  anchor={calendar.anchor}
+                  entries={entries}
+                  today={day}
+                  now={now}
+                  pickedId={picked?.id ?? null}
+                  onPick={setPickedId}
+                  onChange={setCalendar}
+                />
+                <div
+                  className="scrollbar-sleek flex min-w-0 flex-col gap-4 @min-[72rem]/board-page:min-h-0 @min-[72rem]/board-page:overflow-y-auto @min-[72rem]/board-page:pb-16"
+                  data-meeting-panel=""
                 >
-                  <TabsContent value={pane}>
-                    {pane === 'agenda' ? (
-                      <MeetingAgenda projects={projects} onSelect={select} />
-                    ) : (
-                      <MeetingList
-                        meetings={pane === 'upcoming' ? upcoming : past}
-                        markEnded={pane === 'upcoming'}
-                        projects={projects}
-                        onSelect={select}
-                      />
-                    )}
-                  </TabsContent>
-                </HomeCard>
-                <div className="flex min-w-0 flex-col gap-4">
-                  <MeetingWaitingCard rows={waiting} projects={projects} />
-                  <MeetingAgentCard onOpen={openMeetingBot} />
+                  <MeetingNextCard entry={next} />
+                  <MeetingInfoCard
+                    entry={picked}
+                    repeatsNext={picked?.id === next?.id}
+                    projects={projects}
+                    onOpen={select}
+                  />
                 </div>
               </div>
             </>

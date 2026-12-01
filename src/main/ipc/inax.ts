@@ -8,6 +8,7 @@ import type {
   InaxAccount,
   InaxComment,
   InaxConnection,
+  InaxCalendarEvent,
   InaxHomeFeed,
   InaxResult,
   InaxTask,
@@ -101,6 +102,12 @@ export function registerInaxHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
       const { api, me } = await client()
       return api.homeFeed(me.membershipId, await api.listMyTasks())
     })
+  )
+
+  ipc.handle(
+    'inax:calendar',
+    (_event, startMs: unknown, endMs: unknown): Promise<InaxResult<InaxCalendarEvent[]>> =>
+      run(async () => (await client()).api.calendar(Number(startMs), Number(endMs)))
   )
 
   ipc.handle('inax:team', (_event, organizationId: unknown): Promise<InaxResult<InaxTeam>> =>

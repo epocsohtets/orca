@@ -1,6 +1,7 @@
 import { ipcRenderer } from 'electron'
 import type {
   InaxAccount,
+  InaxCalendarEvent,
   InaxComment,
   InaxConnection,
   InaxHomeFeed,
@@ -25,6 +26,8 @@ export type InaxApi = {
   listComments: (taskId: string) => Promise<InaxResult<InaxComment[]>>
   addComment: (taskId: string, text: string) => Promise<InaxResult<void>>
   homeFeed: () => Promise<InaxResult<InaxHomeFeed>>
+  /** My calendar events from `startMs` up to `endMs`. */
+  calendar: (startMs: number, endMs: number) => Promise<InaxResult<InaxCalendarEvent[]>>
   team: (organizationId: string | null) => Promise<InaxResult<InaxTeam>>
   memberTasks: (organizationId: string, membershipId: string) => Promise<InaxResult<InaxTeamTask[]>>
   createTask: (input: InaxTaskCreate) => Promise<InaxResult<InaxTask>>
@@ -46,6 +49,7 @@ export const inaxApi = {
   listComments: (taskId) => ipcRenderer.invoke('inax:listComments', taskId),
   addComment: (taskId, text) => ipcRenderer.invoke('inax:addComment', taskId, text),
   homeFeed: () => ipcRenderer.invoke('inax:homeFeed'),
+  calendar: (startMs, endMs) => ipcRenderer.invoke('inax:calendar', startMs, endMs),
   team: (organizationId) => ipcRenderer.invoke('inax:team', organizationId),
   memberTasks: (organizationId, membershipId) =>
     ipcRenderer.invoke('inax:memberTasks', organizationId, membershipId),

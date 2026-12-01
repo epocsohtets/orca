@@ -7,7 +7,12 @@ import type {
   InaxTask,
   InaxTaskCreate
 } from '../../shared/inax/inax-types'
-import { inaxSeoulMs, readInaxHomeFeed, seoulWallClock } from './inax-home-feed-read'
+import {
+  inaxSeoulMs,
+  readInaxCalendar,
+  readInaxHomeFeed,
+  seoulWallClock
+} from './inax-home-feed-read'
 import { readInaxMemberTasks, readInaxTeam } from './inax-team-read'
 
 // The same calls the inAX task MCP (@inax/task-mcp 0.3.0) makes: a personal API token as a Bearer header, and
@@ -195,6 +200,9 @@ export function createInaxClient(token: string, baseUrl = inaxBaseUrl()) {
   const homeFeed = (myMembershipId: string, tasks: readonly InaxTask[], now?: number) =>
     readInaxHomeFeed({ get: call, listComments }, myMembershipId, tasks, now)
 
+  const calendar = (startMs: number, endMs: number) =>
+    readInaxCalendar({ get: call }, startMs, endMs)
+
   /** An organization I belong to as its leader sees it (inax-team-read); my primary one when unset. */
   const team = (myMembershipId: string, organizationId: string | null, now = Date.now()) =>
     readInaxTeam({ get: call }, myMembershipId, organizationId, seoulWallClock(now).slice(0, 10))
@@ -210,6 +218,7 @@ export function createInaxClient(token: string, baseUrl = inaxBaseUrl()) {
     addComment,
     createTask,
     homeFeed,
+    calendar,
     team,
     memberTasks
   }

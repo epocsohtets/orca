@@ -31459,7 +31459,6 @@
     "title": "Meetings",
     "schedule": "New meeting",
     "pane": {
-      "agenda": "Schedule",
       "upcoming": "Coming up",
       "past": "Past"
     },
@@ -31618,11 +31617,24 @@
       "whole": "Full minutes",
       "excerpt": "Excerpt"
     },
+    "calendar": {
+      "day": "Day",
+      "week": "Week",
+      "month": "Month",
+      "view": "Calendar range",
+      "previousDay": "Previous day",
+      "nextDay": "Next day",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "next": "Next meeting",
+      "info": "Meeting details"
+    },
+    "finder": {
+      "label": "Search meetings"
+    },
     "agenda": {
       "previousWeek": "Previous week",
-      "thisWeek": "This week",
-      "nextWeek": "Next week",
-      "host": "Host {{name}}"
+      "nextWeek": "Next week"
     },
     "state": {
       "recording": "Recording now",
@@ -31662,18 +31674,7 @@
       "edit": "Edit, then create",
       "dismiss": "Don’t create"
     },
-    "mine": "My meetings",
     "viewerLabel": "Signed in as",
-    "agent": {
-      "aside": "What it sent me",
-      "open": "Open the conversation"
-    },
-    "role": {
-      "host": "I host",
-      "attendee": "I attend",
-      "shared": "Shared with me",
-      "assignee": "My task"
-    },
     "chip": {
       "mine": "Mine: {{count}}",
       "recording": "Recording"
@@ -31801,9 +31802,6 @@
       "newTask": "New task",
       "me": "Mako",
       "openMeeting": "Meeting in progress"
-    },
-    "tiles": {
-      "waiting": "Needs me"
     },
     "firstRun": {
       "title": "Start here",

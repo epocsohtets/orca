@@ -48,7 +48,7 @@ export function MeetingCreateForm({
   const chatMemberIds = origin?.memberIds.filter((id) => id !== viewerId)
   // Read once: the form is about the moment it was opened.
   const [openedAt] = useState(scenarioNow)
-  const [title, setTitle] = useState(draft?.title ?? preset?.title ?? composing.title ?? '')
+  const [title, setTitle] = useState(draft?.title ?? preset?.title ?? composing.task?.title ?? '')
   const [startNow, setStartNow] = useState(composing.startNow === true)
   const [range, setRange] = useState<MeetingRange>(() => {
     const startsAt = draft?.startsAt ?? nextSlot(openedAt)
@@ -141,6 +141,7 @@ export function MeetingCreateForm({
         outline: outline.trim(),
         materials,
         originConversationId: conversationId,
+        task: composing.task,
         sample: preset ? 'promo' : 'generic',
         // Real inAX has no projects of the sample's.
         project: real ? undefined : (draft?.project ?? (preset ? 'promo' : 'campaign')),

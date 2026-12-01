@@ -7,7 +7,7 @@ import {
   meetingAccess,
   nextInaxTaskId
 } from './meeting-rules'
-import { addWorkingDays, scenarioDay, workWeek } from './meeting-schedule'
+import { addWorkingDays, scenarioDay } from './meeting-schedule'
 import type { Meeting, MeetingFollowUp, MeetingTask } from './meeting-types'
 
 const followUp = (id: string, owner: string, taskId: string | null = null): MeetingFollowUp => ({
@@ -113,7 +113,6 @@ describe('meeting rules', () => {
     expect(scenarioDay(saturday)).toBe(new Date(2026, 10, 27).getTime())
     expect(new Date(addWorkingDays(monday, -1)).getDay()).toBe(5)
     expect(new Date(addWorkingDays(monday, 5)).getDate()).toBe(7)
-    expect(workWeek(monday, 1).map((day) => new Date(day).getDate())).toEqual([7, 8, 9, 10, 11])
     expect(nextInaxTaskId(['INAX-131', 'INAX-9'])).toBe('INAX-132')
   })
 })

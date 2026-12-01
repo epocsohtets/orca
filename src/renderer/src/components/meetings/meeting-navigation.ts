@@ -45,8 +45,8 @@ export function openMeetingTask(taskId: string): void {
   openInaxTask(taskId)
 }
 
-/** Opens the schedule view of Meetings. */
+/** Opens Meetings on its calendar. */
 export function openMeetingSchedule(): void {
-  useMeetings.setState({ selectedId: null, composing: null, pane: 'agenda' })
+  useMeetings.setState({ selectedId: null, composing: null })
   useAppStore.getState().openMeetingsPage()
 }

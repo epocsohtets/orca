@@ -34,6 +34,7 @@ const INAX_CHANNELS = [
   'inax:listComments',
   'inax:addComment',
   'inax:homeFeed',
+  'inax:calendar',
   'inax:team',
   'inax:memberTasks',
   'inax:createTask',

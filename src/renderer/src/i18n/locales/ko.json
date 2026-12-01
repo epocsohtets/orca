@@ -29155,7 +29155,6 @@
     "title": "회의",
     "schedule": "새 회의",
     "pane": {
-      "agenda": "일정",
       "upcoming": "다가오는 회의",
       "past": "지난 회의"
     },
@@ -29309,11 +29308,24 @@
       "whole": "회의록 전체",
       "excerpt": "발췌"
     },
+    "calendar": {
+      "day": "일",
+      "week": "주",
+      "month": "월",
+      "view": "달력 범위",
+      "previousDay": "이전 날",
+      "nextDay": "다음 날",
+      "previousMonth": "이전 달",
+      "nextMonth": "다음 달",
+      "next": "다음 회의",
+      "info": "회의 정보"
+    },
+    "finder": {
+      "label": "회의 검색"
+    },
     "agenda": {
       "previousWeek": "이전 주",
-      "thisWeek": "이번 주",
-      "nextWeek": "다음 주",
-      "host": "주최 {{name}}"
+      "nextWeek": "다음 주"
     },
     "state": {
       "recording": "녹음 중",
@@ -29358,18 +29370,7 @@
       "host": "주최"
     },
     "list": {},
-    "mine": "내 회의",
     "viewerLabel": "로그인한 사람",
-    "agent": {
-      "aside": "나에게 보낸 것",
-      "open": "대화 열기"
-    },
-    "role": {
-      "host": "주최",
-      "attendee": "참석",
-      "shared": "공유받음",
-      "assignee": "내 업무"
-    },
     "chip": {
       "mine": "내 몫 {{count}}건",
       "recording": "녹음 중"
@@ -29497,9 +29498,6 @@
       "newTask": "새 업무",
       "me": "마코",
       "openMeeting": "진행 중인 회의"
-    },
-    "tiles": {
-      "waiting": "내 확인 필요"
     },
     "firstRun": {
       "title": "여기에서 시작합니다",

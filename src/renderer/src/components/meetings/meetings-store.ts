@@ -17,7 +17,6 @@ import type {
 
 const MINUTE = 60_000
 
-export type MeetingsPane = 'upcoming' | 'past' | 'agenda'
 export type MinutesDepth = 'brief' | 'summary' | 'full' | 'ask'
 
 export type MeetingDraft = Pick<
@@ -40,8 +39,8 @@ export type MeetingComposing = {
   draft?: MeetingDraft
   /** The chat line the draft came from, marked as handled once the meeting exists. */
   whisperMessageId?: string
-  /** The title to start from: the task whose chat the meeting was made from. */
-  title?: string
+  /** The task whose chat the meeting was made from: the meeting starts with its title and stays linked to it. */
+  task?: Meeting['task']
 }
 
 type MeetingsState = {
@@ -55,7 +54,6 @@ type MeetingsState = {
   /** `${viewerId}:${key}` of bot messages read and notices closed. */
   seen: string[]
   selectedId: string | null
-  pane: MeetingsPane
   /** Set while the schedule form is open; the chat it was opened from, if any. */
   composing: MeetingComposing | null
   /** `${viewerId}:${conversationId}` of chats where the person told the meeting agent "no thanks". */
@@ -83,7 +81,6 @@ export function initialState(): MeetingsState {
       `${id}:assigned:INAX-130`
     ]),
     selectedId: null,
-    pane: 'upcoming',
     composing: null,
     whisperDismissed: [],
     whisperHandled: [],
@@ -134,8 +131,7 @@ export function setViewer(viewerId: string): void {
     selectedId: null,
     composing: null,
     focus: null,
-    depth: 'brief',
-    pane: 'upcoming'
+    depth: 'brief'
   })
 }
 
@@ -157,6 +153,7 @@ export function unreadBotItemCount(state: MeetingsState): number {
 }
 
 export type ScheduleInput = MeetingDraft & {
+  task?: Meeting['task']
   originConversationId: string | null
   startNow: boolean
   whisperMessageId?: string

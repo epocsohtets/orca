@@ -46,13 +46,6 @@ export function dateKey(timestamp: number): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
-/** The Monday-to-Friday days of the week holding `day`, moved by `weekOffset` weeks. */
-export function workWeek(day: number, weekOffset: number): number[] {
-  const start = midnight(day)
-  const monday = addDays(start, 1 - new Date(start).getDay() + weekOffset * 7)
-  return [0, 1, 2, 3, 4].map((index) => addDays(monday, index))
-}
-
 export const sameDay = (a: number, b: number): boolean => midnight(a) === midnight(b)
 
 /** Whole days from `from` to `to` by local date. */

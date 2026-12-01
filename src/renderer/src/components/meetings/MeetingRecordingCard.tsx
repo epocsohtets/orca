@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Circle, Square } from 'lucide-react'
-import { useTranslate } from '@/i18n/use-translate'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { HomeCard } from '@/components/home/HomeCard'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
@@ -22,6 +22,16 @@ export function useElapsedSeconds(startedAt: number | null): number {
     return installWindowVisibilityInterval({ run: () => setNow(Date.now()), intervalMs: 1000 })
   }, [startedAt])
   return startedAt === null ? 0 : (now - startedAt) / 1000
+}
+
+/** Ends the recording; the minutes go out only as a mail the host opens in Outlook and sends there. */
+export function endRecording(t: Translate, meetingId: string): void {
+  stopRecording(meetingId)
+  const { meetings, viewerId } = useMeetings.getState()
+  const ended = meetings.find((entry) => entry.id === meetingId)
+  if (ended?.minutes) {
+    openMailDraft(meetingMinutesMail(t, ended, ended.minutes, viewerId))
+  }
 }
 
 /** Before the minutes exist: the recording, which only the host starts and ends. */
@@ -82,15 +92,7 @@ export function MeetingRecordingCard({
             type="button"
             size="sm"
             data-meeting-record="stop"
-            onClick={() => {
-              stopRecording(meeting.id)
-              // The minutes go out only as a mail the host opens in Outlook and sends there.
-              const { meetings, viewerId } = useMeetings.getState()
-              const ended = meetings.find((entry) => entry.id === meeting.id)
-              if (ended?.minutes) {
-                openMailDraft(meetingMinutesMail(t, ended, ended.minutes, viewerId))
-              }
-            }}
+            onClick={() => endRecording(t, meeting.id)}
           >
             <Square className="size-3 fill-current" aria-hidden />
             {t('meetings.recording.stop', 'End recording')}

@@ -54,6 +54,8 @@ export type Meeting = {
   originConversationId: string | null
   outline: string
   materials: MeetingMaterial[]
+  /** The task whose chat the meeting was made from, with its 조직과제 when it has one. */
+  task?: { id: string; title: string; orgTask?: string }
   /** The project the meeting belongs to; its colour dot is the same one Home and Tasks draw. None on real inAX. */
   project?: HomeProjectId
   recordingStartedAt: number | null

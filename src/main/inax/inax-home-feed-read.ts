@@ -1,6 +1,7 @@
 // What Home reads from inAX besides my tasks: the calendar, my recently changed tasks' history and comments,
 // my notifications and Pola's threads. Read only.
 import type {
+  InaxCalendarEvent,
   InaxComment,
   InaxFieldChange,
   InaxHomeFeed,
@@ -66,6 +67,18 @@ async function fieldChanges(
   }))
 }
 
+/** My calendar from `startMs` up to `endMs`. Read only. */
+export async function readInaxCalendar(
+  api: Pick<InaxFeedCalls, 'get'>,
+  startMs: number,
+  endMs: number
+): Promise<InaxCalendarEvent[]> {
+  const data = await api.get<{ events?: RawEvent[] }>(
+    `/api/calendar/events?start=${seoulWallClock(startMs)}&end=${seoulWallClock(endMs)}`
+  )
+  return (data?.events ?? []).map(toEvent).filter((event) => Number.isFinite(event.startAt))
+}
+
 /**
  * Calendar from today to a week ahead, the history and comments of my recently changed tasks, my
  * notifications and Pola's threads. Read only; a part inAX refuses stays empty and the rest still shows.
@@ -83,14 +96,7 @@ export async function readInaxHomeFeed(
     .slice(0, FEED_TASKS)
   const settled = <T>(work: Promise<T>, empty: T): Promise<T> => work.catch(() => empty)
   const [events, changes, comments, notifications, threads] = await Promise.all([
-    settled(
-      api
-        .get<{ events?: RawEvent[] }>(
-          `/api/calendar/events?start=${seoulWallClock(dayStart)}&end=${seoulWallClock(dayStart + 8 * DAY_MS)}`
-        )
-        .then((data) => (data?.events ?? []).map(toEvent)),
-      []
-    ),
+    settled(readInaxCalendar(api, dayStart, dayStart + 8 * DAY_MS), []),
     Promise.all(recent.map((task) => settled(fieldChanges(api, task.id, myMembershipId), []))),
     Promise.all(
       recent.map(
@@ -118,7 +124,7 @@ export async function readInaxHomeFeed(
     )
   ])
   return {
-    events: events.filter((event) => Number.isFinite(event.startAt)),
+    events,
     changes: changes.flat().filter((change) => Number.isFinite(change.createdAt)),
     comments: Object.fromEntries(comments),
     notifications: notifications.filter((entry) => Number.isFinite(entry.createdAt)),
