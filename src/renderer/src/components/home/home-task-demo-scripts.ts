@@ -53,7 +53,24 @@ function wikiScript(loop?: HomeTaskLoop): HomeLoopScript {
   }
 }
 
-function settlementResult(work: HomeLoopWork | undefined): { draft: string; note: string } {
+/** The parts of a settlement result a line can ask for alone, by the words that name them. */
+const SETTLEMENT_PARTS = [
+  ['categories', /분류/],
+  ['outliers', /이상/],
+  ['summary', /요약|총액|총합|전체 합계/]
+] as const
+type SettlementPart = (typeof SETTLEMENT_PARTS)[number][0]
+
+/** The parts `text` asks for; none when it names no part, which asks for the whole result. */
+export function settlementPartsAsked(text: string): SettlementPart[] {
+  return SETTLEMENT_PARTS.flatMap(([part, words]) => (words.test(text) ? [part] : []))
+}
+
+/** The settlement result as the agent says it; with `asked`, only what my line asked to see again. */
+export function settlementResult(
+  work: HomeLoopWork | undefined,
+  asked = ''
+): { draft: string; note: string } {
   if (!work) {
     return { draft: '업무 폴더의 엑셀 파일을 읽고 있습니다.', note: '' }
   }
@@ -68,21 +85,37 @@ function settlementResult(work: HomeLoopWork | undefined): { draft: string; note
     }
   }
   const s: SettlementSummary = work.settlement
-  const outliers =
-    s.outliers.length === 0
-      ? `이상값은 없습니다(${s.ruleText}).`
-      : `이상값 ${s.outliers.length}줄(${s.ruleText}):\n${s.outliers
-          .map(
-            (row) =>
-              `- ${row.date ? `${row.date} ` : ''}${row.category} 「${row.memo}」 ${won(row.amount)}: ${row.reason}`
-          )
-          .join('\n')}`
-  return {
-    draft: `**${s.sourceName.replace(/\.xlsx$/i, '')} 정리**\n\n${agentFileLink(s.sourceName, s.resultPath.replace(/[^\\/]+$/, s.sourceName))}의 ${s.rowCount}줄을 읽었습니다. 합계는 ${won(s.total)}입니다.\n\n분류별 합계:\n${s.categories
+  const count = s.categories.reduce((sum, entry) => sum + entry.count, 0)
+  const beside = (name: string): string =>
+    agentFileLink(name, s.resultPath.replace(/[^\\/]+$/, name))
+  // The folder's summary sheet beside the line list: the same expenses must come to the same count and sum.
+  const check = !s.check
+    ? ''
+    : s.check.count === count && s.check.total === s.total
+      ? ` ${beside(s.check.sourceName)}의 ${s.check.count}건, ${won(s.check.total)}과 같습니다.`
+      : ` ${beside(s.check.sourceName)}에는 ${s.check.count}건, ${won(s.check.total)}으로 적혀 있어 서로 다릅니다.`
+  const parts: Record<SettlementPart, string> = {
+    summary: `${beside(s.sourceName)}의 ${s.rowCount}줄${s.counted ? `(${count}건)` : ''}을 읽었습니다. 합계는 ${won(s.total)}입니다.${check}`,
+    categories: `분류별 합계:\n${s.categories
       .map((entry) => `- ${entry.name} ${entry.count}건 ${won(entry.sum)}`)
-      .join(
-        '\n'
-      )}\n\n${outliers}\n\n정리 파일 ${agentFileLink(s.resultName, s.resultPath)}를 업무 폴더에 두었습니다.`,
+      .join('\n')}`,
+    outliers: s.counted
+      ? '분류마다 한 줄로 합친 표라서 이상값은 찾지 않았습니다.'
+      : s.outliers.length === 0
+        ? `이상값은 없습니다(${s.ruleText}).`
+        : `이상값 ${s.outliers.length}줄(${s.ruleText}):\n${s.outliers
+            .map(
+              (row) =>
+                `- ${row.date ? `${row.date} ` : ''}${row.category} 「${row.memo}」 ${won(row.amount)}: ${row.reason}`
+            )
+            .join('\n')}`
+  }
+  const only = settlementPartsAsked(asked)
+  return {
+    draft:
+      only.length > 0
+        ? only.map((part) => parts[part]).join('\n\n')
+        : `**${s.sourceName.replace(/\.xlsx$/i, '')} 정리**\n\n${parts.summary}\n\n${parts.categories}\n\n${parts.outliers}\n\n정리 파일 ${agentFileLink(s.resultName, s.resultPath)}를 업무 폴더에 두었습니다.`,
     note: `${s.sourceName}의 ${s.rowCount}줄을 정리했습니다. 합계 ${won(s.total)}, 이상값 ${s.outliers.length}줄${s.outliers.length ? `(${s.outliers.map((row) => `${row.memo} ${won(row.amount)}`).join(', ')})` : ''}. 검토를 부탁드립니다.`
   }
 }
@@ -101,7 +134,7 @@ function settlementScript(loop?: HomeTaskLoop): HomeLoopScript {
     output: '정산 자료 정리',
     note,
     // A line I write after the result runs the work again on the folder as it is now (home-task-demo-work).
-    followUp: (said) => settlementResult(said.work).draft
+    followUp: (said) => settlementResult(said.work, said.text).draft
   }
 }
 

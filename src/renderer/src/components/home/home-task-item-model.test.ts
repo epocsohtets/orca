@@ -1,7 +1,27 @@
 import { describe, expect, it } from 'vitest'
 import { botItemQuestionShape } from '../../../../shared/bots/bot-item-ask'
-import { homeItemAnswerWords, homeItemAnswerWrite } from './home-task-item-model'
+import { botItemQuestionPairing } from '../../../../shared/bots/bot-item-question-answers'
+import {
+  askData,
+  homeItemAnswerWords,
+  homeItemAnswerWrite,
+  myLine,
+  withIds
+} from './home-task-item-model'
 import type { HomeTask } from './home-board'
+
+describe('myLine', () => {
+  it('is not read as the answer to an ask the item still shows', () => {
+    const ask = { questions: [{ prompt: 'How far did this task get today?', options: [] }] }
+    const bot = { kind: 'bot' as const, botId: 'b', chatId: 'c' }
+    const events = withIds([
+      { kind: 'commented', actor: bot, data: askData(ask), at: 1 },
+      { kind: 'status', actor: bot, data: { from: null, to: 'needs_you' }, at: 1 },
+      myLine('Please take this task: 11월 정산 자료 제출', 5)
+    ])
+    expect(botItemQuestionPairing({ status: 'needs_you' }, events).replies.size).toBe(0)
+  })
+})
 
 describe('homeItemAnswerWrite', () => {
   it('saves each record line the comment answered, and leaves the rest', () => {

@@ -46,6 +46,12 @@ describe('scripted minutes of a meeting', () => {
     expect(cited.every((line) => turns.has(line.turnId))).toBe(true)
   })
 
+  it('count in the summary what the follow-up table holds: its rows, and the rows with an owner', () => {
+    expect(ops.minutes.summary.at(-1)).toBe('후속 업무 3건 중 2건의 담당자를 정했습니다.')
+    const two = sampleResult({ ...base, id: 'm4', title: '점검', outline: '1. 범위\n2. 일정' })
+    expect(two.minutes.summary.at(-1)).toBe('후속 업무 2건을 정했습니다.')
+  })
+
   it('share no sentence between two meetings, and never the old generic lines', () => {
     const texts = (result: typeof ops): string[] => [
       ...result.minutes.summary,

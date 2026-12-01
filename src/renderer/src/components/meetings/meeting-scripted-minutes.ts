@@ -104,10 +104,7 @@ export function scriptedMeetingResult(target: ScriptedMeeting): {
   const agenda = meetingAgendaLines(target)
   const material = target.materials?.[0]?.name
   const minutes: MeetingMinutes = {
-    summary: [
-      `${withParticle(agenda.join(', '), '을', '를')} 다뤘습니다.`,
-      `후속 업무 ${agenda.length}건을 정했습니다.`
-    ],
+    summary: [`${withParticle(agenda.join(', '), '을', '를')} 다뤘습니다.`, ''],
     decisions: [],
     topics: [],
     transcript: []
@@ -167,6 +164,12 @@ export function scriptedMeetingResult(target: ScriptedMeeting): {
       declined: false
     })
   })
+  // The numbers are the follow-up table's: its rows, and the rows with an owner, which are the tasks made.
+  const owned = followUps.filter((followUp) => followUp.suggestedOwnerId).length
+  minutes.summary[1] =
+    owned === followUps.length
+      ? `후속 업무 ${owned}건을 정했습니다.`
+      : `후속 업무 ${followUps.length}건 중 ${owned}건의 담당자를 정했습니다.`
   return { minutes, followUps }
 }
 

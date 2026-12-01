@@ -20,4 +20,8 @@ export type SettlementSummary = {
     reason: string
   }[]
   ruleText: string
+  /** The sheet is a summary with a count column: a row is many expenses, so no single amount can be out of line. */
+  counted?: boolean
+  /** The folder's summary sheet beside the line list read: what it says the same expenses come to. */
+  check?: { sourceName: string; count: number; total: number }
 }

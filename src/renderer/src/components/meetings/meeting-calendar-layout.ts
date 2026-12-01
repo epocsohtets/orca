@@ -74,9 +74,18 @@ export function shiftCalendar(view: CalendarView, anchor: number, step: number):
 export const startsOnDay = (entry: CalendarEntry, day: number): boolean =>
   entry.startsAt < addDays(day, 1) && Math.max(entry.endsAt, entry.startsAt + 1) > day
 
+/** One row of the hour grid. A block covers whole rows, so two blocks that share a row would cover each other. */
+export const ROW_MINUTES = 5
+/** The shortest a block is drawn: at the grid's scale, one title line that can be read and picked. */
+export const MIN_BLOCK_MINUTES = 15
+
 export type DaySegment = {
   entry: CalendarEntry
-  /** Minutes from this day's midnight, cut to the day: a meeting across midnight is one segment on each day. */
+  /**
+   * Minutes from this day's midnight, cut to the day: a meeting across midnight is one segment on each day.
+   * This is where the block is drawn: on whole rows, never shorter than MIN_BLOCK_MINUTES. The meeting's own
+   * times say when it was.
+   */
   from: number
   to: number
   /** Which of the `lanes` side-by-side places it takes among the meetings it overlaps. */
@@ -84,15 +93,18 @@ export type DaySegment = {
   lanes: number
 }
 
-/** The timed entries of one day, each beside the ones it overlaps. */
+/** The timed entries of one day, each beside the ones whose blocks it would cover. */
 export function daySegments(entries: readonly CalendarEntry[], day: number): DaySegment[] {
   const next = addDays(day, 1)
   const segments: DaySegment[] = entries
     .filter((entry) => !entry.allDay && startsOnDay(entry, day))
     .map((entry) => {
-      const from = Math.max(0, Math.round((entry.startsAt - day) / 60_000))
-      const to = entry.endsAt >= next ? 1440 : Math.round((entry.endsAt - day) / 60_000)
-      return { entry, from, to: Math.max(to, from + 5), lane: 0, lanes: 1 }
+      const start = Math.max(0, Math.round((entry.startsAt - day) / 60_000))
+      const end = entry.endsAt >= next ? 1440 : Math.round((entry.endsAt - day) / 60_000)
+      // A short meeting at the day's end keeps its whole block inside the day.
+      const from = Math.min(start - (start % ROW_MINUTES), 1440 - MIN_BLOCK_MINUTES)
+      const to = Math.ceil(end / ROW_MINUTES) * ROW_MINUTES
+      return { entry, from, to: Math.max(to, from + MIN_BLOCK_MINUTES), lane: 0, lanes: 1 }
     })
     .sort((a, b) => a.from - b.from || b.to - a.to)
   let cluster: DaySegment[] = []

@@ -2,13 +2,17 @@ import React, { useLayoutEffect, useRef } from 'react'
 import { useIntlLocale } from '@/i18n/use-translate'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
 import { cn } from '@/lib/class-names'
-import { daySegments, startsOnDay, type CalendarEntry } from './meeting-calendar-layout'
+import {
+  ROW_MINUTES,
+  daySegments,
+  startsOnDay,
+  type CalendarEntry
+} from './meeting-calendar-layout'
 import { BLOCK_CLASS, TimeBlock } from './MeetingCalendarBlock'
 import { useMeetingText } from './MeetingParts'
 import { sameDay } from './meeting-schedule'
 
-/** One grid row is five minutes and always this tall: an hour is the same height whatever its blocks say. */
-const ROW_MINUTES = 5
+/** One grid row (ROW_MINUTES) is always this tall: an hour is the same height whatever its blocks say. */
 const ROW_PX = 7
 const ROWS = 1440 / ROW_MINUTES
 const row = (minutes: number): number => Math.floor(minutes / ROW_MINUTES) + 1
@@ -189,7 +193,7 @@ export function TimeGrid({
             ) : null}
             {daySegments(entries, day).map(({ entry, from, to, lane, lanes }) => {
               const span = Math.max(1, Math.floor(LANE_TRACKS / lanes))
-              const [top, bottom] = [row(from), Math.max(row(from) + 1, row(to - 1) + 1)]
+              const [top, bottom] = [row(from), row(to - 1) + 1]
               return (
                 <TimeBlock
                   key={entry.id}

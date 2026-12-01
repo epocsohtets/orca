@@ -1,6 +1,9 @@
+import { mkdtemp, rm, utimes, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { readWorkbook, writeWorkbook } from './xlsx-workbook'
-import { summarizeSettlement } from './settlement-workbook'
+import { summarizeSettlement, summarizeSettlementFolder } from './settlement-workbook'
 
 describe('xlsx workbook', () => {
   it('reads back what it wrote: Hangul, XML characters, numbers and gaps', () => {
@@ -56,5 +59,41 @@ describe('xlsx workbook', () => {
       '분류별 합계',
       '이상값'
     ])
+  })
+
+  it('reads the line list before a newer summary sheet, and counts a summary sheet by its 건수', async () => {
+    const list = [
+      ['사용일', '분류', '사용처', '금액'],
+      ['2026-11-02', '식대', '점심', 12_000],
+      ['2026-11-03', '식대', '점심', 9_000],
+      ['2026-11-04', '교통비', '택시', 20_000]
+    ]
+    const sheet = [
+      ['분류', '건수', '금액'],
+      ['식대', 2, 21_000],
+      ['교통비', 1, 20_000],
+      ['합계', 3, 41_000]
+    ]
+    const folder = await mkdtemp(join(tmpdir(), 'settlement-'))
+    try {
+      const rule = { kind: 'over', won: 15_000 } as const
+      await writeFile(join(folder, '정산서.xlsx'), writeWorkbook([{ name: 's', rows: sheet }]))
+      const alone = await summarizeSettlementFolder(folder, rule)
+      expect(alone?.categories).toEqual([
+        { name: '식대', count: 2, sum: 21_000 },
+        { name: '교통비', count: 1, sum: 20_000 }
+      ])
+      expect([alone?.total, alone?.counted, alone?.outliers]).toEqual([41_000, true, []])
+
+      const listPath = join(folder, '카드 내역.xlsx')
+      await writeFile(listPath, writeWorkbook([{ name: 's', rows: list }]))
+      await utimes(listPath, new Date(0), new Date(0))
+      const both = await summarizeSettlementFolder(folder, rule)
+      expect(both?.sourceName).toBe('카드 내역.xlsx')
+      expect(both?.outliers.map((row) => row.memo)).toEqual(['택시'])
+      expect(both?.check).toEqual({ sourceName: '정산서.xlsx', count: 3, total: 41_000 })
+    } finally {
+      await rm(folder, { recursive: true, force: true })
+    }
   })
 })

@@ -24,12 +24,20 @@ function dateLabel(value: Cell): string {
 const amountOf = (value: Cell): number =>
   typeof value === 'number' ? value : Number(String(value ?? '').replace(/[^\d.-]/g, '')) || 0
 
-/** Reads a settlement sheet: sums per category, flags the amounts out of line, writes the result beside it. */
-export function summarizeSettlement(
+type SettlementRow = {
+  line: number
+  date: string
+  category: string
+  memo: string
+  amount: number
+  count: number
+}
+
+/** A settlement sheet's expense rows; `counted` when it is a summary whose rows each carry a count (건수). */
+function readSettlementRows(
   sourceName: string,
-  bytes: Uint8Array,
-  rule: SettlementOutlierRule
-): { summary: Omit<SettlementSummary, 'resultPath'>; result: Uint8Array } {
+  bytes: Uint8Array
+): { rows: SettlementRow[]; counted: boolean; dated: boolean } {
   const sheet = readWorkbook(bytes).find((entry) => entry.rows.some((row) => row.length > 1))
   if (!sheet) {
     throw new Error(`${sourceName}에 읽을 표가 없습니다.`)
@@ -42,6 +50,8 @@ export function summarizeSettlement(
   const categoryCol = pick(header, ['분류', '구분', '카테고리', '항목', '계정'])
   const dateCol = pick(header, ['일자', '날짜', '사용일'])
   const memoCol = pick(header, ['내용', '적요', '사용처', '거래처', '내역'])
+  // A summary sheet says how many expenses each of its rows stands for.
+  const countCol = pick(header, ['건수'])
   if (amountCol < 0 || categoryCol < 0) {
     throw new Error(`${sourceName}에서 금액 열이나 분류 열을 찾지 못했습니다.`)
   }
@@ -51,20 +61,33 @@ export function summarizeSettlement(
       date: dateCol < 0 ? '' : dateLabel(row[dateCol]),
       category: String(row[categoryCol] ?? '').trim() || '분류 없음',
       memo: memoCol < 0 ? '' : String(row[memoCol] ?? '').trim(),
-      amount: amountOf(row[amountCol])
+      amount: amountOf(row[amountCol]),
+      count: countCol < 0 ? 1 : amountOf(row[countCol]) || 1
     }))
-    .filter((row) => row.amount !== 0)
+    // A sheet's own total row is not an expense.
+    .filter((row) => row.amount !== 0 && !/^(합계|총계|총합계|소계|계)$/.test(row.category))
+  return { rows, counted: countCol >= 0, dated: dateCol >= 0 }
+}
+
+/** Reads a settlement sheet: sums per category, flags the amounts out of line, writes the result beside it. */
+export function summarizeSettlement(
+  sourceName: string,
+  bytes: Uint8Array,
+  rule: SettlementOutlierRule
+): { summary: Omit<SettlementSummary, 'resultPath'>; result: Uint8Array } {
+  const { rows, counted } = readSettlementRows(sourceName, bytes)
   const byCategory = new Map<string, { count: number; sum: number }>()
   for (const row of rows) {
     const entry = byCategory.get(row.category) ?? { count: 0, sum: 0 }
-    byCategory.set(row.category, { count: entry.count + 1, sum: entry.sum + row.amount })
+    byCategory.set(row.category, { count: entry.count + row.count, sum: entry.sum + row.amount })
   }
   const categories = [...byCategory]
     .map(([name, { count, sum }]) => ({ name, count, sum }))
     .sort((a, b) => b.sum - a.sum)
   const totals = new Map(categories.map((entry) => [entry.name, entry]))
   // Against the other rows of its category, so a large amount does not raise the bar it is measured by.
-  const outliers = rows.flatMap((row) => {
+  const outliers = (counted ? [] : rows).flatMap(({ line, date, category, memo, amount }) => {
+    const row = { line, date, category, memo, amount }
     const { count, sum } = totals.get(row.category) ?? { count: 1, sum: row.amount }
     const others = count > 1 ? Math.round((sum - row.amount) / (count - 1)) : 0
     const flagged =
@@ -84,6 +107,7 @@ export function summarizeSettlement(
       : []
   })
   const total = rows.reduce((sum, row) => sum + row.amount, 0)
+  const count = rows.reduce((sum, row) => sum + row.count, 0)
   const ruleText =
     rule.kind === 'average'
       ? `같은 분류 다른 줄 평균의 ${rule.times}배를 넘는 금액`
@@ -107,7 +131,7 @@ export function summarizeSettlement(
         rows: [
           ['분류', '건수', '합계(원)'],
           ...categories.map((entry): Cell[] => [entry.name, entry.count, entry.sum]),
-          ['합계', rows.length, total]
+          ['합계', count, total]
         ]
       },
       {
@@ -142,24 +166,59 @@ export function summarizeSettlement(
       total,
       categories,
       outliers,
-      ruleText
+      ruleText,
+      ...(counted ? { counted } : {})
     },
     result
   }
 }
 
-/** The newest workbook a person put in the folder: not one this step wrote, not Excel's lock file. */
-async function sourceWorkbook(folder: string): Promise<string | null> {
+/**
+ * The workbook to read among those a person put in the folder (not one this step wrote, not Excel's lock file):
+ * the one that holds the expenses line by line, before a summary of them; of the same kind, the newest. With it,
+ * the folder's summary sheet when the one read is a line list.
+ */
+async function sourceWorkbooks(
+  folder: string
+): Promise<{ name: string; bytes: Uint8Array; check?: SettlementSummary['check'] } | null> {
   const names = (await readdir(folder)).filter(
     (name) =>
       /\.xlsx$/i.test(name) &&
       !name.startsWith('~$') &&
       !basename(name, extname(name)).endsWith(RESULT_SUFFIX)
   )
-  const dated = await Promise.all(
-    names.map(async (name) => ({ name, at: (await stat(join(folder, name))).mtimeMs }))
+  const books = await Promise.all(
+    names.map(async (name) => {
+      const path = join(folder, name)
+      const [bytes, { mtimeMs }] = await Promise.all([readFile(path), stat(path)])
+      try {
+        return { name, bytes, at: mtimeMs, ...readSettlementRows(name, bytes) }
+      } catch {
+        // Not a settlement sheet: read only when nothing else is there, and its error is then the answer.
+        return { name, bytes, at: mtimeMs, rows: null, counted: false, dated: false }
+      }
+    })
   )
-  return dated.sort((a, b) => b.at - a.at)[0]?.name ?? null
+  const rank = (book: (typeof books)[number]): number =>
+    !book.rows ? 0 : book.counted ? 1 : book.dated ? 3 : 2
+  const [source] = books.toSorted((a, b) => rank(b) - rank(a) || b.at - a.at)
+  if (!source) {
+    return null
+  }
+  const summary = source.counted ? undefined : books.find((book) => book.rows && book.counted)
+  return {
+    name: source.name,
+    bytes: source.bytes,
+    ...(summary?.rows
+      ? {
+          check: {
+            sourceName: summary.name,
+            count: summary.rows.reduce((sum, row) => sum + row.count, 0),
+            total: summary.rows.reduce((sum, row) => sum + row.amount, 0)
+          }
+        }
+      : {})
+  }
 }
 
 /** The task agent's settlement step: reads the folder's workbook and writes its result beside it. */
@@ -167,12 +226,12 @@ export async function summarizeSettlementFolder(
   folder: string,
   rule: SettlementOutlierRule
 ): Promise<SettlementSummary | null> {
-  const name = await sourceWorkbook(folder)
-  if (!name) {
+  const source = await sourceWorkbooks(folder)
+  if (!source) {
     return null
   }
-  const { summary, result } = summarizeSettlement(name, await readFile(join(folder, name)), rule)
+  const { summary, result } = summarizeSettlement(source.name, source.bytes, rule)
   const resultPath = join(folder, summary.resultName)
   await writeFile(resultPath, result)
-  return { ...summary, resultPath }
+  return { ...summary, resultPath, ...(source.check ? { check: source.check } : {}) }
 }

@@ -147,6 +147,14 @@ export const ME: BotItemActor = { kind: 'owner' }
 /** A colleague's comment on inAX: named by the event's `authorName`. */
 export const INAX_PERSON: BotItemActor = { kind: 'bot', botId: 'inax-person', chatId: '' }
 
+/**
+ * A line I wrote in the task's conversation (my hand-over, a line in its chat): a comment of its own. An ask the
+ * item still shows is not answered by it; my answers are the lines `homeAnsweredLine` writes.
+ */
+export function myLine(text: string, at: number, extra: Record<string, unknown> = {}): Draft {
+  return { kind: 'commented', actor: ME, data: { text, ...extra, plain: true }, at }
+}
+
 export function askData(ask: BotItemAsk): Record<string, unknown> {
   return { text: botItemAskText(ask), ask }
 }

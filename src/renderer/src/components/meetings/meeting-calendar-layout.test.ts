@@ -36,6 +36,19 @@ describe('meeting calendar layout', () => {
     ])
   })
 
+  it('draws a one-minute meeting as a block that holds a title line, beside the one right after it', () => {
+    const entries = [
+      entry('first', at(2, 13, 59), at(2, 14)),
+      entry('second', at(2, 14), at(2, 14, 1)),
+      entry('last', at(2, 23, 58), at(2, 23, 59))
+    ]
+    expect(
+      daySegments(entries, at(2, 0)).map(
+        (s) => `${s.entry.id} ${s.from}-${s.to} ${s.lane + 1}/${s.lanes}`
+      )
+    ).toEqual(['first 835-850 1/2', 'second 840-855 2/2', 'last 1425-1440 1/1'])
+  })
+
   it('shows a month as whole Monday-to-Sunday weeks', () => {
     const days = calendarDays('month', at(1, 9))
     expect(days.length).toBe(35)

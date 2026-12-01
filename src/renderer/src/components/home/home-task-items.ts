@@ -25,6 +25,7 @@ import {
   ME,
   INAX_PERSON,
   askData,
+  myLine,
   taskItemUid,
   type Draft,
   type HomeItemAnswer,
@@ -135,6 +136,8 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
         actor: note.by === 'me' ? ME : note.by === 'person' ? INAX_PERSON : bot,
         data: {
           text: note.text,
+          // My line on the task is a comment of its own (as `myLine`), never the answer to an ask the item shows.
+          ...(note.by === 'me' ? { plain: true } : {}),
           ...(requestId ? { requestId } : {}),
           ...(note.author ? { authorName: note.author } : {})
         },
@@ -176,11 +179,17 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
       const askAt = homeLoopQuestionAt(loop)
       // The conversation as the chat tab has it: my hand-over, the agent's plan, its reply to each line I wrote.
       if (!homeLoopHandedByLine(loop)) {
+        // before the status move it caused
+        drafts.push(myLine(homeLoopKickoff(t, task.title), loop.startedAt - 1))
+      }
+      // Starting moved an inAX task still to do to 진행 중 (startHomeLoop): the history has that move as the chat
+      // does, and an ask shown before it stops waiting.
+      if (task.inaxStatus && !loop.keepStatus && task.statusAt !== loop.startedAt) {
         drafts.push({
-          kind: 'commented',
+          kind: 'status',
           actor: ME,
-          data: { text: homeLoopKickoff(t, task.title) },
-          at: loop.startedAt - 1 // before the status move it caused
+          data: { from: null, to: 'working' },
+          at: loop.startedAt
         })
       }
       drafts.push({
@@ -230,12 +239,7 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
       const followUps = homeLoopFollowUps(loop)
       for (const said of loop.said) {
         if (!(task.notes ?? []).some((note) => note.at === said.at)) {
-          drafts.push({
-            kind: 'commented',
-            actor: ME,
-            data: { text: said.text },
-            at: said.at
-          })
+          drafts.push(myLine(said.text, said.at))
         }
         // The agent's step for a line I wrote after its result, as the chat has it.
         const stepAt = said.at + HOME_LOOP_FOLLOW_UP_MS
