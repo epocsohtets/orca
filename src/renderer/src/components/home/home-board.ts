@@ -67,6 +67,8 @@ export type HomeTask = {
   report?: string
   /** Its status on inAX; set for every task once the board is built. */
   status?: InaxStatus
+  /** An inAX task's body, as markdown. */
+  body?: string
   /** inAX's own status value, for a task read from inAX: the board's column, mapped or not. */
   inaxStatus?: string
   /** When inAX last changed the task, for a task read from inAX. */

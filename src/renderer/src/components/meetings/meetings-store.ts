@@ -6,6 +6,7 @@ import { createMyInaxTask, meetingAskTime } from './meeting-inax-signed-in'
 import { MEETING_PEOPLE, MAKO } from './meeting-people'
 import { answerQuestion, botItemsFor, nextInaxTaskId } from './meeting-rules'
 import { askAnswersFor, sampleResult, seedMeetings } from './meeting-sample-seed'
+import { fitTranscript } from './meeting-scripted-minutes'
 import { scenarioDay } from './meeting-schedule'
 import type {
   Meeting,
@@ -214,7 +215,8 @@ export function stopRecording(id: string): void {
     // the recording did. The calendar then shows it as over, not as going on.
     const startsAt = Math.min(m.startsAt, scenarioMoment(m.recordingStartedAt ?? Date.now()))
     const endsAt = Math.max(startsAt + MINUTE, scenarioNow())
-    return { recordingStartedAt: null, minutesSentAt: endsAt, startsAt, endsAt, ...result }
+    const minutes = fitTranscript(result.minutes, (endsAt - startsAt) / 1000)
+    return { ...result, recordingStartedAt: null, minutesSentAt: endsAt, startsAt, endsAt, minutes }
   })
   set({ depth: 'brief' })
   // What the meeting settled is work from this moment: nobody is asked to confirm it.

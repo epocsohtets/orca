@@ -7,6 +7,8 @@ export type Task = {
   dueDate: string | null
   updatedAt: string
   createdAt?: string
+  /** The body as inAX renders it back: paragraphs joined, a blank line between checklist lines. */
+  descriptionMarkdown?: string
   organizationTaskId?: string | null
   organizationTaskTitle?: string | null
   organizationTaskReferenceState?: string | null

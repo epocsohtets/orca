@@ -1,6 +1,9 @@
 import type { IncomingMessage } from 'node:http'
 import type { Task } from './fake-inax-seed.test-fixture'
 
+// The server file is at its line limit: it takes the seeded bodies through here.
+export { withBodies } from './fake-inax-task-bodies.test-fixture'
+
 export async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = []
   for await (const chunk of req) {

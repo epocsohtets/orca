@@ -248,6 +248,7 @@ type RawTask = {
   createdAt?: string | null
   requester?: { displayName?: string } | null
   labels?: { name?: string }[]
+  descriptionMarkdown?: string | null
   organizationTaskId?: string | null
   organizationTaskTitle?: string | null
 }
@@ -273,6 +274,7 @@ function toTask(raw: RawTask): InaxTask {
     createdAt: isoOrNull(raw.createdAt),
     requester: raw.requester?.displayName ?? null,
     labels: (raw.labels ?? []).flatMap((label) => (label.name ? [label.name] : [])),
+    description: raw.descriptionMarkdown || null,
     organizationTask:
       raw.organizationTaskId && raw.organizationTaskTitle
         ? { id: raw.organizationTaskId, title: raw.organizationTaskTitle }

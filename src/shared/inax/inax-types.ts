@@ -25,6 +25,8 @@ export type InaxTask = {
   createdAt?: string | null
   requester: string | null
   labels: string[]
+  /** The body as inAX renders it to markdown (`descriptionMarkdown`), when it has one. */
+  description?: string | null
   /** The organization task (조직과제) this task is linked to, when it is. */
   organizationTask: { id: string; title: string } | null
 }

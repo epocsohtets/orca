@@ -137,7 +137,11 @@ export async function loadInaxTasks(): Promise<void> {
 
 function replaceTask(next: InaxTask): void {
   useInaxStore.setState((state) => ({
-    tasks: state.tasks?.map((task) => (task.id === next.id ? next : task)) ?? null
+    // A write's answer may come without the body: the one the list gave stays.
+    tasks:
+      state.tasks?.map((task) =>
+        task.id === next.id ? { ...next, description: next.description ?? task.description } : task
+      ) ?? null
   }))
 }
 

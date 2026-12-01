@@ -478,6 +478,14 @@
     "reason": "PoC demo task scripts (Korean), written for the demo's Korean inAX tasks."
   },
   {
+    "filePath": "src/renderer/src/components/home/home-task-body-script.ts",
+    "reason": "PoC task script made from an inAX task's Korean body (Korean), as the demo scripts."
+  },
+  {
+    "filePath": "src/renderer/src/components/meetings/meeting-scripted-minutes.ts",
+    "reason": "PoC scripted minutes made from a meeting's Korean agenda (Korean), shown as data."
+  },
+  {
     "filePath": "src/renderer/src/components/home/home-task-demo-work.ts",
     "reason": "PoC demo task step (Korean), as its scripts."
   }

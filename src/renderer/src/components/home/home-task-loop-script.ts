@@ -12,6 +12,7 @@ import {
   type InaxStatus
 } from './home-task-loop'
 import { homeDemoTaskScript } from './home-task-demo-scripts'
+import { homeTaskBodyScript } from './home-task-body-script'
 
 // shortcut: no agent runs behind a task on this build, so the task's agent speaks from this script; replace it
 // with a real agent session when one can read the task and ask through the item ask.
@@ -186,12 +187,18 @@ export function buildHomeLoopScript(
   }
   // A sample task with a draft of its own: what the agent would really bring back for it.
   const own = SAMPLE_DRAFTS[task.id]
-  // Any other task: a draft named after the task, so every task an agent starts reaches a result.
-  // Written for me is the plain case and says nothing; written for the team says so.
-  const reader = second
-    ? `${t('taskLoop.script.readerTeam', 'Written for the project team to read.')}\n\n`
-    : ''
+  // Any other task: a script made from the task itself (its inAX body, or its title).
+  const script = homeTaskBodyScript(t, task, loop)
+  if (!own) {
+    // A result that was written shows as kept, as a demo task's does.
+    return { ...script, draft: loop?.work?.text ?? script.draft }
+  }
+  const reader =
+    loop?.answer?.choiceId === 'b'
+      ? `${t('taskLoop.script.readerTeam', 'Written for the project team to read.')}\n\n`
+      : ''
   return {
+    ...script,
     plan: t(
       'taskLoop.script.plan',
       'This is how I will do it.\n\n1. Read the task description and what is attached to it.\n2. Write the draft of “{{title}}”.\n3. Attach the draft to this conversation and to the task.',
@@ -199,26 +206,10 @@ export function buildHomeLoopScript(
     ),
     question: t('taskLoop.script.question', 'Who should the draft be written for?'),
     choices: [
-      {
-        id: 'a',
-        label: t('taskLoop.script.choiceA', 'For me'),
-        recommended: true
-      },
+      { id: 'a', label: t('taskLoop.script.choiceA', 'For me'), recommended: true },
       { id: 'b', label: t('taskLoop.script.choiceB', 'For the project team') }
     ],
-    draft: own
-      ? `${reader}${own(t)}`
-      : `${t('taskLoop.script.draft', '**{{title}} (draft)**', { title: task.title })}\n\n${reader}${t(
-          'taskLoop.script.draftBody',
-          '1. Settled: the scope and the due date in the task description.\n2. Left to do: check the material, finish the draft, share it, in that order.\n3. To check before it goes out: who receives it, and the numbers.'
-        )}`,
-    output: t('taskLoop.script.output', '{{title}} (draft)', {
-      title: task.title
-    }),
-    next: '',
-    note: t('taskLoop.script.note', 'Wrote the draft of “{{title}}”. Please review it.', {
-      title: task.title
-    })
+    draft: `${reader}${own(t)}`
   }
 }
 

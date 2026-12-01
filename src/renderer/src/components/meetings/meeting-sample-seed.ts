@@ -1,5 +1,6 @@
 import { DAEUN, HYUNWOO, JIHO, MINA, MAKO } from './meeting-people'
 import { addWorkingDays, atTime, dateKey } from './meeting-schedule'
+import { scriptedAskAnswers, scriptedMeetingResult } from './meeting-scripted-minutes'
 import type {
   Meeting,
   MeetingAskAnswer,
@@ -36,71 +37,10 @@ const meeting = (
   ...patch
 })
 
-const GENERIC_ASKS: MeetingAskAnswer[] = [
-  {
-    keywords: ['결정', '정리', '공유'],
-    answer: '논의한 내용을 한 장으로 정리해 공유하기로 했습니다.',
-    turnId: 't3'
-  }
-]
-
-/** The prepared minutes a simulated recording produces for a meeting that is not the promotion one. */
-function genericMinutes(hostId: string, otherId: string, title?: string): MeetingMinutes {
-  return {
-    summary: [
-      title ? `「${title}」에서 다룰 범위를 정했습니다.` : '오늘 다룬 안건의 범위를 정했습니다.',
-      '논의한 내용은 한 장으로 정리해 공유하고, 다음 일정은 따로 잡습니다.'
-    ],
-    decisions: [{ text: '논의한 내용을 한 장으로 정리해 공유합니다.', turnId: 't3' }],
-    topics: [
-      {
-        title: '안건',
-        points: [
-          { text: '이번에는 범위를 좁혀 급한 것부터 다룹니다.', turnId: 't2' },
-          { text: '다음 일정은 정리한 문서를 보고 잡습니다.', turnId: 't5' }
-        ]
-      }
-    ],
-    transcript: [
-      {
-        id: 't1',
-        at: 6,
-        speakerId: hostId,
-        text: '시간이 짧으니 오늘은 급한 것부터 정하겠습니다.'
-      },
-      {
-        id: 't2',
-        at: 70,
-        speakerId: otherId,
-        text: '범위를 좁히면 이번 주 안에 끝낼 수 있습니다.'
-      },
-      {
-        id: 't3',
-        at: 141,
-        speakerId: hostId,
-        text: '그럼 오늘 논의한 내용은 제가 한 장으로 정리해서 공유하겠습니다.'
-      },
-      {
-        id: 't4',
-        at: 203,
-        speakerId: otherId,
-        text: '저는 필요한 자료를 모아서 내일까지 드리겠습니다.'
-      },
-      {
-        id: 't5',
-        at: 268,
-        speakerId: hostId,
-        text: '좋습니다. 다음 일정은 정리한 문서를 보고 잡죠.'
-      }
-    ]
-  }
-}
-
 /** What the simulated recording turns into when it stops. */
 export function sampleResult(
-  target: Pick<Meeting, 'id' | 'sample' | 'hostId' | 'attendeeIds' | 'startsAt'> & {
-    title?: string
-  }
+  target: Pick<Meeting, 'id' | 'sample' | 'hostId' | 'attendeeIds' | 'startsAt'> &
+    Partial<Pick<Meeting, 'title' | 'outline' | 'materials'>>
 ): { minutes: MeetingMinutes; followUps: MeetingFollowUp[] } {
   const followUp = (
     index: number,
@@ -117,27 +57,19 @@ export function sampleResult(
   if (target.sample === 'promo') {
     return { minutes: PROMO_MINUTES, followUps: PROMO_FOLLOW_UPS.map((row, i) => followUp(i, row)) }
   }
-  const otherId = target.attendeeIds[0] ?? target.hostId
-  const rows: [string, string, string | null, number][] = [
-    ['논의한 내용을 한 장으로 정리해 공유', 't3', target.hostId, 1],
-    ['필요한 자료를 모아서 전달', 't4', otherId, 1],
-    // Said without a name or a date: the one the host settles at day end.
-    ['다음 일정 조율', 't5', null, 3]
-  ]
-  return {
-    minutes: genericMinutes(target.hostId, otherId, target.title),
-    followUps: rows.map((row, i) => followUp(i, row))
-  }
+  return scriptedMeetingResult(target)
 }
 
-export function askAnswersFor(target: Pick<Meeting, 'id' | 'sample'>): MeetingAskAnswer[] {
+export function askAnswersFor(
+  target: Pick<Meeting, 'id' | 'sample' | 'minutes'>
+): MeetingAskAnswer[] {
   return target.sample === 'promo'
     ? PROMO_ASK_ANSWERS
     : target.id === 'newsletter-review'
       ? NEWSLETTER_ASKS
       : target.id === 'weekly'
         ? WEEKLY_ASKS
-        : GENERIC_ASKS
+        : scriptedAskAnswers(target)
 }
 
 export function askSuggestionsFor(target: Pick<Meeting, 'id' | 'sample'>): string[] {

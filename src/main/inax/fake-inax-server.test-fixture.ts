@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net'
 import { FEED, ORG_TASKS, bulkTasks, linked, type Task } from './fake-inax-seed.test-fixture'
 import { teamRoute } from './fake-inax-team-routes.test-fixture'
 import { TEAM_THREADS } from './fake-inax-team-seed.test-fixture'
-import { createFakeTask, readJson } from './fake-inax-task-create.test-fixture'
+import { createFakeTask, readJson, withBodies } from './fake-inax-task-create.test-fixture'
 
 // A local stand-in for the inAX classic API, shaped from what @inax/task-mcp 0.3.0 sends and reads: Bearer token,
 // { success, data, errorCode, message } envelopes, the task list as one array, comment threads with block bodies.
@@ -30,7 +30,7 @@ export type FakeInaxWrite = { kind: 'status' | 'comment' | 'create'; taskId: str
 function seed(): { tasks: Task[]; threads: Record<string, Thread[]> } & typeof FEED {
   const day = (n: number): string => new Date(Date.UTC(2026, 10, 30 + n)).toISOString().slice(0, 10)
   return {
-    tasks: [
+    tasks: withBodies([
       {
         id: 't-1',
         title: '고객 문의 답변 템플릿 정리',
@@ -81,7 +81,7 @@ function seed(): { tasks: Task[]; threads: Record<string, Thread[]> } & typeof F
         dueDate: day(1),
         updatedAt: '2026-11-28T03:00:00Z'
       }
-    ],
+    ]),
     ...structuredClone(FEED),
     threads: {
       't-2': [
