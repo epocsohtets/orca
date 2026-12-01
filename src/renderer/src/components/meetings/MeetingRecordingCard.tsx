@@ -31,7 +31,8 @@ export function endRecording(t: Translate, meetingId: string): void {
     const { meetings, viewerId, selectedId } = useMeetings.getState()
     const ended = meetings.find((entry) => entry.id === meetingId)
     // Only on the meeting's own page: a mail sheet opening over another page would come from nowhere.
-    if (written && ended?.minutes && selectedId === meetingId) {
+    // With nobody else in the meeting there is nobody to send to: 메일 stays an action on the minutes.
+    if (written && ended?.minutes && selectedId === meetingId && ended.attendeeIds.length > 0) {
       openMailDraft(meetingMinutesMail(t, ended, ended.minutes, viewerId))
     }
   })

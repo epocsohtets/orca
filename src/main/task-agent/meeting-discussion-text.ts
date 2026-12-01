@@ -25,7 +25,7 @@ export function meetingDiscussionPrompt(
     '',
     '- 사전 개요의 줄을 하나씩, 그 줄이 말하는 내용으로 다룹니다. 줄이 질문이면 그 질문의 답을 찾아가고, 명사구면 그 주제의 현황과 쟁점을 말하고, 서술문이면 그 일을 어떻게 할지 말합니다. 개요가 없으면 제목이 뜻하는 일을 다룹니다.',
     '- 회의 자료에 내용이 있으면 그 안의 항목 이름과 수치를 발언에서 실제로 씁니다. 표의 합계나 개수를 말할 때는 「자료에서 센 값」에 적힌 값을 씁니다.',
-    '- 날짜의 요일은 위 달력에서 읽습니다. 세어서 맞추지 않습니다.',
+    '- 날짜의 요일은 위 달력에서 읽습니다. 세어서 맞추지 않습니다. 회의가 시작한 시각보다 앞선 때(오후 회의에서 「오늘 오전」)에 할 일을 잡지 않습니다.',
     '- 아는 것은 위에 적힌 것뿐입니다: 제목, 참석자와 그 역할, 사전 개요의 낱말, 회의가 나온 업무와 그 본문, 자료. 이것들에서 논의를 구체적으로 끌어냅니다. 개요의 줄에 든 낱말(무엇을, 누구의, 언제의)을 그대로 받아, 그 일을 맡은 역할의 사람이 자기 일로 말합니다. 업무 본문의 체크리스트와 완료 기준이 있으면 그 항목을 두고 말합니다.',
     '- 위에 없는 사실은 지어내지 않습니다: 건수, 금액, 비율 같은 수치, 참석자가 아닌 사람의 이름, 이미 일어난 일의 날짜, 제품이나 거래처의 이름. 그런 사실이 필요한 대목에서는 사람들이 「그 수치는 지금 없다」고 말하고, 누가 언제까지 확인할지를 정합니다. 앞으로 할 일의 기한은 말해도 됩니다.',
     '- 주제마다 논의의 모양이 달라야 합니다. 같은 말투의 문장을 주제만 바꿔 되풀이하지 않습니다. 휴가 일정을 다룰 때와 견적을 다룰 때 사람들이 하는 말은 다릅니다.',
@@ -51,6 +51,8 @@ function meetingGiven(meeting: MeetingBrief, materials: readonly WorkTextMateria
     meeting.outline,
     meeting.task?.title ?? '',
     meeting.task?.body ?? '',
+    meeting.task?.document?.text ?? '',
+    ...(meeting.task?.comments ?? []).map((comment) => comment.text),
     // The titles of my tasks and their 조직과제 are inputs too: a number in one of them may be said.
     ...(meeting.mine?.tasks ?? []).map(
       (task) => `${task.title} ${task.orgTask ?? ''} ${task.due ?? ''}`

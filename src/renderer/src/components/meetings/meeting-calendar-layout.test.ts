@@ -49,13 +49,14 @@ describe('meeting calendar layout', () => {
     ]
     expect(
       daySegments(entries, at(2, 0)).map(
-        (s) => `${s.entry.id} ${s.from}-${s.to} ${s.lane + 1}/${s.lanes}`
+        (s) =>
+          `${s.entry.id} ${s.from}-${s.to} ${s.lane + 1}/${s.lanes}${s.stacked ? ' timed' : ''}`
       )
     ).toEqual([
-      'first 835-850 1/1',
-      'second 850-865 1/1',
-      'third 865-880 1/1',
-      'fourth 880-895 1/1',
+      'first 835-850 1/1 timed',
+      'second 850-865 1/1 timed',
+      'third 865-880 1/1 timed',
+      'fourth 880-895 1/1 timed',
       'long 960-1020 1/2',
       'inside 970-985 2/2',
       'last 1425-1440 1/1'

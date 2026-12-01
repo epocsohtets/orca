@@ -76,7 +76,17 @@ export function HomeDayColumn({
   })
   const last = placed.at(-1)
   const bottom = last ? last.top + last.height + 1 : 0
-  const columnHeight = Math.max(y(end), bottom)
+  // Blocks pushed down by the ones before them are no longer at their clock height, so the now line goes by order:
+  // under the last block that began before now, above the first that begins later, and after them all when the
+  // day's last block is past.
+  const began = placed.findLast(({ block }) => block.from <= now)
+  const later = placed.find(({ block }) => block.from > now)
+  const nowTop = Math.min(
+    Math.max(y(Math.min(now, end)), began ? began.top + began.height + 1 : 0),
+    later ? later.top - 1 : Number.POSITIVE_INFINITY
+  )
+  const showNow = now > start
+  const columnHeight = Math.max(y(end), bottom, showNow ? nowTop : 0)
 
   return (
     <div className="px-4 pt-2 pb-3">
@@ -84,8 +94,7 @@ export function HomeDayColumn({
         {hours.map((hour) => (
           <React.Fragment key={hour}>
             {/* An hour's label near now gives its place to the time on the now line. */}
-            {(hour - start / 60) % 3 === 0 &&
-            !(now > start && now < end && Math.abs(y(hour * 60) - y(now)) < 16) ? (
+            {(hour - start / 60) % 3 === 0 && !(showNow && Math.abs(y(hour * 60) - nowTop) < 16) ? (
               <span
                 aria-hidden
                 className="absolute -left-8 w-6 -translate-y-2 text-right text-xs leading-4 text-muted-foreground tabular-nums"
@@ -101,13 +110,13 @@ export function HomeDayColumn({
             />
           </React.Fragment>
         ))}
-        {now > start && now < end ? (
+        {showNow ? (
           // Now: one line across the whole column, under the blocks, so it never strikes through a name; the time
           // on the axis says what the line is (a bare line read as nothing).
           <span
             aria-hidden
             data-home-day-now=""
-            style={{ top: y(now) }}
+            style={{ top: nowTop }}
             className="absolute inset-x-0"
           >
             <span className="absolute inset-x-0 h-px bg-destructive" />

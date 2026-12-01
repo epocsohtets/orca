@@ -4,7 +4,7 @@ import { FEED, ORG_TASKS, bulkTasks, linked, type Task } from './fake-inax-seed.
 import { teamRoute } from './fake-inax-team-routes.test-fixture'
 import { TEAM_THREADS } from './fake-inax-team-seed.test-fixture'
 import { createFakeTask, readJson, withBodies } from './fake-inax-task-create.test-fixture'
-import { moreSeedTasks } from './fake-inax-task-bodies.test-fixture'
+import { DECIDING_THREADS, moreSeedTasks } from './fake-inax-task-bodies.test-fixture'
 
 // A local stand-in for the inAX classic API, shaped from what @inax/task-mcp 0.3.0 sends and reads: Bearer token,
 // { success, data, errorCode, message } envelopes, the task list as one array, comment threads with block bodies.
@@ -119,6 +119,7 @@ function seed(): { tasks: Task[]; threads: Record<string, Thread[]> } & typeof F
         },
         { id: 'th-gone', deletedAt: '2026-11-28T00:00:00Z', comments: [] }
       ],
+      ...structuredClone(DECIDING_THREADS),
       ...structuredClone(TEAM_THREADS)
     }
   }

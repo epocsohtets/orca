@@ -25,11 +25,16 @@ export async function createTaskFromDrop(files: readonly File[]): Promise<string
   if (dropped.length === 0) {
     return null
   }
-  const { title, sender } = await window.api.mail.summarizeDrop(dropped)
+  const { title, sender, due } = await window.api.mail.summarizeDrop(dropped)
   let task: { id: string; title: string }
   if (useInaxStore.getState().connection === 'signedIn') {
     // The mail's body stays on this Mac: no description, assignee or share.
-    const result = await window.api.inax.createTask({ title, dueDate: null, description: '' })
+    // The deadline the mail itself states is the task's due date.
+    const result = await window.api.inax.createTask({
+      title,
+      dueDate: due ?? null,
+      description: ''
+    })
     // Null only for a create made once for a key, which this is not.
     const made = result.ok ? result.value : null
     if (!result.ok || !made) {

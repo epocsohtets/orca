@@ -7,6 +7,8 @@ import type {
 } from '../../../../shared/task-agent/work-text-types'
 import { useInaxStore } from '@/lib/inax/inax-store'
 import { INAX_STATUS_WORDS } from '../../../../shared/inax/inax-types'
+import { inaxCommentBriefs } from '@/lib/inax/inax-comment-briefs'
+import { meetingLinkedTask, taskResultDocument } from './meeting-linked-task'
 import { meetingPeople } from './meeting-people'
 import { dateKey } from './meeting-schedule'
 import type { Meeting, MeetingFollowUp, MeetingMinutes } from './meeting-types'
@@ -21,10 +23,14 @@ const koreanDue = (day: string): string => {
   return `${month}월 ${date}일`
 }
 
-export function meetingBrief(meeting: Meeting): MeetingBrief {
+export async function meetingBrief(meeting: Meeting): Promise<MeetingBrief> {
   const people = meetingPeople()
   const inax = useInaxStore.getState()
-  const linkedTask = inax.tasks?.find((task) => task.id === meeting.task?.id)
+  // What the meeting is about: the task's body, what was said on it, and what its agent has made of it so far.
+  const linkedTask = meetingLinkedTask(meeting)
+  const [comments, document] = linkedTask
+    ? await Promise.all([inaxCommentBriefs(linkedTask.id), taskResultDocument(linkedTask)])
+    : [[], null]
   // Only an attendee's own tasks are the meeting's to know.
   const attends = (id: string | undefined): id is string =>
     id !== undefined && [meeting.hostId, ...meeting.attendeeIds].includes(id)
@@ -46,6 +52,7 @@ export function meetingBrief(meeting: Meeting): MeetingBrief {
         : { name: material.name }
     ),
     day: dateKey(meeting.startsAt),
+    time: new Date(meeting.startsAt).toTimeString().slice(0, 5),
     ...(me && inax.tasks
       ? {
           mine: {
@@ -77,12 +84,14 @@ export function meetingBrief(meeting: Meeting): MeetingBrief {
           }
         }
       : {}),
-    ...(meeting.task
+    ...(linkedTask || meeting.task
       ? {
           task: {
-            title: meeting.task.title,
+            title: linkedTask?.title ?? meeting.task?.title ?? '',
             body: linkedTask?.description ?? '',
-            orgTask: meeting.task.orgTask
+            orgTask: linkedTask?.organizationTask?.title ?? meeting.task?.orgTask,
+            ...(comments.length > 0 ? { comments } : {}),
+            ...(document ? { document } : {})
           }
         }
       : {})
@@ -149,7 +158,7 @@ export async function writeMeetingMinutes(
   const progress = (stage: 'discussion' | 'minutes') => (raw: string) =>
     useMeetingWritingProgress.setState({ [meeting.id]: { stage, raw } })
   try {
-    const brief = meetingBrief(meeting)
+    const brief = await meetingBrief(meeting)
     let transcript = heard
     if (!transcript) {
       const talk = await window.api.workText.write(

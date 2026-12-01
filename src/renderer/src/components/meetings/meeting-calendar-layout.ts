@@ -91,8 +91,8 @@ export type DaySegment = {
    */
   from: number
   to: number
-  /** Drawn below its own time, under another short block of that time: the block then says when it starts. */
-  slipped?: true
+  /** One of a stack of short blocks of one time: every block of the stack says when it starts, moved or not. */
+  stacked?: true
   /** Which of the `lanes` side-by-side places it takes among the meetings it overlaps. */
   lane: number
   lanes: number
@@ -115,6 +115,7 @@ export function daySegments(entries: readonly CalendarEntry[], day: number): Day
   // Short meetings at one time are stacked, each at its full width under the one before it: side by side, half a
   // week's column has no room for either title. A block is drawn no later than STACK_SLIP_MINUTES after its time.
   let stackedTo = -1
+  let above: DaySegment | null = null
   for (const segment of segments) {
     if (segment.to - segment.from !== MIN_BLOCK_MINUTES) {
       continue
@@ -123,9 +124,13 @@ export function daySegments(entries: readonly CalendarEntry[], day: number): Day
     if (slip > 0 && slip <= STACK_SLIP_MINUTES && stackedTo + MIN_BLOCK_MINUTES <= 1440) {
       segment.from = stackedTo
       segment.to = stackedTo + MIN_BLOCK_MINUTES
-      segment.slipped = true
+      segment.stacked = true
+      if (above) {
+        above.stacked = true
+      }
     }
     stackedTo = segment.to
+    above = segment
   }
   segments.sort((a, b) => a.from - b.from || b.to - a.to)
   let cluster: DaySegment[] = []

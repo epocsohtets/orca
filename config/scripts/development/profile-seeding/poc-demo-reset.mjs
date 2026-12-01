@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Clears the 2026-11-30 PoC demo's own state from a closed profile; the next start finishes it in the app.
-import { existsSync, readFileSync, readdirSync, readlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, readlinkSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
@@ -12,6 +12,9 @@ Run with the app closed. The next start of that profile removes, in the app:
   - item numbers (#188 …)                                  localStorage orca.poc.home-item-numbers.v1
   - task and meeting workspaces with their chats, and their folders (to the Trash):
     <work folder>/inax-tasks, <work folder>/orca-sample-tasks, <work folder>/orca-meetings
+Removed at once, by this script:
+  - the record of inAX tasks made for follow-ups        inax-create-ledger.json
+  - the on-disk copies of meetings and their minutes    meetings-copy.json, work-text-kept/
 It keeps the inAX sign-in (~/.orca/inax-api-token.enc, outside the profile), settings, projects and every
 other workspace.`
 
@@ -22,6 +25,8 @@ const STORAGE_KEYS = [
   'orca.poc.home-board.v3',
   'orca.poc.home-item-numbers.v1'
 ]
+// Main's own files: gone before the start, so no copy of a meeting is read back over the cleared window state.
+const MAIN_FILES = ['inax-create-ledger.json', 'meetings-copy.json', 'work-text-kept']
 const DEMO_FOLDERS = ['inax-tasks', 'orca-sample-tasks', 'orca-meetings']
 
 const arg = process.argv.slice(2).find((value) => value !== '--')
@@ -99,6 +104,14 @@ if (workDir) {
   }
 } else {
   console.log('  (no work folder location set: no task folders)')
+}
+
+for (const name of MAIN_FILES) {
+  const target = path.join(profileDir, name)
+  if (existsSync(target)) {
+    rmSync(target, { recursive: true, force: true })
+    console.log(`Removed ${name}`)
+  }
 }
 
 writeFileSync(

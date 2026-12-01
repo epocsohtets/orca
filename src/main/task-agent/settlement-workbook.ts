@@ -69,7 +69,8 @@ function readSettlementRows(
   }
   const rows = body
     .map((row, index) => ({
-      line: headerAt + index + 2,
+      // The data row, counted as 「N줄을 읽어」 counts them: the header is not a line.
+      line: index + 1,
       date: dateCol < 0 ? '' : dateLabel(row[dateCol]),
       category: String(row[categoryCol] ?? '').trim() || '분류 없음',
       memo:

@@ -110,7 +110,7 @@ export async function writeWorkText(
     }
     case 'meetingReport':
       return runCheckedJson(run, {
-        prompt: meetingReportPrompt(request.title, request.minutesMarkdown),
+        prompt: meetingReportPrompt(request.title, request.minutesMarkdown, request.taskFiles),
         check: checkMeetingReport,
         onText
       })

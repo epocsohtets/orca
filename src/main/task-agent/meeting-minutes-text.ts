@@ -4,7 +4,8 @@ import type {
   MeetingTurnText
 } from '../../shared/task-agent/work-text-types'
 import { materialsBlock, type WorkTextMaterial } from './work-text-materials'
-import { emptySection, gluedParticle, isoDateInProse, isText, type Checked } from './work-text-json'
+import { commentsBlock } from './task-agent-text'
+import { emptySection, gluedParticle, isText, type Checked } from './work-text-json'
 import {
   calendarLines,
   tableFacts,
@@ -26,7 +27,7 @@ export function meetingContext(
   return [
     '<회의>',
     `제목: ${meeting.title}`,
-    `날짜: ${meeting.day} (${weekday}요일)`,
+    `날짜: ${meeting.day} (${weekday}요일)${meeting.time ? `, ${meeting.time}에 시작` : ''}`,
     '참석자:',
     ...meeting.people.map(
       (person) =>
@@ -38,7 +39,16 @@ export function meetingContext(
       ? [
           `이 회의가 나온 업무: ${meeting.task.title}${meeting.task.orgTask ? ` (조직과제: ${meeting.task.orgTask})` : ''}`,
           '그 업무의 본문:',
-          meeting.task.body.trim() || '(본문 없음)'
+          meeting.task.body.trim() || '(본문 없음)',
+          ...commentsBlock(meeting.task.comments),
+          ...(meeting.task.document
+            ? [
+                `<그_업무의_결과_문서 이름="${meeting.task.document.name}">`,
+                '그 업무에서 지금까지 나온 결과입니다. 회의는 이 문서가 정한 것에서 출발합니다: 이 문서와 다르게 정할 때는 무엇을 왜 바꾸는지를 사람들이 말로 합니다. 모르는 채로 어긋나게 정하지 않습니다.',
+                meeting.task.document.text,
+                '</그_업무의_결과_문서>'
+              ]
+            : [])
         ]
       : []),
     '</회의>',
@@ -92,8 +102,9 @@ export function meetingMinutesPrompt(
     '{"summary": ["…", "…"], "topics": [{"title": "…", "points": [{"text": "…", "turn": 1}]}], "decisions": [{"text": "…", "turn": 1}], "followUps": [{"title": "…", "ownerId": "…", "due": "YYYY-MM-DD", "turn": 1, "taskId": null}]}',
     '',
     '- turn 은 그 줄의 근거가 되는 발언의 번호입니다.',
+    '- 업무의 상태를 말할 때는 이 다섯 낱말만 씁니다: 백로그, 할 일, 진행 중, 완료, 보류.',
     '- summary, topics, decisions 의 문장에서 날짜는 「12월 3일」처럼 씁니다. 요일이 도움이 되면 「12월 3일(목)」로 씁니다. YYYY-MM-DD 꼴은 followUps 의 due 에만 씁니다.',
-    '- 대화록에서 「모른다」, 「확인해야 한다」고 한 것은 회의록에도 그렇게 남깁니다: 주제의 points 에 「확인 필요: 무엇을, 누가」로 적고, 확인하기로 한 사람이 있으면 followUps 에 그 사람의 업무로 넣습니다. 대화록에 없는 수치나 사실로 채우지 않습니다.',
+    '- 대화록에서 「모른다」, 「확인해야 한다」고 한 것은 회의록에도 그렇게 남깁니다: 주제의 points 에 「확인 필요:」로 시작하는 온전한 한 문장으로 적습니다. 그 문장은 누가 무엇을 확인하는지를 말하고 「합니다.」로 끝납니다(예: 「확인 필요: 이서준 님이 이름이 어긋난 항목이 몇 건인지 셉니다.」). 「…인지, 이서준」처럼 이름만 붙인 토막으로 쓰지 않습니다. 그리고 확인하기로 한 사람이 있으면 followUps 에 그 사람의 업무로 넣습니다. 대화록에 없는 수치나 사실로 채우지 않습니다.',
     '- summary: 정확히 두 문장입니다. 첫 문장은 무엇을 다뤘는지, 둘째 문장은 가장 중요한 결론입니다. 후속 업무나 결정의 개수는 적지 않습니다.',
     '- topics: 다룬 주제마다 하나입니다. title 은 주제의 이름(짧은 명사구)이고, points 는 그 주제에서 나온 말 1~3줄입니다.',
     '- decisions: 회의에서 실제로 정한 것 가운데 가장 중요한 2~5개입니다. 하나에 한 문장이고, 함께 정한 것은 한 문장으로 묶습니다. 한 발언(turn)은 한 결정에만 씁니다.',
@@ -202,6 +213,10 @@ export function checkMeetingMinutes(
     // does not give the date becomes the calendar's.
     const said = (text: string): string =>
       withCalendarWeekdays(withKoreanDates(text.trim()), meeting.day)
+    // 「…인지, 이서준」: a line to be confirmed is a whole sentence that says who confirms what.
+    const fragment = topics
+      .flatMap((topic) => topic.points.map((point) => point.text.trim()))
+      .find((text) => text.startsWith('확인 필요') && !/(?:니다|세요)\.?$/.test(text))
     const glued = gluedParticle(
       [...summary, ...decisions.map((line) => line.text), ...followUps.map((f) => f.title)].join(
         '\n'
@@ -210,42 +225,64 @@ export function checkMeetingMinutes(
     if (glued) {
       return { problem: `「${glued}」처럼 마침표 뒤에 조사가 붙었습니다`, quote: glued }
     }
-    return {
-      value: {
-        summary: [said(summary[0]), said(summary[1])],
-        topics: topics.map((topic) => ({
-          title: topic.title,
-          points: topic.points.map((point) => ({ text: said(point.text), turn: point.turn }))
-        })),
-        decisions: decisions.map((line) => ({ text: said(line.text), turn: line.turn })),
-        followUps: followUps.map((followUp) => {
-          const known = existingTask(meeting, followUp.ownerId, followUp.title, followUp.taskId)
-          return {
-            title: known?.title ?? followUp.title.trim(),
-            ownerId: followUp.ownerId,
-            // A follow-up that is a task I have keeps that task's own date.
-            due: known?.dueDate ?? followUp.due,
-            turn: followUp.turn,
-            taskId: known?.id ?? null
-          }
-        })
-      }
+    const value: MeetingMinutesText = {
+      summary: [said(summary[0]), said(summary[1])],
+      topics: topics.map((topic) => ({
+        title: topic.title,
+        points: topic.points.map((point) => ({ text: said(point.text), turn: point.turn }))
+      })),
+      decisions: decisions.map((line) => ({ text: said(line.text), turn: line.turn })),
+      followUps: followUps.map((followUp) => {
+        const known = existingTask(meeting, followUp.ownerId, followUp.title, followUp.taskId)
+        return {
+          title: known?.title ?? followUp.title.trim(),
+          ownerId: followUp.ownerId,
+          // A follow-up that is a task I have keeps that task's own date.
+          due: known?.dueDate ?? followUp.due,
+          turn: followUp.turn,
+          taskId: known?.id ?? null
+        }
+      })
     }
+    // Asked for again as a sentence; a fragment that stays is kept rather than losing the minutes over it.
+    return fragment
+      ? {
+          problem: `「${fragment}」는 토막입니다. 「확인 필요:」 줄은 누가 무엇을 확인하는지를 말하는 온전한 한 문장으로 쓰고 「합니다.」로 끝냅니다`,
+          quote: fragment,
+          rescued: value
+        }
+      : { value }
   }
 }
 
-export function meetingReportPrompt(title: string, minutesMarkdown: string): string {
+export function meetingReportPrompt(
+  title: string,
+  minutesMarkdown: string,
+  taskFiles: readonly { task: string; files: string[] }[] = []
+): string {
   return [
     '<회의록>',
     minutesMarkdown,
     '</회의록>',
+    ...(taskFiles.length > 0
+      ? [
+          '<업무_폴더의_파일>',
+          '회의가 다룬 업무의 폴더에 지금 있는 파일입니다. 어떤 것이 「아직 정해지지 않았다」, 「자료가 없다」고 쓰기 전에 여기를 봅니다: 그 내용의 파일이 있으면 정해지지 않았다고 쓰지 않고, 그 파일에 있다고 씁니다.',
+          ...taskFiles.map(
+            (entry) => `- ${entry.task}: ${entry.files.join(', ') || '(파일 없음)'}`
+          ),
+          '</업무_폴더의_파일>'
+        ]
+      : []),
     '',
     `회의 「${title}」에 오지 않은 윗사람에게 올릴 결과 보고서의 초안을 씁니다. 회의록에 있는 것만 씁니다.`,
     '',
     '{"document": "…"}',
     '',
+    '- 까닭은 회의록에 까닭이 있을 때만 씁니다. 「회의에서 그렇게 정했습니다」는 까닭이 아닙니다: 까닭이 없으면 그 칸이나 문장을 두지 않습니다.',
     '- 회의록을 그대로 옮기지 않습니다. 보고받는 사람이 먼저 알아야 할 것부터 씁니다: 결론, 정한 것과 그 까닭, 누가 무엇을 언제까지 하는지, 보고받는 사람이 정해 주어야 할 것(있을 때만).',
-    '- 사람 이름과 수치는 회의록에 적힌 그대로 씁니다. 날짜는 글에서 「12월 3일」처럼 쓰고, YYYY-MM-DD 꼴은 표의 칸에서만 씁니다.',
+    '- 사람 이름과 수치는 회의록에 적힌 그대로 씁니다. 날짜는 글과 표 어디서나 「12월 3일」처럼 씁니다. 업무의 상태는 회의록의 낱말(백로그, 할 일, 진행 중, 완료, 보류) 그대로 씁니다.',
+    '- 확인할 것을 적을 때는 누가 무엇을 확인하는지를 말하는 온전한 문장으로 쓰거나, 「확인할 것 | 확인하는 사람」 두 칸의 표로 씁니다.',
     '- 내용이 없는 절을 만들지 않습니다.',
     `- markdown 으로 쓰고 첫 줄은 「# ${title} 결과 보고 (초안)」입니다.`
   ].join('\n')
@@ -261,12 +298,9 @@ export function checkMeetingReport(json: unknown): Checked<{ document: string }>
   if (empty) {
     return { problem: `「${empty}」 절에 내용이 없습니다` }
   }
-  const iso = isoDateInProse(document)
-  if (iso) {
-    return { problem: `문장 안의 날짜 ${iso} 은 「12월 3일」처럼 씁니다` }
-  }
   const glued = gluedParticle(document)
+  // A report is read by a person, tables too: every date is written 12월 3일, here rather than asked for again.
   return glued
-    ? { problem: `「${glued}」처럼 마침표 뒤에 조사가 붙었습니다` }
-    : { value: { document: `${document.trim()}\n` } }
+    ? { problem: `「${glued}」처럼 마침표 뒤에 조사가 붙었습니다`, quote: glued }
+    : { value: { document: `${withKoreanDates(document.trim())}\n` } }
 }

@@ -9,6 +9,7 @@ import { useInaxStore } from '@/lib/inax/inax-store'
 import { INAX_STATUS_WORDS } from '../../../../shared/inax/inax-types'
 import { existingInaxTask } from './meeting-inax-signed-in'
 import { personName } from './meeting-people'
+import { meetingLinkedTask, taskFolderFiles } from './meeting-linked-task'
 import { openMeeting } from './meeting-navigation'
 import { onSidebarFolderOpen } from '@/lib/workspace/activation/sidebar-worktree-activation'
 import { taskFolderName } from '@/components/work/inax-task-folder-move'
@@ -40,7 +41,7 @@ export function meetingMinutesMarkdown(meeting: Meeting, tasks: readonly Meeting
   const ownerOf = (followUp: Meeting['followUps'][number]): string => {
     const task = tasks.find((entry) => entry.id === followUp.taskId)
     const owner = task?.assigneeId ?? followUp.suggestedOwnerId
-    return owner ? personName(owner) : '담당 미정'
+    return owner ? personName(owner) : '미정'
   }
   return [
     `# ${meeting.title} 회의록`,
@@ -74,13 +75,13 @@ export function meetingMinutesMarkdown(meeting: Meeting, tasks: readonly Meeting
       const due = existing
         ? existing.dueDate
           ? dueLabel(existing.dueDate)
-          : '없음'
+          : '미정'
         : dueLabel(followUp.due)
       const status = existing
-        ? `${INAX_STATUS_WORDS[existing.status] ?? existing.status} (이미 있던 업무)`
+        ? (INAX_STATUS_WORDS[existing.status] ?? existing.status)
         : task
           ? { todo: '할 일', inProgress: '진행 중', done: '완료' }[task.status]
-          : '담당 미정'
+          : '미정'
       return `| ${followUp.text} | ${ownerOf(followUp)} | ${due} | ${status} |`
     }),
     ''
@@ -117,11 +118,27 @@ export async function writeMeetingReport(
   if (!folder) {
     return { ok: true, path: null }
   }
+  // The folders of the tasks the meeting touched: the task it is about, and my tasks its follow-ups are.
+  const inaxTasks = useInaxStore.getState().tasks ?? []
+  const linked = meetingLinkedTask(meeting)
+  const touched = [
+    ...(linked ? [linked] : []),
+    ...tasks.flatMap((task) => {
+      const existing = task.meetingId === meeting.id ? existingInaxTask(task, inaxTasks) : null
+      return existing ? [existing] : []
+    })
+  ].filter((task, index, all) => all.findIndex((entry) => entry.id === task.id) === index)
+  const taskFiles = (
+    await Promise.all(
+      touched.map(async (task) => ({ task: task.title, files: await taskFolderFiles(task.id) }))
+    )
+  ).filter((entry) => entry.files.length > 0)
   const written = await window.api.workText.write(
     {
       kind: 'meetingReport',
       title: meeting.title,
-      minutesMarkdown: meetingMinutesMarkdown(meeting, tasks)
+      minutesMarkdown: meetingMinutesMarkdown(meeting, tasks),
+      ...(taskFiles.length > 0 ? { taskFiles } : {})
     },
     onText
   )

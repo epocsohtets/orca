@@ -49,6 +49,47 @@ export function moreSeedTasks(day: (n: number) => string): Task[] {
   return [...run, ...old]
 }
 
+const said = (id: string, userId: string, text: string, createdAt: string) => ({
+  id,
+  userId,
+  body: [{ type: 'paragraph', content: [{ type: 'text', text, styles: {} }] }],
+  bodyText: text,
+  createdAt
+})
+
+/** Comments that decide what the body leaves open: the task's agent must read them, and never ask what they answer. */
+export const DECIDING_THREADS = {
+  't-10': [
+    {
+      id: 'th-wiki',
+      deletedAt: null,
+      comments: [
+        said(
+          'c-w1',
+          'm-kim',
+          '재무 쪽은 비용 처리와 정산 가이드를 하나로 합쳐도 됩니다.',
+          '2026-11-28T15:00:00'
+        ),
+        said(
+          'c-w2',
+          'm-me',
+          "영업은 '제안'과 '가격'으로 나누는 안으로 가겠습니다",
+          '2026-11-30T10:20:00'
+        )
+      ]
+    }
+  ],
+  't-7': [
+    {
+      id: 'th-schedule',
+      deletedAt: null,
+      comments: [
+        said('c-s1', 'm-kim', '담당 구간 시작일이 12월 8일로 밀렸습니다', '2026-11-30T17:40:00')
+      ]
+    }
+  ]
+}
+
 export function withBodies(tasks: Task[]): Task[] {
   return tasks.map((task) =>
     TASK_BODIES[task.id] ? { ...task, descriptionMarkdown: TASK_BODIES[task.id] } : task

@@ -52,7 +52,7 @@ describe('xlsx workbook', () => {
       ['교통비', 1, 20_000]
     ])
     expect(summary.outliers.map((o) => [o.line, o.memo, o.date])).toEqual([
-      [11, '거래처 만찬', '11월 20일']
+      [10, '거래처 만찬', '11월 20일']
     ])
     expect(readWorkbook(result).map((sheet) => sheet.name)).toEqual([
       '요약',

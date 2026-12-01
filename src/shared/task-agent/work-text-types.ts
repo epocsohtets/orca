@@ -25,7 +25,12 @@ export type TaskAgentBrief = {
   due: string | null
   folder: string | null
   chat: { by: 'me' | 'agent'; text: string }[]
+  /** The task's comments on inAX, oldest first: what was already said and decided about it. */
+  comments?: TaskCommentBrief[]
 }
+
+/** One inAX comment: who wrote it, the day (as people write it), and its words. */
+export type TaskCommentBrief = { author: string; on: string; text: string }
 
 export type TaskAgentPlan = {
   steps: string[]
@@ -48,8 +53,17 @@ export type MeetingBrief = {
   materials: { name: string; path?: string }[]
   /** YYYY-MM-DD the meeting was held: follow-up dates are on or after it. */
   day: string
+  /** HH:MM it began: nothing is planned for an hour of that day already past. */
+  time?: string
   /** The task the meeting was made from, with its body and its 조직과제 when it has them. */
-  task?: { title: string; body: string; orgTask?: string }
+  task?: {
+    title: string
+    body: string
+    orgTask?: string
+    comments?: TaskCommentBrief[]
+    /** The task's latest result document, as its agent last wrote or revised it. */
+    document?: { name: string; text: string }
+  }
   /**
    * The signed-in attendee and the tasks they have open on inAX (no bodies): the meeting must not contradict
    * them, and a follow-up that is one of them is that task, not a new one.
@@ -108,7 +122,13 @@ export type WorkTextRequest =
   // `keep`: the meeting's id. Its discussion and its minutes are written once and kept under it.
   | { kind: 'meetingDiscussion'; meeting: MeetingBrief; keep?: string }
   | { kind: 'meetingMinutes'; meeting: MeetingBrief; transcript: MeetingTurnText[]; keep?: string }
-  | { kind: 'meetingReport'; title: string; minutesMarkdown: string }
+  // `taskFiles`: the files in the folders of the tasks the meeting touched, by task title.
+  | {
+      kind: 'meetingReport'
+      title: string
+      minutesMarkdown: string
+      taskFiles?: { task: string; files: string[] }[]
+    }
 
 export type WorkTextValue = {
   taskPlan: TaskAgentPlan

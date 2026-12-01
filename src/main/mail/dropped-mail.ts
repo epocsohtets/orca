@@ -72,6 +72,31 @@ function withoutExtension(name: string): string {
   return ext ? name.slice(0, -ext.length) : name
 }
 
+/**
+ * The day a mail says its request is due (YYYY-MM-DD): a date written next to 까지, 마감 or 기한 (「12/2 17:00까지」,
+ * 「마감: 12월 2일」, 「2026-12-02까지」). Null when the mail states none. A day earlier in the year than the mail
+ * was sent is next year's.
+ */
+export function mailDeadline(text: string, sentAt: Date): string | null {
+  const DATE = String.raw`(?:(\d{4})[-./]\s?)?(\d{1,2})(?:월\s*|[-./])(\d{1,2})일?`
+  const found =
+    new RegExp(`${DATE}[^\\n.]{0,24}?까지`).exec(text) ??
+    new RegExp(`(?:마감|기한|데드라인)[^\\n\\d]{0,12}${DATE}`).exec(text)
+  if (!found) {
+    return null
+  }
+  const [month, day] = [Number(found[2]), Number(found[3])]
+  if (month < 1 || month > 12 || day < 1 || day > 31) {
+    return null
+  }
+  const sent = Number.isFinite(sentAt.getTime()) ? sentAt : new Date()
+  const stated = found[1] ? Number(found[1]) : null
+  const before =
+    month < sent.getMonth() + 1 || (month === sent.getMonth() + 1 && day < sent.getDate())
+  const year = stated ?? sent.getFullYear() + (before ? 1 : 0)
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+
 /** A mail file as the task's agent reads it: who sent it, when, its subject and its words. Null for any other file. */
 export async function mailFileText(name: string, bytes: Uint8Array): Promise<string | null> {
   const mail = await readMail({ name, bytes })
@@ -98,7 +123,11 @@ export async function summarizeDrop(files: readonly DroppedFile[]): Promise<Drop
   for (const file of files) {
     const mail = await readMail(file)
     if (mail) {
-      return { title: mail.subject || withoutExtension(file.name), sender: mail.sender }
+      return {
+        title: mail.subject || withoutExtension(file.name),
+        sender: mail.sender,
+        due: mailDeadline(`${mail.subject}\n${mail.text}`, new Date(mail.date ?? ''))
+      }
     }
   }
   return { title: withoutExtension(files[0]?.name ?? '').trim(), sender: null }

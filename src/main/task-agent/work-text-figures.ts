@@ -188,7 +188,8 @@ export function figuresToConfirm(markdown: string, figures: readonly string[]): 
   if (moved.length === 0) {
     return null
   }
-  const listed = moved.map((sentence) => `- 근거를 확인해야 합니다: ${sentence}`).join('\n')
+  // The heading says what the list is: each line is the sentence as it was written.
+  const listed = moved.map((sentence) => `- ${sentence}`).join('\n')
   return kept.includes(TO_CONFIRM)
     ? kept.replace(TO_CONFIRM, `${TO_CONFIRM}\n\n${listed}`)
     : `${kept.trimEnd()}\n\n${TO_CONFIRM}\n\n${listed}`

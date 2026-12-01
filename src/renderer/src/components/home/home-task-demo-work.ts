@@ -2,6 +2,7 @@ import { toast } from 'sonner'
 import { INAX_STATUS_WORDS } from '../../../../shared/inax/inax-types'
 import { ensureTaskWorkspace } from '@/components/work/work-task-workspace'
 import { useInaxStore } from '@/lib/inax/inax-store'
+import { inaxCommentBriefs } from '@/lib/inax/inax-comment-briefs'
 import type { TaskAgentBrief, WorkTextFailure } from '../../../../shared/task-agent/work-text-types'
 import { useHomeBoardStore } from './home-board-store'
 import type { HomeLoopStep, HomeLoopWork, HomeTaskLoop } from './home-task-loop'
@@ -30,7 +31,13 @@ function patchLoop(taskId: string, patch: (loop: HomeTaskLoop) => HomeTaskLoop):
 const plain = (text: string): string => text.replace(/\[([^\]]+)\]\(<[^>]*>\)/g, '$1')
 
 /** The task as its agent reads it now; `withoutLine` leaves out the line being answered. */
-function briefOf(taskId: string, loop: HomeTaskLoop, withoutLine?: number): TaskAgentBrief {
+async function briefOf(
+  taskId: string,
+  loop: HomeTaskLoop,
+  withoutLine?: number
+): Promise<TaskAgentBrief> {
+  // Read now, not from an old copy: a comment written a minute ago is a decision already made.
+  const comments = await inaxCommentBriefs(taskId)
   const task = useInaxStore.getState().tasks?.find((entry) => entry.id === taskId)
   const chat = [
     ...(loop.work?.text
@@ -59,8 +66,16 @@ function briefOf(taskId: string, loop: HomeTaskLoop, withoutLine?: number): Task
     status: task ? (INAX_STATUS_WORDS[task.status] ?? task.status) : '',
     due: task?.dueDate ?? null,
     folder: loop.folder ?? null,
-    chat: chat.map(({ by, text }) => ({ by, text }))
+    chat: chat.map(({ by, text }) => ({ by, text })),
+    ...(comments.length > 0 ? { comments } : {})
   }
+}
+
+/** The task's title: inAX's, or the one I handed over for a task inAX does not hold. */
+function titleOf(taskId: string, loop: HomeTaskLoop): string {
+  return (
+    useInaxStore.getState().tasks?.find((entry) => entry.id === taskId)?.title ?? loop.title ?? ''
+  )
 }
 
 function fail(taskId: string, step: HomeLoopStep, error: WorkTextFailure): void {
@@ -120,7 +135,7 @@ export async function runTaskAgentPlan(taskId: string): Promise<void> {
   if (!loop?.live || loop.chatOnly || loop.plan || running.has(taskId)) {
     return
   }
-  const title = briefOf(taskId, loop).title
+  const title = titleOf(taskId, loop)
   if (isSettlementTask(title)) {
     // After the plan's own line in the chat, which stands just after the start.
     patchLoop(taskId, (known) => ({
@@ -136,7 +151,11 @@ export async function runTaskAgentPlan(taskId: string): Promise<void> {
       return
     }
     const result = await window.api.workText.write(
-      { kind: 'taskPlan', brief: briefOf(taskId, current), fileName: homeTaskResultFile(title) },
+      {
+        kind: 'taskPlan',
+        brief: await briefOf(taskId, current),
+        fileName: homeTaskResultFile(title)
+      },
       onText
     )
     if (result.ok) {
@@ -210,7 +229,7 @@ export async function runHomeDemoTaskWork(taskId: string, saidAt?: number): Prom
   }
   const { plan, answer } = loop
   const step: HomeLoopStep = saidAt ?? 'result'
-  const title = briefOf(taskId, loop).title
+  const title = titleOf(taskId, loop)
   await runStep(taskId, step, async (onText) => {
     await ensureTaskWorkspace(taskId, title)
     const current = loopOf(taskId)
@@ -225,7 +244,7 @@ export async function runHomeDemoTaskWork(taskId: string, saidAt?: number): Prom
     }
     const fileName = homeTaskResultFile(title)
     const filePath = `${folder}${folder.includes('\\') ? '\\' : '/'}${fileName}`
-    const brief = briefOf(taskId, current, saidAt)
+    const brief = await briefOf(taskId, current, saidAt)
     const result = await window.api.workText.write(
       line
         ? {

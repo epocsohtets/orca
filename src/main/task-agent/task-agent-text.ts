@@ -1,7 +1,8 @@
 import type {
   TaskAgentBrief,
   TaskAgentDocument,
-  TaskAgentPlan
+  TaskAgentPlan,
+  TaskCommentBrief
 } from '../../shared/task-agent/work-text-types'
 import { materialsBlock, type WorkTextMaterial } from './work-text-materials'
 import {
@@ -41,6 +42,21 @@ export function koreanDay(date: Date): string {
 export const isoDay = (date: Date): string =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
+/**
+ * A task's inAX comments with what they are: decisions already made. A later comment outweighs the body it
+ * changes, and nothing a comment answers is asked again.
+ */
+export function commentsBlock(comments: readonly TaskCommentBrief[] | undefined): string[] {
+  return comments?.length
+    ? [
+        '<inAX_댓글>',
+        '이 업무에 달린 댓글입니다(오래된 것부터). 댓글은 이미 정해진 것입니다: 본문과 다르면 나중에 쓴 댓글을 따르고, 댓글이 답한 것은 다시 묻지 않습니다.',
+        ...comments.map((comment) => `- ${comment.author} (${comment.on}): ${comment.text}`),
+        '</inAX_댓글>'
+      ]
+    : []
+}
+
 /** The task as the model reads it: what inAX holds, the folder's files, and the conversation so far. */
 export function taskContext(brief: TaskAgentBrief, materials: readonly WorkTextMaterial[]): string {
   const chat = brief.chat.length
@@ -58,6 +74,7 @@ export function taskContext(brief: TaskAgentBrief, materials: readonly WorkTextM
     '본문:',
     brief.body.trim() || '(본문 없음)',
     '</업무>',
+    ...commentsBlock(brief.comments),
     materialsBlock('업무_폴더의_파일', materials),
     ...(tableFacts(materials).lines.length > 0
       ? [
@@ -79,7 +96,7 @@ const DOCUMENT_RULES = [
   '- 이 문서는 계획을 다시 적는 문서가 아닙니다. 업무의 결과물입니다. 본문이 요구하는 일을, 받은 자료로 할 수 있는 데까지 실제로 해서 그 결과를 씁니다. 표를 고치는 업무면 고친 표를, 분류하는 업무면 분류한 결과를, 목차를 짜는 업무면 목차 자체를, 양식을 맞추는 업무면 맞춘 양식을 씁니다.',
   '- 폴더의 파일을 실제로 읽고, 그 안의 이름, 항목, 수치를 그대로 씁니다.',
   '- 입력에 없고 입력에서 계산되지도 않는 수치(비율, 금액, 건수, 기간)를 사실처럼 쓰지 않습니다. 그런 수치가 필요한 곳은 문장으로 단정하지 않고, 「## 확인이 필요한 것」에 무엇을 누구에게 확인할지로 적습니다.',
-  '- 본문에 적힌 조건(개수, 범위, 기한 등)을 지킵니다.',
+  '- 본문에 적힌 조건(개수, 범위, 기한 등)을 지킵니다. inAX 댓글에서 정한 것(나누는 기준, 바뀐 날짜 등)은 본문과 같은 무게의 조건이고, 본문과 다르면 댓글을 따릅니다.',
   '- 자료가 없어서 하지 못한 일은 문서 끝의 「## 확인이 필요한 것」에 무엇이 있으면 끝낼 수 있는지 적습니다. 하지 못한 일이 없으면 이 절을 만들지 않습니다.',
   '- 내용이 없는 절을 만들지 않습니다. 절의 제목은 이 업무의 낱말로 짓습니다. 「진행 순서」, 「배경」, 「개요」처럼 본문을 옮겨 적는 절은 만들지 않습니다.',
   '- 이미 끝난 항목(`- [x]`)의 일은 다시 하지 않습니다.',
@@ -168,6 +185,7 @@ export function checkTaskDocument(
     given.brief.body,
     before ?? '',
     ...given.brief.chat.map((line) => line.text),
+    ...(given.brief.comments ?? []).map((comment) => comment.text),
     ...given.materials.map((material) => `${material.name}\n${material.text ?? ''}`)
   ].join('\n')
   const facts = tableFacts(given.materials).numbers

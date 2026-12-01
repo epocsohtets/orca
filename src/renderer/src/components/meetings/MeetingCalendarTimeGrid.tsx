@@ -191,14 +191,14 @@ export function TimeGrid({
                 </div>
               </>
             ) : null}
-            {daySegments(entries, day).map(({ entry, from, to, lane, lanes, slipped }) => {
+            {daySegments(entries, day).map(({ entry, from, to, lane, lanes, stacked }) => {
               const span = Math.max(1, Math.floor(LANE_TRACKS / lanes))
               const [top, bottom] = [row(from), row(to - 1) + 1]
               return (
                 <TimeBlock
                   key={entry.id}
                   entry={entry}
-                  startShown={slipped}
+                  startShown={stacked}
                   heightPx={(bottom - top) * ROW_PX}
                   past={entry.endsAt <= now}
                   picked={entry.id === pickedId}

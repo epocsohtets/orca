@@ -8,7 +8,12 @@ import type {
 } from '../../shared/task-agent/work-text-types'
 import { readClaudeStreamLine, type ClaudeTextOutcome, type ClaudeTextRun } from './claude-text-run'
 import { checkMeetingDiscussion } from './meeting-discussion-text'
-import { checkMeetingMinutes } from './meeting-minutes-text'
+import {
+  checkMeetingMinutes,
+  checkMeetingReport,
+  meetingMinutesPrompt,
+  meetingReportPrompt
+} from './meeting-minutes-text'
 import { checkTaskDocument } from './task-agent-text'
 import { taskPlanPrompt } from './task-plan-text'
 import { emptySection, gluedParticle, runCheckedJson } from './work-text-json'
@@ -64,6 +69,19 @@ describe('a task agent’s plan', () => {
     )
     expect(prompts[0]).toContain('완료 기준: 새 목차안의 대분류가 6개 이내')
     expect(taskPlanPrompt({ ...WIKI, body: '' }, [], '목차안.md')).toContain('(본문 없음)')
+    // The task's inAX comments are decisions already made.
+    expect(
+      taskPlanPrompt(
+        {
+          ...WIKI,
+          comments: [
+            { author: '나', on: '11월 30일', text: '담당 구간 시작일이 12월 8일로 밀렸습니다' }
+          ]
+        },
+        [],
+        '목차안.md'
+      )
+    ).toContain('- 나 (11월 30일): 담당 구간 시작일이 12월 8일로 밀렸습니다')
   })
 
   it('is asked for once more with what was wrong, and never replaced by a text made here', async () => {
@@ -220,7 +238,7 @@ describe('a task agent’s result document', () => {
     expect(result).toMatchObject({ quote: '15%' })
     const rescued = 'rescued' in result ? (result.rescued?.document ?? '') : ''
     expect(rescued).toContain(
-      '## 확인이 필요한 것\n\n- 근거를 확인해야 합니다: 기존 계약의 연간 유지보수는 계약금액의 15%를 그대로 유지합니다.'
+      '## 확인이 필요한 것\n\n- 기존 계약의 연간 유지보수는 계약금액의 15%를 그대로 유지합니다.'
     )
     expect(rescued.split('15%')).toHaveLength(2)
     // A figure one step from the inputs (10% of 1,200) is the writer's arithmetic, not an invention.
@@ -413,6 +431,71 @@ describe('a meeting’s written minutes', () => {
     ).toMatchObject({
       value: { summary: [minutes.summary[0], '초안은 12월 4일 금요일까지 씁니다.'] }
     })
+  })
+
+  it('asks for a line to be confirmed as a whole sentence, and keeps the minutes when a fragment stays', () => {
+    const check = checkMeetingMinutes(meeting, 8)
+    const withPoint = (text: string) =>
+      check({
+        summary: ['대분류 정리 방식을 협의했습니다.', '대분류를 6개로 줄이기로 했습니다.'],
+        topics: [{ title: '이름 불일치', points: [{ text, turn: 1 }] }],
+        decisions: [{ text: '대분류를 6개로 줄입니다.', turn: 2 }],
+        followUps: [
+          {
+            title: '이름 불일치 항목 집계',
+            ownerId: 'm-kim',
+            due: '2026-12-04',
+            turn: 3,
+            taskId: null
+          }
+        ]
+      })
+    const fragment = '확인 필요: 이름 불일치가 어느 항목에서 몇 건인지, 김하늘'
+    expect(withPoint(fragment)).toMatchObject({
+      quote: fragment,
+      rescued: { topics: [{ points: [{ text: fragment }] }] }
+    })
+    expect(
+      withPoint('확인 필요: 김하늘 님이 이름이 어긋난 항목이 몇 건인지 셉니다.')
+    ).toHaveProperty('value')
+  })
+
+  it('gives the meeting its task\u2019s comments and result document, and the report its dates in Korean and the task files', () => {
+    const prompt = meetingMinutesPrompt(
+      {
+        ...meeting,
+        task: {
+          title: '사내 위키 목차 개편',
+          body: '',
+          comments: [
+            {
+              author: '김하늘',
+              on: '11월 30일',
+              text: "영업은 '제안'과 '가격'으로 나누는 안으로 가겠습니다"
+            }
+          ],
+          document: {
+            name: '목차안.md',
+            text: '# 새 목차안\n\n대분류 6개: 인사, 재무, 개발, 제안, 가격, 회의록'
+          }
+        }
+      },
+      [],
+      [{ speakerId: 'm-me', text: '시작하죠.' }]
+    )
+    expect(prompt).toContain(
+      "- 김하늘 (11월 30일): 영업은 '제안'과 '가격'으로 나누는 안으로 가겠습니다"
+    )
+    expect(prompt).toContain('<그_업무의_결과_문서 이름="목차안.md">')
+    expect(
+      meetingReportPrompt('협의', '# 회의록', [
+        { task: '사내 위키 목차 개편', files: ['목차안.md'] }
+      ])
+    ).toContain('- 사내 위키 목차 개편: 목차안.md')
+    const report = checkMeetingReport({
+      document: `# 협의 결과 보고 (초안)\n\n## 후속 업무\n\n| 업무 | 마감 |\n|---|---|\n| 목차 개편 | 2026-12-11 |\n\n${'대분류를 6개로 줄입니다. '.repeat(10)}`
+    })
+    expect('value' in report ? report.value.document : '').toContain('| 목차 개편 | 12월 11일 |')
   })
 
   it('takes a follow-up that is a task I already have as that task, never as a new one', () => {
