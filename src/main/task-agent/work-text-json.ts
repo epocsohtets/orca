@@ -47,6 +47,60 @@ export function emptySection(markdown: string): string | null {
   return null
 }
 
+/** A markdown text without its code fences and table rows: the sentences a person reads as prose. */
+export function proseOf(markdown: string): string {
+  return markdown
+    .replace(/^(`{3,}|~{3,})[\s\S]*?^\1\s*$/gm, '')
+    .split('\n')
+    .filter((line) => !line.trimStart().startsWith('|'))
+    .join('\n')
+}
+
+/** A date written 2026-12-03 in a sentence: people write 12월 3일; the ISO form belongs to tables and file names. */
+export function isoDateInProse(markdown: string): string | null {
+  return /(?<![\w.-])\d{4}-\d{2}-\d{2}(?![\w.-])/.exec(proseOf(markdown))?.[0] ?? null
+}
+
+const WEEKDAYS = '일월화수목금토'
+
+/**
+ * A date said with the wrong weekday (「수요일 12월 3일」 when the 3rd is a Thursday), in the year of `near`
+ * (YYYY-MM-DD); a date in its first two months said in December is next year's.
+ */
+export function wrongWeekday(text: string, near: string): string | null {
+  const [year, nearMonth] = near.split('-').map(Number)
+  const said = [
+    ...[...text.matchAll(/(\d{1,2})월\s*(\d{1,2})일\s*\(?([일월화수목금토])(?:요일|\))/g)].map(
+      (found) => ({ whole: found[0], month: found[1], day: found[2], weekday: found[3] })
+    ),
+    ...[...text.matchAll(/([일월화수목금토])요일(?:인)?\s*(\d{1,2})월\s*(\d{1,2})일/g)].map(
+      (found) => ({ whole: found[0], month: found[2], day: found[3], weekday: found[1] })
+    )
+  ]
+  for (const date of said) {
+    const month = Number(date.month)
+    const inYear = nearMonth >= 11 && month <= 2 ? year + 1 : year
+    if (WEEKDAYS[new Date(inYear, month - 1, Number(date.day)).getDay()] !== date.weekday) {
+      return date.whole
+    }
+  }
+  return null
+}
+
+/** A blank left for the reader to fill in (「○○팀」, 「___」) where the writer did not know the word. */
+export function blankLeftIn(markdown: string): string | null {
+  return /[○□]{2,}|_{3,}|(?<![A-Za-z])[OX]{2,3}(?![A-Za-z])/.exec(proseOf(markdown))?.[0] ?? null
+}
+
+const FILE_NAME =
+  /[\w가-힣·~-]+\.(?:xlsx|xls|csv|tsv|md|txt|pdf|docx|pptx|hwp|eml|msg)(?![\w가-힣])/gi
+
+/** The first file a text names that nothing it was given names: a file the writer made up. */
+export function unknownFileName(text: string, given: string): string | null {
+  const known = new Set((given.match(FILE_NAME) ?? []).map((name) => name.normalize('NFC')))
+  return (text.match(FILE_NAME) ?? []).find((name) => !known.has(name.normalize('NFC'))) ?? null
+}
+
 export const isText = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0
 

@@ -1,11 +1,19 @@
-import type { SettlementSummary } from '../../shared/task-agent/task-agent-types'
 import type {
   TaskAgentBrief,
   TaskAgentDocument,
   TaskAgentPlan
 } from '../../shared/task-agent/work-text-types'
 import { materialsBlock, type WorkTextMaterial } from './work-text-materials'
-import { emptySection, gluedParticle, isText, type Checked } from './work-text-json'
+import {
+  blankLeftIn,
+  emptySection,
+  gluedParticle,
+  isoDateInProse,
+  isText,
+  unknownFileName,
+  wrongWeekday,
+  type Checked
+} from './work-text-json'
 
 /** The body's checklist lines, as inAX renders them: `- [ ] …` and `- [x] …`. */
 export function bodyChecklist(body: string): { text: string; done: boolean }[] {
@@ -15,6 +23,14 @@ export function bodyChecklist(body: string): { text: string; done: boolean }[] {
   })
 }
 
+/** A day as people write it: 12월 3일(목). */
+export function koreanDay(date: Date): string {
+  return `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일(${'일월화수목금토'[date.getDay()]})`
+}
+
+const isoDay = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+
 /** The task as the model reads it: what inAX holds, the folder's files, and the conversation so far. */
 export function taskContext(brief: TaskAgentBrief, materials: readonly WorkTextMaterial[]): string {
   const chat = brief.chat.length
@@ -23,6 +39,7 @@ export function taskContext(brief: TaskAgentBrief, materials: readonly WorkTextM
         .join('\n')
     : '(없음)'
   return [
+    `오늘: ${koreanDay(new Date())}`,
     '<업무>',
     `제목: ${brief.title}`,
     `상태: ${brief.status}`,
@@ -46,6 +63,7 @@ export function taskPlanPrompt(
     taskContext(brief, materials),
     '',
     '이 업무를 담당자 대신 맡았습니다. 일을 시작하기 전에 계획과 질문 하나를 냅니다.',
+    '폴더에 메일 파일이 있으면 그 메일이 이 업무의 요청입니다: 메일의 요청과 기한을 계획에 넣습니다.',
     `일의 결과는 업무 폴더의 「${fileName}」 문서 하나로 나옵니다. 고친 표나 양식도 그 문서 안에 들어갑니다. 폴더의 다른 파일은 읽기만 하고, 고치거나 새로 만들지 않습니다.`,
     '',
     '본문은 배경 한 문단, 체크리스트(`- [ ]` 아직 안 한 일, `- [x]` 끝난 일), 「완료 기준: … 참고: …」 한 줄로 되어 있습니다. 없는 부분도 있습니다.',
@@ -53,7 +71,7 @@ export function taskPlanPrompt(
     '{"steps": ["…"], "question": "…", "choices": [{"label": "…", "recommended": true}]}',
     '',
     '- steps: 아직 하지 않은 일을 하는 순서대로 2~5개. 체크리스트가 있으면 체크되지 않은 줄을 본문의 말 그대로 살립니다(괄호 안 조건 포함). 끝난 줄(`- [x]`)은 넣지 않습니다. 모든 줄이 끝났으면 완료 기준을 채웠는지 확인하는 일이 남은 일입니다. 체크리스트가 없으면 배경과 완료 기준에서 이 업무의 할 일을 뽑습니다. 각 줄은 명사로 끝나는 짧은 한 줄입니다.',
-    '- question: 결과 문서를 쓰려면 꼭 알아야 하는데 본문, 파일, 대화 어디에도 답이 없는 정보 한 가지를 묻습니다. 본문이나 파일을 읽으면 알 수 있는 것은 묻지 않습니다. 허락을 구하는 질문, 누가 읽을지나 어느 항목부터 할지처럼 어느 업무에나 할 수 있는 질문은 쓰지 않습니다. 파일을 덮어쓸지, 어떤 이름으로 저장할지도 묻지 않습니다. 이 업무의 낱말이 들어간 한 문장이고 물음표로 끝납니다.',
+    '- question: 결과 문서를 쓰려면 꼭 알아야 하는데 본문, 파일, 대화 어디에도 답이 없는 정보 한 가지를 묻습니다. 본문이나 파일을 읽으면 알 수 있는 것은 묻지 않습니다. 허락을 구하는 질문, 누가 읽을지나 어느 항목부터 할지처럼 어느 업무에나 할 수 있는 질문은 쓰지 않습니다. 파일을 덮어쓸지, 어떤 이름으로 저장할지도 묻지 않습니다. 문서에 꼭 들어가야 하는 이름, 날짜, 수치, 범위가 본문과 파일에 없으면 질문은 바로 그것을 묻습니다: 문서에 빈칸으로 남기는 것보다 묻는 것이 먼저입니다. 이 업무의 낱말이 들어간 한 문장이고 물음표로 끝납니다. 날짜는 「12월 3일」처럼 씁니다.',
     '- choices: 그 질문의 실제 답이 될 서로 다른 2~3개. 각 25자 이내. 그중 가장 그럴듯한 하나만 recommended 가 true 입니다.'
   ].join('\n')
 }
@@ -111,6 +129,11 @@ export function checkTaskPlan(brief: TaskAgentBrief): (json: unknown) => Checked
     if (choices.filter((choice) => choice.recommended).length !== 1) {
       return { problem: 'choices 가운데 정확히 하나만 recommended 가 true 여야 합니다' }
     }
+    const said = [...steps, raw.question, ...choices.map((choice) => choice.label)].join('\n')
+    const iso = isoDateInProse(said)
+    if (iso) {
+      return { problem: `날짜 ${iso} 은 「12월 3일」처럼 씁니다` }
+    }
     const glued = gluedParticle([...steps, raw.question].join('\n'))
     if (glued) {
       return { problem: `「${glued}」처럼 마침표 뒤에 조사가 붙었습니다` }
@@ -127,8 +150,16 @@ const DOCUMENT_RULES = [
   '- 내용이 없는 절을 만들지 않습니다. 절의 제목은 이 업무의 낱말로 짓습니다. 「진행 순서」, 「배경」, 「개요」처럼 본문을 옮겨 적는 절은 만들지 않습니다.',
   '- 이미 끝난 항목(`- [x]`)의 일은 다시 하지 않습니다.',
   '- 결과는 이 문서 하나입니다. 고친 표나 양식은 이 문서 안에 넣고, 다른 파일을 만들었거나 저장했다고 쓰지 않습니다.',
-  '- markdown 으로 쓰고 첫 줄은 「# 제목」입니다.'
+  '- 날짜는 글에서 「12월 3일」처럼 씁니다. 요일이 도움이 되면 「12월 3일(목)」로 씁니다. 2026-12-03 꼴은 표의 칸과 파일 이름에서만 씁니다.',
+  '- 폴더에 없고 위 입력 어디에도 이름이 나오지 않은 파일은 말하지 않습니다. 그런 파일을 「받지 못했다」, 「대조하지 못했다」고도 쓰지 않습니다. 폴더에 메일 파일이 있으면 그 메일의 본문과 기한이 이 업무의 요청입니다.',
+  '- 「○○」, 「___」 같은 빈칸을 남기지 않습니다. 모르는 것은 「확인이 필요한 것」에 무엇을 누구에게 확인할지로 적습니다.',
+  '- 문서는 받는 사람이 읽을 결과물입니다. 「담당자 답에 따라」처럼 이 대화의 경과를 문서에 쓰지 않습니다.',
+  '- markdown 으로 쓰고 첫 줄은 「# 제목」입니다.',
+  '- 돌려주기 전에 본문의 요구를 한 줄씩 문서와 대조합니다: 체크되지 않은 체크리스트 줄 하나하나(괄호 안 조건 포함)와 완료 기준. 어긋난 곳이 있으면 문서를 고친 뒤에 냅니다.'
 ]
+
+const REQUIREMENTS_RULE =
+  '- requirements: 그 대조의 결과입니다. 본문의 체크되지 않은 체크리스트 줄마다 하나씩, line 은 그 줄을 본문 그대로, met 은 문서가 그 요구를 채웠는지, where 는 채운 절의 제목(채우지 못했으면 까닭)입니다. 체크리스트가 없으면 빈 배열입니다.'
 
 export function taskDocumentPrompt(
   brief: TaskAgentBrief,
@@ -149,11 +180,12 @@ export function taskDocumentPrompt(
     '',
     `계획대로 일을 하고, 결과를 업무 폴더의 「${fileName}」 문서로 씁니다. 파일은 앱이 저장합니다.`,
     '',
-    '{"document": "…", "message": "…"}',
+    '{"document": "…", "message": "…", "requirements": [{"line": "…", "met": true, "where": "…"}]}',
     '',
     '- document: 그 문서의 전체 내용입니다.',
     ...DOCUMENT_RULES,
-    `- message: 담당자에게 대화로 남기는 한 줄입니다. 무엇을 했는지 한 문장으로 쓰고, 파일 이름 「${fileName}」을 꼭 한 번 넣습니다.`
+    REQUIREMENTS_RULE,
+    `- message: 담당자에게 대화로 남기는 한 줄입니다. 무엇을 했는지 짧은 한 문장(80자 안팎)으로 쓰고, 파일 이름 「${fileName}」을 꼭 한 번 넣습니다.`
   ].join('\n')
 }
 
@@ -175,19 +207,35 @@ export function taskRevisionPrompt(
     '',
     `담당자의 말대로 「${fileName}」 문서를 고칩니다. 말한 곳만 고치고 나머지는 그대로 둡니다. 폴더에 새 파일이 있으면 그 내용도 씁니다.`,
     '',
-    '{"document": "…", "message": "…"}',
+    '{"document": "…", "message": "…", "requirements": [{"line": "…", "met": true, "where": "…"}]}',
     '',
     '- document: 고친 뒤의 문서 전체입니다.',
     ...DOCUMENT_RULES,
+    REQUIREMENTS_RULE,
     `- message: 무엇을 어떻게 고쳤는지 한 문장으로 쓰고, 파일 이름 「${fileName}」을 꼭 한 번 넣습니다.`
   ].join('\n')
 }
 
 export function checkTaskDocument(
   fileName: string,
-  /** The document before a revision: one that comes back unchanged did not do what was asked. */
-  before?: string
+  given: {
+    brief: TaskAgentBrief
+    materials: readonly WorkTextMaterial[]
+    /** The document before a revision: one that comes back unchanged did not do what was asked. */
+    before?: string
+  }
 ): (json: unknown) => Checked<TaskAgentDocument> {
+  const { before } = given
+  const open = bodyChecklist(given.brief.body).filter((item) => !item.done)
+  // Every file name the writer could have read: the folder, the task, the conversation, and its own document.
+  const named = [
+    fileName,
+    given.brief.title,
+    given.brief.body,
+    before ?? '',
+    ...given.brief.chat.map((line) => line.text),
+    ...given.materials.map((material) => `${material.name}\n${material.text ?? ''}`)
+  ].join('\n')
   return (json) => {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a parsed reply; every field read from it is tested below before it is used
     const raw = json as Partial<TaskAgentDocument>
@@ -212,92 +260,53 @@ export function checkTaskDocument(
     if (message.split(fileName).length !== 2) {
       return { problem: `message 에 파일 이름 ${fileName} 이 정확히 한 번 있어야 합니다` }
     }
+    const iso = isoDateInProse(document) ?? isoDateInProse(message)
+    if (iso) {
+      return {
+        problem: `문장 안의 날짜 ${iso} 은 「12월 3일」처럼 씁니다. 표의 칸에서만 그 꼴을 씁니다`
+      }
+    }
+    const weekday = wrongWeekday(`${document}\n${message}`, isoDay(new Date()))
+    if (weekday) {
+      return { problem: `「${weekday}」은 날짜와 요일이 맞지 않습니다. 요일을 달력대로 고칩니다` }
+    }
+    const blank = blankLeftIn(document)
+    if (blank) {
+      return {
+        problem: `「${blank}」 같은 빈칸을 남기지 않습니다. 모르는 것은 「확인이 필요한 것」에 무엇을 누구에게 확인할지로 적습니다`
+      }
+    }
+    const stranger = unknownFileName(`${document}\n${message}`, named)
+    if (stranger) {
+      return {
+        problem: `${stranger} 은 폴더에도 입력에도 없는 파일입니다. 없는 파일은 말하지 않습니다`
+      }
+    }
+    // The body's own lines come first: each open item is answered for, and one not met is said so in the document.
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a parsed reply; every field read from it is tested below before it is used
+    const answered = ((json as { requirements?: unknown }).requirements ?? []) as {
+      line?: unknown
+      met?: unknown
+    }[]
+    const lines = Array.isArray(answered) ? answered : []
+    const answers = (item: string) =>
+      lines.find((entry) => isText(entry?.line) && norm(entry.line).includes(norm(item)))
+    const skipped = open.find((item) => !answers(item.text))
+    if (skipped) {
+      return {
+        problem: `requirements 에 본문의 「${skipped.text}」 줄이 없습니다. 그 요구를 문서와 대조합니다`
+      }
+    }
+    const unmet = open.find((item) => answers(item.text)?.met !== true)
+    if (unmet && !/^##\s*확인이 필요한 것/m.test(document)) {
+      return {
+        problem: `본문의 「${unmet.text}」를 채우지 못했는데 문서에 「## 확인이 필요한 것」이 없습니다. 요구를 채우거나, 무엇이 있어야 채울 수 있는지 그 절에 적습니다`
+      }
+    }
     const glued = gluedParticle(`${document}\n${message}`)
     if (glued) {
       return { problem: `「${glued}」처럼 마침표 뒤에 조사가 붙었습니다` }
     }
     return { value: { document: `${document}\n`, message } }
-  }
-}
-
-const won = (amount: number): string => `${amount.toLocaleString('ko-KR')}원`
-
-/** The settlement's numbers as the code computed them: the only figures its explanation may hold. */
-export function settlementFacts(summary: SettlementSummary): string {
-  return [
-    `읽은 파일: ${summary.sourceName}`,
-    `정리 파일: ${summary.resultName}`,
-    `읽은 줄: ${summary.rowCount}줄${summary.counted ? ` (분류마다 한 줄로 합친 표, 모두 ${summary.categories.reduce((sum, entry) => sum + entry.count, 0)}건)` : ''}`,
-    `합계: ${won(summary.total)}`,
-    '분류별 합계:',
-    ...summary.categories.map((entry) => `- ${entry.name}: ${entry.count}건, ${won(entry.sum)}`),
-    ...(summary.check
-      ? [
-          `같은 폴더의 요약 파일 ${summary.check.sourceName}: ${summary.check.count}건, ${won(summary.check.total)}`
-        ]
-      : []),
-    ...(summary.counted
-      ? ['이상값: 분류마다 한 줄로 합친 표라서 찾지 않았음']
-      : [`이상값 기준: ${summary.ruleText}`, `이상값: ${summary.outliers.length}줄`]),
-    ...summary.outliers.map(
-      (row) =>
-        `- ${row.line}번째 줄, ${row.date || '날짜 없음'}, ${row.category}, 「${row.memo}」, ${won(row.amount)}: ${row.reason}`
-    )
-  ].join('\n')
-}
-
-export function settlementNotePrompt(title: string, summary: SettlementSummary): string {
-  return [
-    `<업무 제목>${title}</업무 제목>`,
-    '<계산_결과>',
-    settlementFacts(summary),
-    '</계산_결과>',
-    '',
-    '위 계산은 앱이 엑셀 파일에서 직접 했습니다. 이 결과를 담당자에게 대화로 알리는 글을 씁니다.',
-    '',
-    '{"text": "…"}',
-    '',
-    '- 숫자는 위 계산 결과에 있는 것만 씁니다. 더하거나 빼거나 나누어 새 숫자를 만들지 않습니다. 비율, 평균, 차이를 계산하지 않습니다.',
-    '- 금액은 계산 결과에 적힌 모양 그대로(예: 1,250,000원) 씁니다. 「125만 원」처럼 바꿔 쓰지 않습니다.',
-    '- 번호 목록을 쓰지 않습니다. 나열은 `- ` 로 합니다.',
-    '- 합계, 분류별 합계, 이상값(있으면 줄마다 왜 이상값인지)을 담습니다. 이상값이 없거나 찾지 않았으면 그렇게 씁니다. 같은 폴더의 요약 파일이 있으면 건수와 합계가 같은지 다른지 씁니다.',
-    `- 두 파일 이름 ${summary.sourceName} 과 ${summary.resultName} 을 각각 한 번씩 그대로 넣습니다.`,
-    '- markdown, 12줄 이내입니다. 제목 줄은 쓰지 않습니다.'
-  ].join('\n')
-}
-
-/** Every run of digits in a text, without its thousands separators. */
-export function numbersIn(text: string): string[] {
-  // 「03」 and 「3」 are one number: a date's day is written both ways.
-  return [...text.matchAll(/\d[\d,]*(?:\.\d+)?/g)].map((found) =>
-    String(Number(found[0].replace(/,/g, '')))
-  )
-}
-
-export function checkSettlementNote(
-  summary: SettlementSummary
-): (json: unknown) => Checked<{ text: string }> {
-  const allowed = new Set(numbersIn(settlementFacts(summary)))
-  return (json) => {
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a parsed reply; every field read from it is tested below before it is used
-    const text = (json as { text?: unknown }).text
-    if (!isText(text)) {
-      return { problem: 'text 가 있어야 합니다' }
-    }
-    const invented = numbersIn(text).find((number) => !allowed.has(number))
-    if (invented !== undefined) {
-      return {
-        problem: `숫자 ${invented} 은 계산 결과에 없습니다. 계산 결과에 있는 숫자만 그 모양 그대로 씁니다`
-      }
-    }
-    for (const name of [summary.sourceName, summary.resultName]) {
-      if (text.split(name).length !== 2) {
-        return { problem: `파일 이름 ${name} 이 정확히 한 번 있어야 합니다` }
-      }
-    }
-    const glued = gluedParticle(text)
-    return glued
-      ? { problem: `「${glued}」처럼 마침표 뒤에 조사가 붙었습니다` }
-      : { value: { text: text.trim() } }
   }
 }

@@ -31,13 +31,14 @@ export function linkFileName(text: string, name: string, filePath: string): stri
 export const SETTLEMENT_PLAN: TaskAgentPlan = {
   steps: [
     '업무 폴더의 엑셀 파일 읽기',
-    '분류별 합계 계산과 이상값 찾기',
-    '요약, 분류별 합계, 이상값 시트로 정리 파일 작성'
+    '분류별 합계 계산',
+    '이상값 찾기',
+    '요약 · 분류별 합계 · 이상값 시트가 있는 정리 파일 작성'
   ],
   question: '이상값은 어떤 기준으로 찾을까요?',
   choices: [
-    { label: '같은 분류 다른 줄 평균의 3배 넘는 금액', recommended: true },
-    { label: '한 건 50만 원 넘는 금액', recommended: false }
+    { label: '같은 분류 다른 줄 평균의 3배가 넘는 금액', recommended: true },
+    { label: '한 건에 50만 원이 넘는 금액', recommended: false }
   ]
 }
 

@@ -30,12 +30,16 @@ export async function createTaskFromDrop(files: readonly File[]): Promise<string
   if (useInaxStore.getState().connection === 'signedIn') {
     // The mail's body stays on this Mac: no description, assignee or share.
     const result = await window.api.inax.createTask({ title, dueDate: null, description: '' })
-    if (!result.ok) {
-      toast.error(inaxErrorText(result.error))
+    // Null only for a create made once for a key, which this is not.
+    const made = result.ok ? result.value : null
+    if (!result.ok || !made) {
+      if (!result.ok) {
+        toast.error(inaxErrorText(result.error))
+      }
       return null
     }
-    task = result.value
-    useInaxStore.setState((state) => ({ tasks: [result.value, ...(state.tasks ?? [])] }))
+    task = made
+    useInaxStore.setState((state) => ({ tasks: [made, ...(state.tasks ?? [])] }))
   } else {
     task = { id: `added-${Date.now()}`, title }
     useHomeBoardStore.setState((state) => ({ addedTasks: [...state.addedTasks, task] }))

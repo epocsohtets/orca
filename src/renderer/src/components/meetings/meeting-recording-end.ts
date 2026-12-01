@@ -1,8 +1,10 @@
+import { useInaxStore } from '@/lib/inax/inax-store'
 import { promoSampleResult } from './meeting-sample-seed'
 import { writeMeetingMinutes } from './meeting-minutes-writing'
 import type { MeetingMinutes } from './meeting-types'
 import {
-  createHeardTasks,
+  createTasks,
+  finishMyInaxTask,
   patchMeeting,
   scenarioMoment,
   scenarioNow,
@@ -68,6 +70,36 @@ export async function writeMinutes(id: string): Promise<boolean> {
     writing: undefined
   }))
   useMeetings.setState({ depth: 'brief' })
-  createHeardTasks(id)
+  // What the meeting settled is work from this moment: nobody is asked to confirm it.
+  const heard = useMeetings.getState().meetings.find((m) => m.id === id)?.followUps ?? []
+  createTasks(
+    id,
+    heard.flatMap((f) =>
+      f.suggestedOwnerId ? [{ followUpId: f.id, assigneeId: f.suggestedOwnerId }] : []
+    ),
+    'heard'
+  )
   return true
+}
+
+/**
+ * Signed in, every task of mine still 'pending' is asked for once more: the app ended between marking it and
+ * inAX's answer. Main makes it only when it was never made.
+ */
+export function finishPendingInaxTasks(): void {
+  const { tasks, meetings } = useMeetings.getState()
+  for (const task of tasks) {
+    const meeting = meetings.find((m) => m.id === task.meetingId)
+    if (task.inax === 'pending' && meeting) {
+      finishMyInaxTask(task, meeting.title)
+    }
+  }
+}
+
+if (typeof window !== 'undefined' && window.api?.inax) {
+  useInaxStore.subscribe((state, before) => {
+    if (state.connection === 'signedIn' && before.connection !== 'signedIn') {
+      finishPendingInaxTasks()
+    }
+  })
 }

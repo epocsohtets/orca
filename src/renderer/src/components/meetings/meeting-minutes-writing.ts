@@ -5,6 +5,8 @@ import type {
   MeetingTurnText,
   WorkTextFailure
 } from '../../../../shared/task-agent/work-text-types'
+import { useInaxStore } from '@/lib/inax/inax-store'
+import { INAX_STATUS_WORDS } from '../../../../shared/inax/inax-types'
 import { meetingPeople } from './meeting-people'
 import { dateKey } from './meeting-schedule'
 import type { Meeting, MeetingFollowUp, MeetingMinutes } from './meeting-types'
@@ -14,8 +16,22 @@ export const useMeetingWritingProgress = create<
   Record<string, { stage: 'discussion' | 'minutes'; raw: string }>
 >(() => ({}))
 
+const koreanDue = (day: string): string => {
+  const [, month, date] = day.split('-').map(Number)
+  return `${month}월 ${date}일`
+}
+
 export function meetingBrief(meeting: Meeting): MeetingBrief {
   const people = meetingPeople()
+  const inax = useInaxStore.getState()
+  const linkedTask = inax.tasks?.find((task) => task.id === meeting.task?.id)
+  // Only an attendee's own tasks are the meeting's to know.
+  const attends = (id: string | undefined): id is string =>
+    id !== undefined && [meeting.hostId, ...meeting.attendeeIds].includes(id)
+  const me =
+    inax.connection === 'signedIn' && attends(inax.account?.membershipId)
+      ? inax.account.membershipId
+      : null
   return {
     title: meeting.title,
     hostId: meeting.hostId,
@@ -29,7 +45,34 @@ export function meetingBrief(meeting: Meeting): MeetingBrief {
         ? { name: material.name, path: material.path }
         : { name: material.name }
     ),
-    day: dateKey(meeting.startsAt)
+    day: dateKey(meeting.startsAt),
+    ...(me && inax.tasks
+      ? {
+          mine: {
+            personId: me,
+            // What I have open now, by title only: a task's body goes along only when the meeting is linked to it.
+            tasks: inax.tasks
+              .filter((task) => task.status !== 'DONE')
+              .slice(0, 60)
+              .map((task) => ({
+                id: task.id,
+                title: task.title,
+                status: INAX_STATUS_WORDS[task.status] ?? task.status,
+                due: task.dueDate ? koreanDue(task.dueDate) : null,
+                ...(task.organizationTask ? { orgTask: task.organizationTask.title } : {})
+              }))
+          }
+        }
+      : {}),
+    ...(meeting.task
+      ? {
+          task: {
+            title: meeting.task.title,
+            body: linkedTask?.description ?? '',
+            orgTask: meeting.task.orgTask
+          }
+        }
+      : {})
   }
 }
 
@@ -64,7 +107,8 @@ export function meetingMinutesFromText(
       suggestedOwnerId: followUp.ownerId,
       due: followUp.due,
       taskId: null,
-      declined: false
+      declined: false,
+      ...(followUp.taskId ? { inaxTaskId: followUp.taskId } : {})
     }))
   }
 }
@@ -96,7 +140,7 @@ export async function writeMeetingMinutes(
     let transcript = heard
     if (!transcript) {
       const talk = await window.api.workText.write(
-        { kind: 'meetingDiscussion', meeting: brief },
+        { kind: 'meetingDiscussion', meeting: brief, keep: meeting.id },
         progress('discussion')
       )
       if (!talk.ok) {
@@ -106,7 +150,7 @@ export async function writeMeetingMinutes(
       keepDiscussion(talk.value.transcript)
     }
     const written = await window.api.workText.write(
-      { kind: 'meetingMinutes', meeting: brief, transcript: [...transcript] },
+      { kind: 'meetingMinutes', meeting: brief, transcript: [...transcript], keep: meeting.id },
       progress('minutes')
     )
     return written.ok

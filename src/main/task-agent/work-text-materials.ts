@@ -1,11 +1,14 @@
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
+import { mailFileText } from '../mail/dropped-mail'
 import { readWorkbook } from './xlsx-workbook'
 
 /** A file as the model reads it: its name, and its content when this app can read the kind. */
 export type WorkTextMaterial = { name: string; text: string | null }
 
 const TEXT_KINDS = new Set(['.txt', '.md', '.csv', '.tsv'])
+// A task made from a mail keeps the mail in its folder: its words are the request.
+const MAIL_KINDS = new Set(['.eml', '.msg'])
 const MAX_FILE_BYTES = 5 * 1024 * 1024
 const MAX_FILE_CHARS = 20_000
 const MAX_FILES = 12
@@ -31,10 +34,15 @@ export async function readWorkTextMaterial(path: string): Promise<WorkTextMateri
   const name = basename(path)
   const kind = extname(name).toLowerCase()
   try {
-    if ((await stat(path)).size > MAX_FILE_BYTES || !(kind === '.xlsx' || TEXT_KINDS.has(kind))) {
+    const known = kind === '.xlsx' || TEXT_KINDS.has(kind) || MAIL_KINDS.has(kind)
+    if ((await stat(path)).size > MAX_FILE_BYTES || !known) {
       return { name, text: null }
     }
     const bytes = await readFile(path)
+    if (MAIL_KINDS.has(kind)) {
+      const mail = await mailFileText(name, bytes)
+      return { name, text: mail === null ? null : bounded(mail) }
+    }
     return { name, text: bounded(kind === '.xlsx' ? workbookText(bytes) : bytes.toString('utf8')) }
   } catch {
     return { name, text: null }

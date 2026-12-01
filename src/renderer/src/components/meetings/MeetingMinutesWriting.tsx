@@ -51,7 +51,7 @@ export function MeetingMinutesWriting({ meeting }: { meeting: Meeting }): React.
             data-meeting-writing-failed={failed}
           >
             <p className="min-w-0 flex-1 text-[13px] leading-5 text-foreground" role="alert">
-              {workTextFailureText(t, failed)}
+              {workTextFailureText(t, failed, 'minutes')}
             </p>
             <Button
               type="button"

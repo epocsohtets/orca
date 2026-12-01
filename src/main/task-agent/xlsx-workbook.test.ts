@@ -61,6 +61,21 @@ describe('xlsx workbook', () => {
     ])
   })
 
+  it('reads what a line was for from whichever description column holds it', () => {
+    // A card statement: 적요 left empty, the shop under 가맹점.
+    const rows = [
+      ['사용일', '분류', '적요', '가맹점', '금액'],
+      ['2026-11-03', '교통비', '', '카카오T', 500_000],
+      ['2026-11-04', '교통비', null, '카카오T', 12_000],
+      ['2026-11-05', '교통비', '출장', '코레일', 14_000]
+    ]
+    const { summary } = summarizeSettlement('카드.xlsx', writeWorkbook([{ name: 's', rows }]), {
+      kind: 'over',
+      won: 100_000
+    })
+    expect(summary.outliers.map((o) => o.memo)).toEqual(['카카오T'])
+  })
+
   it('reads the line list before a newer summary sheet, and counts a summary sheet by its 건수', async () => {
     const list = [
       ['사용일', '분류', '사용처', '금액'],

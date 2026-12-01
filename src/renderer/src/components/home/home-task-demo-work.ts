@@ -1,4 +1,5 @@
 import { toast } from 'sonner'
+import { INAX_STATUS_WORDS } from '../../../../shared/inax/inax-types'
 import { ensureTaskWorkspace } from '@/components/work/work-task-workspace'
 import { useInaxStore } from '@/lib/inax/inax-store'
 import type { TaskAgentBrief, WorkTextFailure } from '../../../../shared/task-agent/work-text-types'
@@ -14,13 +15,6 @@ import {
   settlementPartsAsked,
   settlementResult
 } from './home-task-demo-scripts'
-
-const INAX_STATUS_WORDS: Record<string, string> = {
-  BACKLOG: '백로그',
-  PENDING: '대기',
-  IN_PROGRESS: '진행 중',
-  DONE: '완료'
-}
 
 const loopOf = (taskId: string): HomeTaskLoop | undefined =>
   useHomeBoardStore.getState().loops[taskId]
@@ -125,7 +119,11 @@ export async function runTaskAgentPlan(taskId: string): Promise<void> {
   }
   const title = briefOf(taskId, loop).title
   if (isSettlementTask(title)) {
-    patchLoop(taskId, (known) => ({ ...known, plan: { ...SETTLEMENT_PLAN, at: Date.now() } }))
+    // After the plan's own line in the chat, which stands just after the start.
+    patchLoop(taskId, (known) => ({
+      ...known,
+      plan: { ...SETTLEMENT_PLAN, at: Math.max(Date.now(), known.startedAt + 3) }
+    }))
     return
   }
   await runStep(taskId, 'plan', async (onText) => {
@@ -179,7 +177,10 @@ async function settle(
     return
   }
   // The numbers are the code's; the model words them and may use no other number.
-  const note = await window.api.workText.write({ kind: 'settlementNote', title, summary }, onText)
+  const note = await window.api.workText.write(
+    { kind: 'settlementNote', title, summary, folder },
+    onText
+  )
   if (!note.ok) {
     fail(taskId, step, note.error)
     return

@@ -47,6 +47,16 @@ export type MeetingBrief = {
   materials: { name: string; path?: string }[]
   /** YYYY-MM-DD the meeting was held: follow-up dates are on or after it. */
   day: string
+  /** The task the meeting was made from, with its body and its 조직과제 when it has them. */
+  task?: { title: string; body: string; orgTask?: string }
+  /**
+   * The signed-in attendee and the tasks they have open on inAX (no bodies): the meeting must not contradict
+   * them, and a follow-up that is one of them is that task, not a new one.
+   */
+  mine?: {
+    personId: string
+    tasks: { id: string; title: string; status: string; due: string | null; orgTask?: string }[]
+  }
 }
 
 export type MeetingTurnText = { speakerId: string; text: string }
@@ -56,7 +66,14 @@ export type MeetingMinutesText = {
   summary: [string, string]
   topics: { title: string; points: { text: string; turn: number }[] }[]
   decisions: { text: string; turn: number }[]
-  followUps: { title: string; ownerId: string | null; due: string; turn: number }[]
+  /** `taskId`: the open task of mine this follow-up already is; such a follow-up makes no new task. */
+  followUps: {
+    title: string
+    ownerId: string | null
+    due: string
+    turn: number
+    taskId: string | null
+  }[]
 }
 
 export type WorkTextRequest =
@@ -75,9 +92,11 @@ export type WorkTextRequest =
       document: string
       line: string
     }
-  | { kind: 'settlementNote'; title: string; summary: SettlementSummary }
-  | { kind: 'meetingDiscussion'; meeting: MeetingBrief }
-  | { kind: 'meetingMinutes'; meeting: MeetingBrief; transcript: MeetingTurnText[] }
+  // `folder`: the task's folder; a mail kept there is the request the explanation answers.
+  | { kind: 'settlementNote'; title: string; summary: SettlementSummary; folder?: string }
+  // `keep`: the meeting's id. Its discussion and its minutes are written once and kept under it.
+  | { kind: 'meetingDiscussion'; meeting: MeetingBrief; keep?: string }
+  | { kind: 'meetingMinutes'; meeting: MeetingBrief; transcript: MeetingTurnText[]; keep?: string }
   | { kind: 'meetingReport'; title: string; minutesMarkdown: string }
 
 export type WorkTextValue = {

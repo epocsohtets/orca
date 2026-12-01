@@ -7,9 +7,10 @@ import type {
   TaskAgentBrief
 } from '../../shared/task-agent/work-text-types'
 import { readClaudeStreamLine, type ClaudeTextOutcome, type ClaudeTextRun } from './claude-text-run'
-import { checkMeetingDiscussion, checkMeetingMinutes } from './meeting-minutes-text'
+import { checkMeetingDiscussion } from './meeting-discussion-text'
+import { checkMeetingMinutes } from './meeting-minutes-text'
 import { checkTaskDocument, taskPlanPrompt } from './task-agent-text'
-import { emptySection, gluedParticle } from './work-text-json'
+import { emptySection, gluedParticle, wrongWeekday } from './work-text-json'
 import { writeWorkText } from './work-text-service'
 
 const usage = { model: 'opus', ms: 10, inputTokens: 100, outputTokens: 20 }
@@ -99,19 +100,71 @@ describe('a task agent’s plan', () => {
 })
 
 describe('a task agent’s result document', () => {
-  const check = checkTaskDocument('목차안.md')
+  const check = checkTaskDocument('목차안.md', { brief: WIKI, materials: [] })
   const document = `# 사내 위키 새 목차안\n\n## 대분류\n\n${'인사, 재무, 개발, 영업 자료, 고객 응대, 회의록으로 묶습니다. '.repeat(4)}`
   const message = '대분류 6개로 묶은 목차안을 「목차안.md」에 썼습니다.'
+  // The body's three open lines, each answered for.
+  const requirements = [
+    { line: '새 목차안 작성 (대분류 6개 이내)', met: true, where: '대분류' },
+    { line: '대분류마다 옮겨 올 기존 분류 표시', met: true, where: '대분류' },
+    { line: '팀별 의견 수렴', met: true, where: '대분류' }
+  ]
 
   it('has no empty section, names its file once in one line, and is changed by a revision', () => {
-    expect(check({ document, message })).toHaveProperty('value')
-    expect(check({ document: `${document}\n\n## 진행 순서\n\n## 끝난 항목\n`, message })).toEqual({
+    expect(check({ document, message, requirements })).toHaveProperty('value')
+    expect(
+      check({ document: `${document}\n\n## 진행 순서\n\n## 끝난 항목\n`, message, requirements })
+    ).toEqual({
       problem: '「## 진행 순서」 절에 내용이 없습니다. 내용을 쓰거나 절을 지웁니다'
     })
-    expect(check({ document, message: '목차안을 썼습니다.' })).toHaveProperty('problem')
-    expect(checkTaskDocument('목차안.md', document)({ document, message })).toHaveProperty(
+    expect(check({ document, message: '목차안을 썼습니다.', requirements })).toHaveProperty(
       'problem'
     )
+    expect(
+      checkTaskDocument('목차안.md', { brief: WIKI, materials: [], before: document })({
+        document,
+        message,
+        requirements
+      })
+    ).toHaveProperty('problem')
+  })
+
+  it('answers for every open line of the body, and says in the document what it could not do', () => {
+    const [first, second, third] = requirements
+    expect(check({ document, message, requirements: [first, second] })).toEqual({
+      problem:
+        'requirements 에 본문의 「팀별 의견 수렴」 줄이 없습니다. 그 요구를 문서와 대조합니다'
+    })
+    const unmet = [first, second, { ...third, met: false }]
+    expect(check({ document, message, requirements: unmet })).toHaveProperty('problem')
+    const said = `${document}\n\n## 확인이 필요한 것\n\n- 팀별 의견: 각 팀장에게 12월 4일까지 받습니다.\n`
+    expect(check({ document: said, message, requirements: unmet })).toHaveProperty('value')
+  })
+
+  it('writes dates as people do, leaves no blank to fill in, and names no file it was not given', () => {
+    const withLine = (line: string) =>
+      check({ document: `${document}\n\n${line}\n`, message, requirements })
+    expect(withLine('팀별 의견은 2026-12-04까지 받습니다.')).toHaveProperty('problem')
+    expect(withLine('팀별 의견은 12월 4일(금)까지 받습니다.')).toHaveProperty('value')
+    // In a table cell the ISO form stays.
+    expect(
+      withLine('| 분류 | 최근 수정일 |\n|---|---|\n| 임시 문서 | 2025-07-11 |')
+    ).toHaveProperty('value')
+    expect(withLine('담당은 ○○팀입니다.')).toHaveProperty('problem')
+    expect(withLine('같은 폴더의 요약_집계.xlsx 는 받지 않아 대조하지 못했습니다.')).toHaveProperty(
+      'problem'
+    )
+    // The body names this file, so the document may.
+    expect(withLine('위키_목차_현황_1130.xlsx 의 14개 분류를 옮겼습니다.')).toHaveProperty('value')
+  })
+
+  it('says a date with the weekday the calendar gives it', () => {
+    // 2026-12-03 is a Thursday; January in a December text is the next year's.
+    expect(wrongWeekday('수요일 12월 3일까지 끝낼게요.', '2026-12-01')).toBe('수요일 12월 3일')
+    expect(
+      wrongWeekday('12월 3일(목)과 12월 4일 금요일, 1월 4일(월)에 봅니다.', '2026-12-01')
+    ).toBeNull()
+    expect(wrongWeekday('12월 4일(목)까지 보냅니다.', '2026-12-01')).toBe('12월 4일(목)')
   })
 
   it('never keeps the two broken sentences of the template run', () => {
@@ -164,6 +217,12 @@ describe('the settlement step’s explanation', () => {
         `${files} 42줄의 합계는 3,812,500원입니다. 11월 3일 「팀 워크숍」 1,250,000원이 이상값입니다.`
       )
     ).toMatchObject({ ok: true })
+    // A sentence under the list is set apart from its last item.
+    expect(
+      await write(`${files}\n- 교통비: 30건, 612,500원\n합계는 3,812,500원입니다.`)
+    ).toMatchObject({
+      value: { text: `${files}\n\n- 교통비: 30건, 612,500원\n\n합계는 3,812,500원입니다.` }
+    })
     // A sum the model made itself (612,500 + 1,250,000), a rounded amount, a share: each is a number of its own.
     for (const invented of ['1,862,500원', '125만 원', '전체의 84%']) {
       expect(await write(`${files} 합계는 3,812,500원이고 ${invented}입니다.`)).toMatchObject({
@@ -200,6 +259,13 @@ describe('a meeting’s written minutes', () => {
     const check = checkMeetingDiscussion(meeting, sheet)
     expect(check(talk('정산 가이드 6건과 임시 문서 27건부터 보죠.'))).toHaveProperty('value')
     expect(check(talk('목차를 줄여야 한다는 의견이 많습니다.'))).toHaveProperty('problem')
+    // A figure the sheet does not hold was made up; a deadline is not such a figure.
+    expect(check(talk('정산 가이드와 임시 문서를 합치면 조회가 40% 늘어요.'))).toHaveProperty(
+      'problem'
+    )
+    expect(check(talk('정산 가이드와 임시 문서는 12월 4일까지 제가 볼게요.'))).toHaveProperty(
+      'value'
+    )
     const stranger = talk('정산 가이드와 임시 문서부터 보죠.')
     stranger.transcript[1].speakerId = 'm-nobody'
     expect(check(stranger)).toHaveProperty('problem')
@@ -212,7 +278,15 @@ describe('a meeting’s written minutes', () => {
         { title: '대분류 개수', points: [{ text: '6개로 줄이자는 의견이 나왔습니다.', turn: 1 }] }
       ],
       decisions: [{ text: '대분류를 6개로 줄입니다.', turn: 2 }],
-      followUps: [{ title: '위키 대분류 6개 초안 작성', ownerId: null, due: '2026-12-04', turn: 3 }]
+      followUps: [
+        {
+          title: '위키 대분류 6개 초안 작성',
+          ownerId: null,
+          due: '2026-12-04',
+          turn: 3,
+          taskId: null
+        }
+      ]
     }
     const check = checkMeetingMinutes(meeting, 8)
     const withFollowUp = (patch: Partial<MeetingMinutesText['followUps'][number]>) => ({
@@ -230,6 +304,40 @@ describe('a meeting’s written minutes', () => {
     expect(
       check({ ...minutes, summary: [minutes.summary[0], '후속 업무 4건을 정했습니다.'] })
     ).toHaveProperty('problem')
+    expect(
+      check({ ...minutes, summary: [minutes.summary[0], '초안은 2026-12-04까지 씁니다.'] })
+    ).toHaveProperty('problem')
+  })
+
+  it('takes a follow-up that is a task I already have as that task, never as a new one', () => {
+    const mine = {
+      personId: 'm-me',
+      tasks: [{ id: 't-77', title: '12월 팀 휴가 일정 취합', status: '진행 중', due: null }]
+    }
+    const check = checkMeetingMinutes({ ...meeting, mine }, 8)
+    const written = (followUp: { title: string; ownerId: string; taskId?: string }) =>
+      check({
+        summary: ['휴가 일정을 다뤘습니다.', '일정표를 모으기로 했습니다.'],
+        topics: [{ title: '휴가 일정', points: [{ text: '일정표를 모읍니다.', turn: 1 }] }],
+        decisions: [{ text: '일정표를 모읍니다.', turn: 2 }],
+        followUps: [{ due: '2026-12-04', turn: 3, taskId: null, ...followUp }]
+      })
+    const followUp = (result: ReturnType<typeof written>) =>
+      'value' in result ? result.value.followUps[0] : null
+    // The same title is the same task, whether or not the writer said so.
+    expect(followUp(written({ title: '12월 팀 휴가 일정 취합', ownerId: 'm-me' }))).toMatchObject({
+      taskId: 't-77'
+    })
+    expect(
+      followUp(written({ title: '휴가 일정표 취합', ownerId: 'm-me', taskId: 't-77' }))
+    ).toMatchObject({ taskId: 't-77', title: '12월 팀 휴가 일정 취합' })
+    // Another person's follow-up is never my task, and an id not in my list is no task.
+    expect(
+      followUp(written({ title: '12월 팀 휴가 일정 취합', ownerId: 'm-kim', taskId: 't-77' }))
+    ).toMatchObject({ taskId: null })
+    expect(
+      followUp(written({ title: '회의실 예약', ownerId: 'm-me', taskId: 't-none' }))
+    ).toMatchObject({ taskId: null })
   })
 })
 

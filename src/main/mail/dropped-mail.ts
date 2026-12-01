@@ -7,6 +7,9 @@ import type { DroppedFile, DroppedMailSummary } from '../../shared/mail/mail-typ
 type ReadMail = {
   subject: string
   sender: string | null
+  /** When it was sent, as the mail says it; and its body as plain text. */
+  date: string | null
+  text: string
   attachments: { name: string; bytes: Uint8Array }[]
 }
 
@@ -21,6 +24,8 @@ async function readEml(bytes: Uint8Array): Promise<ReadMail> {
   return {
     subject: mail.subject?.trim() ?? '',
     sender: from ? from.name || from.address || null : null,
+    date: mail.date ?? null,
+    text: mail.text?.trim() || (mail.html ?? '').replace(/<[^>]+>/g, ' ').trim(),
     attachments: mail.attachments
       .filter((attachment) => attachment.disposition !== 'inline' || attachment.filename)
       .map((attachment, index) => ({
@@ -39,6 +44,8 @@ function readMsg(bytes: Uint8Array): ReadMail {
   return {
     subject: data.subject?.trim() ?? '',
     sender: data.senderName || data.senderEmail || null,
+    date: data.messageDeliveryTime ?? data.clientSubmitTime ?? null,
+    text: data.body?.trim() ?? '',
     attachments: (data.attachments ?? []).flatMap((entry) => {
       const attachment = reader.getAttachment(entry)
       return attachment.fileName ? [{ name: attachment.fileName, bytes: attachment.content }] : []
@@ -63,6 +70,27 @@ async function readMail(file: DroppedFile): Promise<ReadMail | null> {
 function withoutExtension(name: string): string {
   const ext = extname(name)
   return ext ? name.slice(0, -ext.length) : name
+}
+
+/** A mail file as the task's agent reads it: who sent it, when, its subject and its words. Null for any other file. */
+export async function mailFileText(name: string, bytes: Uint8Array): Promise<string | null> {
+  const mail = await readMail({ name, bytes })
+  if (!mail) {
+    return null
+  }
+  const sent = mail.date ? new Date(mail.date) : null
+  return [
+    `보낸 사람: ${mail.sender ?? '알 수 없음'}`,
+    ...(sent && Number.isFinite(sent.getTime())
+      ? [`받은 시각: ${sent.toLocaleString('ko-KR', { dateStyle: 'full', timeStyle: 'short' })}`]
+      : []),
+    `제목: ${mail.subject}`,
+    ...(mail.attachments.length > 0
+      ? [`첨부: ${mail.attachments.map((attachment) => attachment.name).join(', ')}`]
+      : []),
+    '',
+    mail.text
+  ].join('\n')
 }
 
 /** The new task's title and sender: the first mail's subject, or the first file's name. */

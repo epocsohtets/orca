@@ -10,6 +10,8 @@ import {
   type InaxClient
 } from '../inax/inax-api'
 import { clearInaxToken, readInaxToken, saveInaxToken } from '../inax/inax-token-store'
+import { createInaxTaskOnce, type InaxCreateLedger } from '../inax/inax-create-once'
+import { readJsonFile, writeJsonFileDurably } from '../inax/durable-json-file'
 import type {
   InaxAccount,
   InaxComment,
@@ -18,6 +20,7 @@ import type {
   InaxHomeFeed,
   InaxResult,
   InaxTask,
+  InaxTaskCreate,
   InaxTeam,
   InaxTeamTask
 } from '../../shared/inax/inax-types'
@@ -137,7 +140,7 @@ export function registerInaxHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
       run(async () => (await client()).api.addComment(String(taskId), String(text)))
   )
 
-  ipc.handle('inax:createTask', (_event, input: unknown): Promise<InaxResult<InaxTask>> =>
+  ipc.handle('inax:createTask', (_event, input: unknown): Promise<InaxResult<InaxTask | null>> =>
     run(async () => {
       const raw = typeof input === 'object' && input !== null ? input : {}
       const asked = 'title' in raw ? String(raw.title).trim() : ''
@@ -146,20 +149,34 @@ export function registerInaxHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
         throw new InaxApiError('failed', 'A task needs a title')
       }
       const due = 'dueDate' in raw ? String(raw.dueDate ?? '') : ''
-      const task = await (
-        await client()
-      ).api.createTask({
+      const { api } = await client()
+      const create = async (wanted: InaxTaskCreate): Promise<InaxTask> => {
+        const task = await api.createTask(wanted)
+        // shortcut: every task made before the 2026-11-30 demo is a test task, kept in this log so it can be
+        // deleted after the demo; drop the log when the app makes real tasks.
+        await appendFile(
+          join(app.getPath('userData'), 'inax-created-tasks.jsonl'),
+          `${JSON.stringify({ id: task.id, title: task.title, at: new Date().toISOString() })}\n`
+        ).catch(() => undefined)
+        return task
+      }
+      const wanted = {
         title,
         dueDate: /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : null,
         description: 'description' in raw ? String(raw.description ?? '') : ''
+      }
+      const onceFor = 'onceFor' in raw && typeof raw.onceFor === 'string' ? raw.onceFor : ''
+      if (!onceFor) {
+        return create(wanted)
+      }
+      const ledger = join(app.getPath('userData'), 'inax-create-ledger.json')
+      return createInaxTaskOnce(onceFor, wanted, {
+        read: async () => (await readJsonFile<InaxCreateLedger>(ledger)) ?? {},
+        write: (next) => writeJsonFileDurably(ledger, next),
+        create,
+        list: () => api.listMyTasks(),
+        now: Date.now
       })
-      // shortcut: every task made before the 2026-11-30 demo is a test task, kept in this log so it can be
-      // deleted after the demo; drop the log when the app makes real tasks.
-      await appendFile(
-        join(app.getPath('userData'), 'inax-created-tasks.jsonl'),
-        `${JSON.stringify({ id: task.id, title: task.title, at: new Date().toISOString() })}\n`
-      ).catch(() => undefined)
-      return task
     })
   )
 
@@ -176,6 +193,16 @@ export function registerInaxHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
         return summarizeSettlementFolder(String(folder), rule)
       })
   )
+
+  // The window's meetings as it last had them. Its own storage reaches the disk late (Chromium batches it), so a
+  // crash can take back the last minute: an ended meeting, its minutes, the ids of its tasks. This copy does not.
+  const meetingsCopy = join(app.getPath('userData'), 'meetings-copy.json')
+  let keeping: Promise<void> = Promise.resolve()
+  ipc.handle('inax:keepMeetings', (_event, state: unknown): Promise<void> => {
+    keeping = keeping.then(() => writeJsonFileDurably(meetingsCopy, state)).catch(() => undefined)
+    return keeping
+  })
+  ipc.handle('inax:keptMeetings', (): Promise<unknown> => readJsonFile(meetingsCopy))
 
   // `pnpm demo:reset` leaves this file with the app closed; the first window to ask after a start takes it.
   ipc.handle('inax:takeDemoReset', async (): Promise<boolean> =>

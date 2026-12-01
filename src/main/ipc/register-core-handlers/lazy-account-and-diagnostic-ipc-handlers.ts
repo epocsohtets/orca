@@ -39,6 +39,8 @@ const INAX_CHANNELS = [
   'inax:memberTasks',
   'inax:createTask',
   'inax:summarizeSettlement',
+  'inax:keepMeetings',
+  'inax:keptMeetings',
   'inax:takeDemoReset'
 ] as const
 

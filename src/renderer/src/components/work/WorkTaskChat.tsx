@@ -178,7 +178,9 @@ export function WorkTaskChat({
                 </NativeChatEventIcon>
               }
             >
-              <span className="min-w-0">{workTextFailureText(t, loop.failed.kind)}</span>
+              <span className="min-w-0">
+                {workTextFailureText(t, loop.failed.kind, step === 'plan' ? 'plan' : 'document')}
+              </span>
               <button
                 type="button"
                 className={`${NATIVE_CHAT_INLINE_CHIP} flex-none`}

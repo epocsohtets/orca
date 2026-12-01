@@ -49,7 +49,10 @@ function readSettlementRows(
   const amountCol = pick(header, ['금액', '합계', '비용'])
   const categoryCol = pick(header, ['분류', '구분', '카테고리', '항목', '계정'])
   const dateCol = pick(header, ['일자', '날짜', '사용일'])
-  const memoCol = pick(header, ['내용', '적요', '사용처', '거래처', '내역'])
+  // What a line was for is written under many names, and a sheet may have two such columns with one left empty.
+  const memoCols = header.flatMap((name, index) =>
+    /내용|적요|사용처|이용처|가맹점|상호|거래처|내역|비고/.test(name) ? [index] : []
+  )
   // A summary sheet says how many expenses each of its rows stands for.
   const countCol = pick(header, ['건수'])
   if (amountCol < 0 || categoryCol < 0) {
@@ -60,7 +63,8 @@ function readSettlementRows(
       line: headerAt + index + 2,
       date: dateCol < 0 ? '' : dateLabel(row[dateCol]),
       category: String(row[categoryCol] ?? '').trim() || '분류 없음',
-      memo: memoCol < 0 ? '' : String(row[memoCol] ?? '').trim(),
+      memo:
+        memoCols.map((col) => String(row[col] ?? '').trim()).find((text) => text.length > 0) ?? '',
       amount: amountOf(row[amountCol]),
       count: countCol < 0 ? 1 : amountOf(row[countCol]) || 1
     }))

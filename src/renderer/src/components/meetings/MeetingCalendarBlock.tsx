@@ -75,6 +75,7 @@ const fadeLastLine = (lines: number): React.CSSProperties => {
  */
 export function TimeBlock({
   entry,
+  startShown = false,
   heightPx,
   past,
   picked,
@@ -82,6 +83,8 @@ export function TimeBlock({
   style
 }: {
   entry: CalendarEntry
+  /** The block is not at its own time on the axis, so its title line starts with that time. */
+  startShown?: boolean
   heightPx: number
   past: boolean
   picked: boolean
@@ -151,6 +154,11 @@ export function TimeBlock({
             }}
           >
             {lines > 0 && hasMark && !markLine ? <EntryMark entry={entry} iconOnly /> : null}
+            {titled && startShown ? (
+              <span className="shrink-0 font-normal text-muted-foreground tabular-nums">
+                {text.time(entry.startsAt)}
+              </span>
+            ) : null}
             <span
               ref={title}
               className={`min-w-0 break-keep wrap-anywhere ${titled ? '' : 'invisible'}`}

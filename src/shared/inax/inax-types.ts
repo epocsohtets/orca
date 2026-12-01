@@ -31,8 +31,23 @@ export type InaxTask = {
   organizationTask: { id: string; title: string } | null
 }
 
+/** inAX's own status values in the words people read; a value not listed is shown as it is. */
+export const INAX_STATUS_WORDS: Record<string, string> = {
+  BACKLOG: '백로그',
+  PENDING: '대기',
+  IN_PROGRESS: '진행 중',
+  ON_HOLD: '보류',
+  DONE: '완료'
+}
+
 /** What Orca puts on a task it creates on inAX. */
-export type InaxTaskCreate = { title: string; dueDate: string | null; description: string }
+export type InaxTaskCreate = {
+  title: string
+  dueDate: string | null
+  description: string
+  /** What the task is for (a meeting's follow-up). With it the task is made once, whatever is asked again. */
+  onceFor?: string
+}
 
 /** One calendar event; `startAt` and `endAt` are epoch ms (inAX sends UTC without a zone marker). */
 export type InaxCalendarEvent = {

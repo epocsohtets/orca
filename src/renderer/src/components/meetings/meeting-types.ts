@@ -30,6 +30,8 @@ export type MeetingFollowUp = {
   taskId: string | null
   /** The person the meeting named said "not mine" and gave it back. */
   declined: boolean
+  /** The task of mine on inAX this follow-up already is: it is shown as that task and makes no new one. */
+  inaxTaskId?: string
 }
 
 export type MeetingMinutes = {
@@ -102,6 +104,11 @@ export type MeetingTask = {
    */
   route: 'accepted' | 'assigned' | 'heard'
   createdAt: number
+  /**
+   * My task on real inAX: 'pending' from the moment it is to be made there until inAX's id for it is known,
+   * then that id; 'gone' when I deleted it on inAX. Unset for a task that is not mine or was made signed out.
+   */
+  inax?: 'pending' | 'gone' | { id: string }
 }
 
 export type MeetingAsk = {

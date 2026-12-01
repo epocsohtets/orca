@@ -36,17 +36,30 @@ describe('meeting calendar layout', () => {
     ])
   })
 
-  it('draws a one-minute meeting as a block that holds a title line, beside the one right after it', () => {
+  it('draws a one-minute meeting as a block that holds a title line, and stacks short meetings of one time at full width', () => {
     const entries = [
       entry('first', at(2, 13, 59), at(2, 14)),
       entry('second', at(2, 14), at(2, 14, 1)),
+      entry('third', at(2, 14), at(2, 14, 10)),
+      entry('fourth', at(2, 14), at(2, 14, 5)),
+      // A short meeting inside a long one still stands beside it.
+      entry('long', at(2, 16), at(2, 17)),
+      entry('inside', at(2, 16, 10), at(2, 16, 20)),
       entry('last', at(2, 23, 58), at(2, 23, 59))
     ]
     expect(
       daySegments(entries, at(2, 0)).map(
         (s) => `${s.entry.id} ${s.from}-${s.to} ${s.lane + 1}/${s.lanes}`
       )
-    ).toEqual(['first 835-850 1/2', 'second 840-855 2/2', 'last 1425-1440 1/1'])
+    ).toEqual([
+      'first 835-850 1/1',
+      'second 850-865 1/1',
+      'third 865-880 1/1',
+      'fourth 880-895 1/1',
+      'long 960-1020 1/2',
+      'inside 970-985 2/2',
+      'last 1425-1440 1/1'
+    ])
   })
 
   it('shows a month as whole Monday-to-Sunday weeks', () => {

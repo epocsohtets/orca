@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { homeSampleMoment } from '@/components/home/home-day'
 import { useInaxStore } from '@/lib/inax/inax-store'
-import { createMyInaxTask, meetingAskTime } from './meeting-inax-signed-in'
+import { asMyInaxTask, createMyInaxTask, meetingAskTime } from './meeting-inax-signed-in'
 import { MEETING_PEOPLE, MAKO } from './meeting-people'
 import { answerQuestion, botItemsFor, nextInaxTaskId } from './meeting-rules'
 import { askAnswersFor, seedMeetings } from './meeting-sample-seed'
@@ -43,7 +43,7 @@ export type MeetingComposing = {
   task?: Meeting['task']
 }
 
-type MeetingsState = {
+export type MeetingsState = {
   /** The scenario's "today": sample times are relative to it, not to the wall clock. */
   day: number
   /** Whose eyes the app is seen through. */
@@ -65,6 +65,8 @@ type MeetingsState = {
   focus: { meetingId: string; turnId: string; nonce: number } | null
   /** Counts what happened after a meeting, so later messages sort after earlier ones. */
   tick: number
+  /** When this state was last copied to disk (meetings-durable-copy); a start-over is newer than any copy. */
+  copyAt: number
 }
 
 /** The sample as it first was, today. */
@@ -86,7 +88,8 @@ export function initialState(): MeetingsState {
     whisperHandled: [],
     depth: 'brief',
     focus: null,
-    tick: 0
+    tick: 0,
+    copyAt: Date.now()
   }
 }
 
@@ -206,19 +209,16 @@ export function startRecording(id: string): void {
   patchMeeting(id, () => ({ recordingStartedAt: Date.now() }))
 }
 
-/** What the meeting settled is work from the moment its minutes exist: nobody is asked to confirm it. */
-export function createHeardTasks(id: string): void {
-  const heard = get().meetings.find((m) => m.id === id)?.followUps ?? []
-  createTasks(
-    id,
-    heard.flatMap((f) =>
-      f.suggestedOwnerId ? [{ followUpId: f.id, assigneeId: f.suggestedOwnerId }] : []
-    ),
-    'heard'
+/** Makes my task on inAX and keeps inAX's id on it; asked again for a task that has one, nothing happens. */
+export function finishMyInaxTask(task: MeetingTask, meetingTitle: string): void {
+  void createMyInaxTask(task, meetingTitle, (inax) =>
+    set((state) => ({
+      tasks: state.tasks.map((entry) => (entry.id === task.id ? { ...entry, inax } : entry))
+    }))
   )
 }
 
-function createTasks(
+export function createTasks(
   meetingId: string,
   rows: { followUpId: string; assigneeId: string }[],
   route: MeetingTask['route']
@@ -250,12 +250,20 @@ function createTasks(
           (meeting.minutesSentAt ?? meeting.endsAt) + (state.tick + created.length + 1) * MINUTE
       })
     }
-    created
-      .filter((task) => task.assigneeId === state.viewerId)
-      .forEach((task) => void createMyInaxTask(task, meeting.title))
+    // Signed in, a task of mine is to be on inAX: marked before the create, so a start after a crash finishes it.
+    const signedIn = useInaxStore.getState().connection === 'signedIn'
+    const marked = created.map((task): MeetingTask => {
+      const known = meeting.followUps.find((f) => f.id === task.followUpId)?.inaxTaskId
+      if (!signedIn || task.assigneeId !== state.viewerId) {
+        return task
+      }
+      return known ? asMyInaxTask(task, known) : { ...task, inax: 'pending' }
+    })
+    // A follow-up that is a task I already have makes none.
+    marked.forEach((task) => task.inax === 'pending' && finishMyInaxTask(task, meeting.title))
     return {
       tick: state.tick + created.length,
-      tasks: [...state.tasks, ...created],
+      tasks: [...state.tasks, ...marked],
       meetings: state.meetings.map((m) =>
         m.id === meetingId
           ? {
@@ -349,3 +357,6 @@ export function respondToInvitation(meetingId: string, answer: 'yes' | 'no'): vo
   const { viewerId } = get()
   patchMeeting(meetingId, (m) => ({ responses: { ...m.responses, [viewerId]: answer } }))
 }
+
+// Loaded with the store, after it: what a crash took from this window's storage comes back from the disk copy.
+void import('./meetings-durable-copy')

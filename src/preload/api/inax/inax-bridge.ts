@@ -17,6 +17,9 @@ import type {
 } from '../../../shared/task-agent/task-agent-types'
 import type { PreloadApi } from '../../api-types'
 
+/** The meetings store as the window last had it: its persisted shape's version, when it was copied, and the state. */
+export type InaxMeetingsCopy = { version: number; copyAt: number; state: unknown }
+
 export type InaxApi = {
   getConnection: () => Promise<InaxConnection>
   connect: (token: string) => Promise<InaxResult<InaxAccount>>
@@ -30,12 +33,16 @@ export type InaxApi = {
   calendar: (startMs: number, endMs: number) => Promise<InaxResult<InaxCalendarEvent[]>>
   team: (organizationId: string | null) => Promise<InaxResult<InaxTeam>>
   memberTasks: (organizationId: string, membershipId: string) => Promise<InaxResult<InaxTeamTask[]>>
-  createTask: (input: InaxTaskCreate) => Promise<InaxResult<InaxTask>>
+  /** Null: the task `onceFor` made is no longer on inAX, and is not made again. */
+  createTask: (input: InaxTaskCreate) => Promise<InaxResult<InaxTask | null>>
   /** Null when the folder holds no workbook to read. */
   summarizeSettlement: (
     folder: string,
     rule: SettlementOutlierRule
   ) => Promise<InaxResult<SettlementSummary | null>>
+  /** Keeps the meetings state on disk at once; `keptMeetings` reads it back, null when none was kept. */
+  keepMeetings: (copy: InaxMeetingsCopy) => Promise<void>
+  keptMeetings: () => Promise<InaxMeetingsCopy | null>
   /** True once after `pnpm demo:reset`: this start clears the demo's own state. */
   takeDemoReset: () => Promise<boolean>
 }
@@ -56,5 +63,7 @@ export const inaxApi = {
   createTask: (input) => ipcRenderer.invoke('inax:createTask', input),
   summarizeSettlement: (folder, rule) =>
     ipcRenderer.invoke('inax:summarizeSettlement', folder, rule),
+  keepMeetings: (copy) => ipcRenderer.invoke('inax:keepMeetings', copy),
+  keptMeetings: () => ipcRenderer.invoke('inax:keptMeetings'),
   takeDemoReset: () => ipcRenderer.invoke('inax:takeDemoReset')
 } satisfies PreloadApi['inax']

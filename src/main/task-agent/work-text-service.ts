@@ -5,22 +5,20 @@ import type {
 } from '../../shared/task-agent/work-text-types'
 import type { ClaudeTextRun } from './claude-text-run'
 import {
-  checkMeetingDiscussion,
   checkMeetingMinutes,
   checkMeetingReport,
-  meetingDiscussionPrompt,
   meetingMinutesPrompt,
   meetingReportPrompt
 } from './meeting-minutes-text'
 import {
-  checkSettlementNote,
   checkTaskDocument,
   checkTaskPlan,
-  settlementNotePrompt,
   taskDocumentPrompt,
   taskPlanPrompt,
   taskRevisionPrompt
 } from './task-agent-text'
+import { checkMeetingDiscussion, meetingDiscussionPrompt } from './meeting-discussion-text'
+import { checkSettlementNote, settlementNotePrompt } from './settlement-note-text'
 import { runCheckedJson } from './work-text-json'
 import {
   readFolderMaterials,
@@ -67,7 +65,7 @@ export async function writeWorkText(
           request.answer,
           request.fileName
         ),
-        check: checkTaskDocument(request.fileName),
+        check: checkTaskDocument(request.fileName, { brief: request.brief, materials }),
         onText
       })
     }
@@ -81,16 +79,24 @@ export async function writeWorkText(
           request.document,
           request.line
         ),
-        check: checkTaskDocument(request.fileName, request.document),
+        check: checkTaskDocument(request.fileName, {
+          brief: request.brief,
+          materials,
+          before: request.document
+        }),
         onText
       })
     }
-    case 'settlementNote':
+    case 'settlementNote': {
+      const mails = (await readFolderMaterials(request.folder ?? null)).filter(
+        (material) => /\.(?:eml|msg)$/i.test(material.name) && material.text !== null
+      )
       return runCheckedJson(run, {
-        prompt: settlementNotePrompt(request.title, request.summary),
-        check: checkSettlementNote(request.summary),
+        prompt: settlementNotePrompt(request.title, request.summary, mails),
+        check: checkSettlementNote(request.summary, mails),
         onText
       })
+    }
     case 'meetingDiscussion': {
       const materials = await meetingMaterials(request.meeting.materials)
       return runCheckedJson(run, {

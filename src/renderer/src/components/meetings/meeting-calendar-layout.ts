@@ -79,6 +79,9 @@ export const ROW_MINUTES = 5
 /** The shortest a block is drawn: at the grid's scale, one title line that can be read and picked. */
 export const MIN_BLOCK_MINUTES = 15
 
+/** How far below its own time a short block may be drawn to stand under another short block of that time. */
+const STACK_SLIP_MINUTES = 60
+
 export type DaySegment = {
   entry: CalendarEntry
   /**
@@ -88,6 +91,8 @@ export type DaySegment = {
    */
   from: number
   to: number
+  /** Drawn below its own time, under another short block of that time: the block then says when it starts. */
+  slipped?: true
   /** Which of the `lanes` side-by-side places it takes among the meetings it overlaps. */
   lane: number
   lanes: number
@@ -107,6 +112,22 @@ export function daySegments(entries: readonly CalendarEntry[], day: number): Day
       return { entry, from, to: Math.max(to, from + MIN_BLOCK_MINUTES), lane: 0, lanes: 1 }
     })
     .sort((a, b) => a.from - b.from || b.to - a.to)
+  // Short meetings at one time are stacked, each at its full width under the one before it: side by side, half a
+  // week's column has no room for either title. A block is drawn no later than STACK_SLIP_MINUTES after its time.
+  let stackedTo = -1
+  for (const segment of segments) {
+    if (segment.to - segment.from !== MIN_BLOCK_MINUTES) {
+      continue
+    }
+    const slip = stackedTo - segment.from
+    if (slip > 0 && slip <= STACK_SLIP_MINUTES && stackedTo + MIN_BLOCK_MINUTES <= 1440) {
+      segment.from = stackedTo
+      segment.to = stackedTo + MIN_BLOCK_MINUTES
+      segment.slipped = true
+    }
+    stackedTo = segment.to
+  }
+  segments.sort((a, b) => a.from - b.from || b.to - a.to)
   let cluster: DaySegment[] = []
   let clusterEnd = -1
   const close = (): void => {

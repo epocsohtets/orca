@@ -73,7 +73,7 @@ export function MeetingAsk({ meeting }: { meeting: Meeting }): React.JSX.Element
           question,
           fallback,
           !written.ok
-            ? workTextFailureText(t, written.error.kind)
+            ? workTextFailureText(t, written.error.kind, 'report')
             : written.path
               ? t(
                   'meetings.ask.reportWritten',

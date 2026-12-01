@@ -146,7 +146,7 @@ export function buildHomeBoardView(
         agent: loopAgent
       }),
       result: t('taskLoop.who.result', 'Result ready'),
-      failed: t('taskLoop.who.failed', 'Needs me · agent stopped'),
+      failed: t('taskLoop.who.failed', 'Needs me · stopped'),
       // A colleague reads 마코's name where she reads "me".
       confirmed: (status) =>
         own

@@ -31985,10 +31985,12 @@
   },
   "workText": {
     "failed": {
-      "cliMissing": "Claude Code is not on this computer. Install it, then try again.",
-      "notSignedIn": "Claude is signed out. Sign in to Claude, then try again.",
-      "timeout": "Claude did not answer in time. Try again later.",
-      "other": "Claude could not write this. Try again later."
+      "cliMissing": "Claude Code must be installed.",
+      "notSignedIn": "You must sign in to Claude.",
+      "plan": "The plan was not written.",
+      "document": "The result document was not written.",
+      "minutes": "The minutes were not written.",
+      "report": "The report draft was not written."
     }
   },
   "taskLoop": {
@@ -32088,7 +32090,7 @@
       "question": "Needs me · {{agent}}",
       "result": "Result ready",
       "confirmedBy": "{{status}} · written by the agent, confirmed by {{name}}",
-      "failed": "Needs me · agent stopped"
+      "failed": "Needs me · stopped"
     },
     "notice": {
       "title": "Needs your answer",
