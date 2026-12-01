@@ -6,7 +6,8 @@ import { HomeCard } from '@/components/home/HomeCard'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useMeetingText } from './MeetingParts'
 import type { Meeting } from './meeting-types'
-import { startRecording, stopRecording, useMeetings } from './meetings-store'
+import { startRecording, useMeetings } from './meetings-store'
+import { stopRecording } from './meeting-recording-end'
 import { openMailDraft } from '@/components/mail/MailDraftSheet'
 import { meetingMinutesMail } from './meeting-mail'
 
@@ -24,14 +25,16 @@ export function useElapsedSeconds(startedAt: number | null): number {
   return startedAt === null ? 0 : (now - startedAt) / 1000
 }
 
-/** Ends the recording; the minutes go out only as a mail the host opens in Outlook and sends there. */
+/** Ends the recording; the minutes, once written, go out only as a mail the host opens in Outlook and sends there. */
 export function endRecording(t: Translate, meetingId: string): void {
-  stopRecording(meetingId)
-  const { meetings, viewerId } = useMeetings.getState()
-  const ended = meetings.find((entry) => entry.id === meetingId)
-  if (ended?.minutes) {
-    openMailDraft(meetingMinutesMail(t, ended, ended.minutes, viewerId))
-  }
+  void stopRecording(meetingId).then((written) => {
+    const { meetings, viewerId, selectedId } = useMeetings.getState()
+    const ended = meetings.find((entry) => entry.id === meetingId)
+    // Only on the meeting's own page: a mail sheet opening over another page would come from nowhere.
+    if (written && ended?.minutes && selectedId === meetingId) {
+      openMailDraft(meetingMinutesMail(t, ended, ended.minutes, viewerId))
+    }
+  })
 }
 
 /** Before the minutes exist: the recording, which only the host starts and ends. */

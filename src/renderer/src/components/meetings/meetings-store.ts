@@ -5,8 +5,7 @@ import { useInaxStore } from '@/lib/inax/inax-store'
 import { createMyInaxTask, meetingAskTime } from './meeting-inax-signed-in'
 import { MEETING_PEOPLE, MAKO } from './meeting-people'
 import { answerQuestion, botItemsFor, nextInaxTaskId } from './meeting-rules'
-import { askAnswersFor, sampleResult, seedMeetings } from './meeting-sample-seed'
-import { fitTranscript } from './meeting-scripted-minutes'
+import { askAnswersFor, seedMeetings } from './meeting-sample-seed'
 import { scenarioDay } from './meeting-schedule'
 import type {
   Meeting,
@@ -112,11 +111,11 @@ if (![scenarioDay(Date.now()), new Date().setHours(0, 0, 0, 0)].includes(get().d
 }
 
 /** One clock for Home and Meetings: the real moment as the sample day shows it; signed in to inAX, the real one. */
-const scenarioMoment = (real: number): number =>
+export const scenarioMoment = (real: number): number =>
   useInaxStore.getState().connection === 'signedIn' ? real : homeSampleMoment(real)
 export const scenarioNow = (): number => scenarioMoment(Date.now())
 
-function patchMeeting(id: string, patch: (meeting: Meeting) => Partial<Meeting>): void {
+export function patchMeeting(id: string, patch: (meeting: Meeting) => Partial<Meeting>): void {
   set((state) => ({
     meetings: state.meetings.map((m) => (m.id === id ? { ...m, ...patch(m) } : m))
   }))
@@ -207,19 +206,8 @@ export function startRecording(id: string): void {
   patchMeeting(id, () => ({ recordingStartedAt: Date.now() }))
 }
 
-/** Simulated: stopping produces the prepared minutes and the bot sends them to every attendee. */
-export function stopRecording(id: string): void {
-  patchMeeting(id, (m) => {
-    const result = sampleResult(m)
-    // The meeting was held while it was recorded: it ends now, whatever was planned, and it began no later than
-    // the recording did. The calendar then shows it as over, not as going on.
-    const startsAt = Math.min(m.startsAt, scenarioMoment(m.recordingStartedAt ?? Date.now()))
-    const endsAt = Math.max(startsAt + MINUTE, scenarioNow())
-    const minutes = fitTranscript(result.minutes, (endsAt - startsAt) / 1000)
-    return { ...result, recordingStartedAt: null, minutesSentAt: endsAt, startsAt, endsAt, minutes }
-  })
-  set({ depth: 'brief' })
-  // What the meeting settled is work from this moment: nobody is asked to confirm it.
+/** What the meeting settled is work from the moment its minutes exist: nobody is asked to confirm it. */
+export function createHeardTasks(id: string): void {
   const heard = get().meetings.find((m) => m.id === id)?.followUps ?? []
   createTasks(
     id,

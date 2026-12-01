@@ -5,11 +5,12 @@ import type { BotItemAsk } from '../../../../shared/bots/bot-item-ask'
 import type { BotItemActor } from '../../../../shared/bots/bot-items'
 import { homeDayEndMove, type HomeDayEndCard } from './home-day-end'
 import {
-  HOME_LOOP_FOLLOW_UP_MS,
   homeLoopDraftAt,
   homeLoopFollowUps,
   homeLoopHandedByLine,
   homeLoopQuestionAt,
+  homeLoopReached,
+  homeLoopStepAt,
   type InaxStatus
 } from './home-task-loop'
 import {
@@ -24,6 +25,7 @@ import {
   BOT_STATUS,
   ME,
   INAX_PERSON,
+  agentLine,
   askData,
   myLine,
   taskItemUid,
@@ -192,12 +194,9 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
           at: loop.startedAt
         })
       }
-      drafts.push({
-        kind: 'commented',
-        actor: bot,
-        data: { text: script.plan },
-        at: loop.startedAt + 1
-      })
+      if (script.plan) {
+        drafts.push(agentLine(bot, script.plan, loop.startedAt + 1))
+      }
       const ask: BotItemAsk = {
         questions: [
           {
@@ -225,7 +224,7 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
         })
         drafts.push(answered(uid, `loop`, homeLoopAnswerText(script, loop), loop.answer.at))
         const draftAt = homeLoopDraftAt(loop)
-        if (draftAt !== null && draftAt <= now) {
+        if (draftAt !== null && homeLoopReached(loop, draftAt, now)) {
           drafts.push({
             kind: 'commented',
             actor: bot,
@@ -242,8 +241,8 @@ export function buildHomeTaskItems(input: HomeItemsInput): HomeItemEntry[] {
           drafts.push(myLine(said.text, said.at))
         }
         // The agent's step for a line I wrote after its result, as the chat has it.
-        const stepAt = said.at + HOME_LOOP_FOLLOW_UP_MS
-        if (script.followUp && followUps.includes(said) && stepAt <= now) {
+        const stepAt = homeLoopStepAt(loop, said)
+        if (script.followUp && followUps.includes(said) && homeLoopReached(loop, stepAt, now)) {
           drafts.push({
             kind: 'commented',
             actor: bot,

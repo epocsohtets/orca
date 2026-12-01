@@ -15,6 +15,7 @@ import { excerptAround, meetingAccess } from './meeting-rules'
 import { MeetingAsk } from './MeetingAsk'
 import { MeetingFollowUps } from './MeetingFollowUps'
 import { MeetingMinutes } from './MeetingMinutes'
+import { MeetingMinutesWriting } from './MeetingMinutesWriting'
 import { useMeetingText } from './MeetingParts'
 import { MeetingPersonChip } from './MeetingPeoplePicker'
 import { MeetingPrep } from './MeetingPrep'
@@ -236,6 +237,16 @@ export function MeetingDetail({
             </div>
           </HomeCard>
         </>
+      ) : meeting.writing ? (
+        // The minutes being written stand where the minutes will: nothing moves when they arrive.
+        <div className={HOME_BOARD_COLUMNS_CLASS} data-meeting-state="writing">
+          <div className="flex min-w-0 flex-col gap-4">
+            <MeetingMinutesWriting meeting={meeting} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-4">
+            <MeetingPrep meeting={meeting} isHost={isHost} />
+          </div>
+        </div>
       ) : (
         <div className={HOME_BOARD_COLUMNS_CLASS} data-meeting-state={state}>
           <div className="flex min-w-0 flex-col gap-4">

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useMemo, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { homeSampleMoment } from '@/components/home/home-day'
@@ -15,6 +15,8 @@ import { askMeetingBot, useMeetings } from './meetings-store'
 import { MEETING_REPORT_FILE, asksForReport, writeMeetingReport } from './meeting-report'
 import { agentFileLink } from '@/components/home/home-task-demo-scripts'
 import { openFolderWorkspaceFile } from '@/components/work/work-task-workspace'
+import { partialJsonStrings, writtenHeadings } from '@/lib/work-text/partial-json-text'
+import { workTextFailureText } from '@/lib/work-text/work-text-failure-text'
 
 export function useAskFallback(): string {
   const t = useTranslate()
@@ -50,28 +52,35 @@ export function MeetingAsk({ meeting }: { meeting: Meeting }): React.JSX.Element
     () => allAsks.filter((ask) => ask.meetingId === meeting.id && ask.askerId === viewerId),
     [allAsks, meeting.id, viewerId]
   )
+  // The report being written now: my question, and the model's reply so far.
+  const [reporting, setReporting] = useState<{ question: string; raw: string } | null>(null)
   const ask = (value: string): void => {
     const question = value.trim()
-    if (!question) {
+    if (!question || reporting) {
       return
     }
     if (!(meeting.minutes && asksForReport(question))) {
       askMeetingBot(meeting.id, question, fallback)
       return
     }
-    void writeMeetingReport(meeting, useMeetings.getState().tasks)
-      .then((path) =>
+    setReporting({ question, raw: '' })
+    void writeMeetingReport(meeting, useMeetings.getState().tasks, (raw) =>
+      setReporting({ question, raw })
+    )
+      .then((written) =>
         askMeetingBot(
           meeting.id,
           question,
           fallback,
-          path
-            ? t(
-                'meetings.ask.reportWritten',
-                'I wrote a report draft from the minutes and decisions of “{{title}}”: {{file}}, in the meeting’s folder. It is open beside this.',
-                { title: meeting.title, file: agentFileLink(MEETING_REPORT_FILE, path) }
-              )
-            : t('meetings.ask.reportNoFolder', 'There is no work folder to put the report in.')
+          !written.ok
+            ? workTextFailureText(t, written.error.kind)
+            : written.path
+              ? t(
+                  'meetings.ask.reportWritten',
+                  'I wrote a report draft from the minutes and decisions of “{{title}}”: {{file}}, in the meeting’s folder. It is open beside this.',
+                  { title: meeting.title, file: agentFileLink(MEETING_REPORT_FILE, written.path) }
+                )
+              : t('meetings.ask.reportNoFolder', 'There is no work folder to put the report in.')
         )
       )
       .catch((error: unknown) =>
@@ -82,14 +91,36 @@ export function MeetingAsk({ meeting }: { meeting: Meeting }): React.JSX.Element
           error instanceof Error ? error.message : String(error)
         )
       )
+      .finally(() => setReporting(null))
   }
   const id = `meeting-ask:${meeting.id}:${viewerId}`
   const session = useMemo<NativeChatLiveSession>(
     () => ({
-      messages: asks.flatMap((entry) => [
-        message(`${entry.id}-q`, 'user', entry.at, entry.question),
-        message(`${entry.id}-a`, 'assistant', entry.at + 1, entry.answer)
-      ]),
+      messages: [
+        ...asks.flatMap((entry) => [
+          message(`${entry.id}-q`, 'user', entry.at, entry.question),
+          message(`${entry.id}-a`, 'assistant', entry.at + 1, entry.answer)
+        ]),
+        // While the report is written: my question, then the file with the sections it has so far.
+        ...(reporting
+          ? [
+              message('reporting-q', 'user', (asks.at(-1)?.at ?? 0) + 2, reporting.question),
+              ...(partialJsonStrings(reporting.raw, 'document')[0] === undefined
+                ? []
+                : [
+                    message(
+                      'reporting-a',
+                      'assistant',
+                      (asks.at(-1)?.at ?? 0) + 3,
+                      [
+                        `**${MEETING_REPORT_FILE}**`,
+                        ...writtenHeadings(partialJsonStrings(reporting.raw, 'document')[0])
+                      ].join('\n- ')
+                    )
+                  ])
+            ]
+          : [])
+      ],
       agent: 'claude',
       sessionId: id,
       status: 'ready',
@@ -99,7 +130,7 @@ export function MeetingAsk({ meeting }: { meeting: Meeting }): React.JSX.Element
       olderHistoryGeneration: 0,
       loadEarlier: async () => 'applied'
     }),
-    [asks, id]
+    [asks, id, reporting]
   )
   const timedRows = useMemo<NativeChatTimedRow[]>(
     () =>
@@ -135,17 +166,18 @@ export function MeetingAsk({ meeting }: { meeting: Meeting }): React.JSX.Element
       <NativeChatClockContext.Provider value={homeSampleMoment}>
         <NativeChatScriptedSurface
           id={id}
-          conversationShown={asks.length > 0}
+          working={reporting !== null}
+          conversationShown={asks.length > 0 || reporting !== null}
           placeholder={t('meetings.ask.label', 'Ask the meeting agent about this meeting')}
           onSend={ask}
           onOpenFile={openFolderWorkspaceFile}
         >
           {(messageListRef) =>
-            asks.length > 0 ? (
+            asks.length > 0 || reporting ? (
               <NativeChatMessageList
                 ref={messageListRef}
                 session={session}
-                isWorking={false}
+                isWorking={reporting !== null}
                 expandSignal={false}
                 timedRows={timedRows}
                 turnBot={{ name, src: null, fallback: name.charAt(0) }}

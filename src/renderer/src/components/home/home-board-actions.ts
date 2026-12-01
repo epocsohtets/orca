@@ -2,10 +2,10 @@ import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { ensureTaskWorkspace } from '@/components/work/work-task-workspace'
 import { homeStatusMovedLine } from './home-task-loop-script'
-import { runHomeDemoTaskWork } from './home-task-demo-work'
+import { runHomeDemoTaskWork, runTaskAgentPlan } from './home-task-demo-work'
 import { useHomeBoardStore } from './home-board-store'
 import type { HomeBoardState, HomeRecordAnswer } from './home-board'
-import type { InaxStatus } from './home-task-loop'
+import { HOME_SAMPLE_SCRIPT_TASK_IDS, type InaxStatus } from './home-task-loop'
 import {
   HOME_RECORD_NOT_WORK,
   saveHomeDayEndTask,
@@ -76,7 +76,9 @@ export function startHomeLoop(
         said: known?.said ?? [],
         folder: known?.folder,
         workspaceId: known?.workspaceId,
-        ...(keepStatus ? { keepStatus: true as const } : {})
+        ...(keepStatus ? { keepStatus: true as const } : {}),
+        // Its agent's words are the model's; a sample task with a script of its own keeps that.
+        ...(HOME_SAMPLE_SCRIPT_TASK_IDS.includes(taskId) ? {} : { live: true as const, title })
       }
     },
     ...(status === 'todo' && !inax ? withStatus(state, taskId, 'inProgress', at) : {})
@@ -85,6 +87,7 @@ export function startHomeLoop(
     void moveInaxTask(taskId, 'IN_PROGRESS')
   }
   void ensureTaskWorkspace(taskId, title)
+  void runTaskAgentPlan(taskId)
 }
 
 /**

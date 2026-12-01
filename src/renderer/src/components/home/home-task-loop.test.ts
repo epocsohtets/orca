@@ -22,7 +22,8 @@ const LABELS = {
   working: () => 'working',
   question: 'question',
   result: 'result',
-  confirmed: () => 'confirmed'
+  confirmed: () => 'confirmed',
+  failed: 'failed'
 }
 const script = () => ({
   question: 'Which?',

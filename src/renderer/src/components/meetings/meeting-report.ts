@@ -9,8 +9,7 @@ import { personName } from './meeting-people'
 import { isScheduledMeeting, useMeetings } from './meetings-store'
 import type { Meeting, MeetingTask } from './meeting-types'
 
-// shortcut: the meeting agent's report is built from the minutes by this script, in Korean as the minutes are;
-// a real agent writes it from the transcript.
+import type { WorkTextFailure } from '../../../../shared/task-agent/work-text-types'
 
 export const MEETING_REPORT_FILE = '보고서 초안.md'
 export const MEETING_MINUTES_FILE = '회의록.md'
@@ -27,15 +26,8 @@ function dueLabel(key: string): string {
   return `${month}월 ${day}일`
 }
 
-/**
- * The report draft: what was decided, what was said for each topic, and who does what by when. As `minutes` it
- * is the meeting's record itself, with nothing left to check before a report.
- */
-export function meetingReportMarkdown(
-  meeting: Meeting,
-  tasks: readonly MeetingTask[],
-  kind: 'report' | 'minutes' = 'report'
-): string {
+/** The meeting's record as a document: what was decided, what was said for each topic, who does what by when. */
+export function meetingMinutesMarkdown(meeting: Meeting, tasks: readonly MeetingTask[]): string {
   const minutes = meeting.minutes
   const start = new Date(meeting.startsAt)
   const people = [meeting.hostId, ...meeting.attendeeIds].map(personName)
@@ -45,7 +37,7 @@ export function meetingReportMarkdown(
     return owner ? personName(owner) : '담당 미정'
   }
   return [
-    kind === 'minutes' ? `# ${meeting.title} 회의록` : `# ${meeting.title} 결과 보고 (초안)`,
+    `# ${meeting.title} 회의록`,
     '',
     `- 일시: ${start.getMonth() + 1}월 ${start.getDate()}일 ${clock(meeting.startsAt)}–${clock(meeting.endsAt)}`,
     `- 참석: ${people.join(', ')}`,
@@ -70,16 +62,7 @@ export function meetingReportMarkdown(
     ...meeting.followUps.map(
       (followUp) => `- ${followUp.text}: ${ownerOf(followUp)}, ${dueLabel(followUp.due)}까지`
     ),
-    '',
-    ...(kind === 'minutes'
-      ? []
-      : [
-          '## 보고 전에 확인할 것',
-          '',
-          '- 결정 사항에 빠진 것이 없는지 참석자에게 확인',
-          '- 담당이 정해지지 않은 후속 업무의 담당과 기한',
-          ''
-        ])
+    ''
   ].join('\n')
 }
 
@@ -101,21 +84,33 @@ const inFolder = (folder: string, name: string): string =>
   `${folder}${folder.includes('\\') ? '\\' : '/'}${name}`
 
 /**
- * Writes the report draft into the meeting's folder and opens it there.
- * Returns the file's path; null without a work folder location.
+ * Has the model write the report draft from the meeting's minutes, saves it into the meeting's folder and opens
+ * it there. `path` is null without a work folder location.
  */
 export async function writeMeetingReport(
   meeting: Meeting,
-  tasks: readonly MeetingTask[]
-): Promise<string | null> {
+  tasks: readonly MeetingTask[],
+  onText?: (raw: string) => void
+): Promise<{ ok: true; path: string | null } | { ok: false; error: WorkTextFailure }> {
   const folder = await meetingFolder(meeting)
   if (!folder) {
-    return null
+    return { ok: true, path: null }
+  }
+  const written = await window.api.workText.write(
+    {
+      kind: 'meetingReport',
+      title: meeting.title,
+      minutesMarkdown: meetingMinutesMarkdown(meeting, tasks)
+    },
+    onText
+  )
+  if (!written.ok) {
+    return written
   }
   const filePath = inFolder(folder, MEETING_REPORT_FILE)
-  await window.api.fs.writeFile({ filePath, content: meetingReportMarkdown(meeting, tasks) })
+  await window.api.fs.writeFile({ filePath, content: written.value.document })
   openFolderWorkspaceFile(filePath)
-  return filePath
+  return { ok: true, path: filePath }
 }
 
 const rowed = new Set<string>()
@@ -150,7 +145,7 @@ function giveEndedMeetingsTheirFolders(): void {
           () => false
         )
         if (!written) {
-          const content = meetingReportMarkdown(meeting, useMeetings.getState().tasks, 'minutes')
+          const content = meetingMinutesMarkdown(meeting, useMeetings.getState().tasks)
           await window.api.fs.writeFile({ filePath, content })
         }
       })

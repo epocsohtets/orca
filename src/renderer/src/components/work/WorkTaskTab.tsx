@@ -8,7 +8,7 @@ import {
   sayHomeTask,
   startHomeLoop
 } from '@/components/home/home-board-actions'
-import { runHomeDemoTaskWork } from '@/components/home/home-task-demo-work'
+import { runHomeDemoTaskWork, runTaskAgentPlan } from '@/components/home/home-task-demo-work'
 import { useHomeBoardStore } from '@/components/home/home-board-store'
 import { NativeChatPaneHeader } from '@/components/native-chat/pane/actions/NativeChatPaneHeader'
 import { ScheduleMeetingFromChatButton } from '@/components/meetings/ScheduleMeetingFromChatButton'
@@ -31,13 +31,22 @@ export function WorkTaskTab({
   const { board, view, now } = useHomeBoard()
   const task = view.boardTasks.find((entry) => entry.id === taskId)
   const loop = board.loops[taskId]
-  // A demo task's work lost to a reload between my answer and its result is done again.
-  const workDue = loop?.answer !== undefined && loop.work === undefined
+  // A step lost to a reload while it was being written is written again; one that failed waits for my retry.
+  const stepDue =
+    !loop?.live || loop.failed
+      ? null
+      : !loop.plan
+        ? 'plan'
+        : loop.answer !== undefined && loop.work === undefined
+          ? 'result'
+          : null
   useEffect(() => {
-    if (workDue) {
+    if (stepDue === 'plan') {
+      void runTaskAgentPlan(taskId)
+    } else if (stepDue === 'result') {
       void runHomeDemoTaskWork(taskId)
     }
-  }, [workDue, taskId])
+  }, [stepDue, taskId])
   // "Start over" in the sample takes the conversation away; the tab then shows nothing.
   if (!task || !loop) {
     return null

@@ -119,7 +119,8 @@ export function MeetingMinutes({
                 <h3 className={HOME_GROUP_CLASS}>{topic.title}</h3>
                 <ul>
                   {topic.points.map((point) => (
-                    <li key={point.turnId}>
+                    // Two points of a topic may rest on one remark.
+                    <li key={`${point.turnId}:${point.text}`}>
                       <button
                         type="button"
                         data-meeting-summary-point={point.turnId}

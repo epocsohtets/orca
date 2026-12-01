@@ -1,4 +1,8 @@
 import type { HomeProjectId } from '@/components/home/home-board'
+import type {
+  MeetingTurnText,
+  WorkTextFailureKind
+} from '../../../../shared/task-agent/work-text-types'
 
 export type MeetingPerson = {
   id: string
@@ -37,9 +41,12 @@ export type MeetingMinutes = {
 
 export type MeetingAskAnswer = { keywords: string[]; answer: string; turnId: string }
 
-/** A file or a link the host attached. A file keeps its name and size; nothing is uploaded in this build. */
+/**
+ * A file or a link the host attached. A file keeps its name, its size and where it is on this computer (the
+ * meeting agent reads it there); nothing is uploaded in this build.
+ */
 export type MeetingMaterial =
-  | { kind: 'file'; name: string; size: number }
+  | { kind: 'file'; name: string; size: number; path?: string }
   | { kind: 'link'; name: string; url: string }
 
 export type Meeting = {
@@ -60,6 +67,11 @@ export type Meeting = {
   project?: HomeProjectId
   recordingStartedAt: number | null
   minutes: MeetingMinutes | null
+  /**
+   * Set from the end of the recording until the minutes are written: the discussion once it is written (kept
+   * for a retry of the minutes), and why the writing stopped, when it did.
+   */
+  writing?: { transcript?: MeetingTurnText[]; failed?: WorkTextFailureKind }
   /** When the meeting agent sent the minutes to every attendee. */
   minutesSentAt: number | null
   followUps: MeetingFollowUp[]

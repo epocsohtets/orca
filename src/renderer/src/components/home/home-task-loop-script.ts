@@ -3,19 +3,20 @@ import type { Translate } from '@/i18n/use-translate'
 import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
 import type { HomeChoice, HomeTask } from './home-board'
 import {
-  HOME_LOOP_FOLLOW_UP_MS,
   homeLoopDraftAt,
   homeLoopFollowUps,
   homeLoopHandedByLine,
   homeLoopQuestionAt,
+  homeLoopReached,
+  homeLoopStepAt,
+  type HomeLoopWork,
   type HomeTaskLoop,
   type InaxStatus
 } from './home-task-loop'
-import { homeDemoTaskScript } from './home-task-demo-scripts'
-import { homeTaskBodyScript } from './home-task-body-script'
+import { homeTaskResultFile } from './home-task-demo-scripts'
 
-// shortcut: no agent runs behind a task on this build, so the task's agent speaks from this script; replace it
-// with a real agent session when one can read the task and ask through the item ask.
+// A task's agent speaks the model's words, kept on its loop as each step is written (home-task-demo-work).
+// shortcut: the sample tasks of the signed-out demo keep a script written for them; no model runs for those.
 
 export type HomeLoopScript = {
   plan: string
@@ -106,15 +107,36 @@ const SAMPLE_DRAFTS: Record<string, (t: Translate) => string> = {
     )
 }
 
+const CHOICE_IDS = ['a', 'b', 'c']
+
+/** What a live loop's agent has said so far: the model's words, and nothing where a step is not written yet. */
+function liveScript(task: Pick<HomeTask, 'title'>, loop?: HomeTaskLoop): HomeLoopScript {
+  const words = (work?: HomeLoopWork): string => work?.text ?? ''
+  return {
+    plan: (loop?.plan?.steps ?? []).map((step, index) => `${index + 1}. ${step}`).join('\n'),
+    question: loop?.plan?.question ?? '',
+    choices: (loop?.plan?.choices ?? []).map((choice, index) => ({
+      id: CHOICE_IDS[index],
+      label: choice.label,
+      ...(choice.recommended ? { recommended: true } : {})
+    })),
+    draft: words(loop?.work),
+    next: '',
+    output: homeTaskResultFile(task.title),
+    // The result line without its file link, for the day-end card.
+    note: words(loop?.work).replace(/\[([^\]]+)\]\(<[^>]*>\)/g, '$1'),
+    followUp: (said) => words(said.work)
+  }
+}
+
 /** The script for one task, as far as my answer has shaped it. */
 export function buildHomeLoopScript(
   t: Translate,
   task: HomeTask,
   loop?: HomeTaskLoop
 ): HomeLoopScript {
-  const demo = homeDemoTaskScript(task, loop)
-  if (demo) {
-    return demo
+  if (loop?.live) {
+    return liveScript(task, loop)
   }
   const second = loop?.answer?.choiceId === 'b'
   if (task.id === 'report') {
@@ -187,18 +209,14 @@ export function buildHomeLoopScript(
   }
   // A sample task with a draft of its own: what the agent would really bring back for it.
   const own = SAMPLE_DRAFTS[task.id]
-  // Any other task: a script made from the task itself (its inAX body, or its title).
-  const script = homeTaskBodyScript(t, task, loop)
   if (!own) {
-    // A result that was written shows as kept, as a demo task's does.
-    return { ...script, draft: loop?.work?.text ?? script.draft }
+    return liveScript(task, loop)
   }
   const reader =
     loop?.answer?.choiceId === 'b'
       ? `${t('taskLoop.script.readerTeam', 'Written for the project team to read.')}\n\n`
       : ''
   return {
-    ...script,
     plan: t(
       'taskLoop.script.plan',
       'This is how I will do it.\n\n1. Read the task description and what is attached to it.\n2. Write the draft of “{{title}}”.\n3. Attach the draft to this conversation and to the task.',
@@ -209,7 +227,12 @@ export function buildHomeLoopScript(
       { id: 'a', label: t('taskLoop.script.choiceA', 'For me'), recommended: true },
       { id: 'b', label: t('taskLoop.script.choiceB', 'For the project team') }
     ],
-    draft: `${reader}${own(t)}`
+    draft: `${reader}${own(t)}`,
+    next: '',
+    output: t('taskLoop.script.output', '{{title}} (draft)', { title: task.title }),
+    note: t('taskLoop.script.note', 'Wrote the draft of “{{title}}”. Please review it.', {
+      title: task.title
+    })
   }
 }
 
@@ -259,17 +282,18 @@ export function buildHomeLoopTranscript(
         ...(homeLoopHandedByLine(loop)
           ? []
           : [message('loop-kickoff', 'user', loop.startedAt, homeLoopKickoff(t, task.title))]),
-        message('loop-plan', 'assistant', loop.startedAt + 2, script.plan)
+        // A live loop's plan is there once written.
+        ...(script.plan ? [message('loop-plan', 'assistant', loop.startedAt + 2, script.plan)] : [])
       ]
   const draftAt = homeLoopDraftAt(loop)
-  if (!loop.chatOnly && draftAt !== null && now >= draftAt) {
+  if (!loop.chatOnly && draftAt !== null && homeLoopReached(loop, draftAt, now)) {
     rows.push(message('loop-draft', 'assistant', draftAt, script.draft ?? script.next))
   }
   const followUps = homeLoopFollowUps(loop)
   loop.said.forEach((said, index) => {
     rows.push(message(`loop-said-${index}`, 'user', said.at, said.text))
-    const stepAt = said.at + HOME_LOOP_FOLLOW_UP_MS
-    if (script.followUp && followUps.includes(said) && now >= stepAt) {
+    const stepAt = homeLoopStepAt(loop, said)
+    if (script.followUp && followUps.includes(said) && homeLoopReached(loop, stepAt, now)) {
       rows.push(message(`loop-said-step-${index}`, 'assistant', stepAt, script.followUp(said)))
     }
     // Only a sample comment with no agent on it gets a reply; a scripted agent promises nothing it does not do,
@@ -299,7 +323,7 @@ export function homeLoopEventTimes(loop: HomeTaskLoop, now: number): Record<stri
   const asked = homeLoopQuestionAt(loop)
   return {
     ...(loop.keepStatus ? {} : { [HOME_LOOP_MOVED_ROW]: loop.startedAt + 1 }),
-    ...(now >= asked ? { [HOME_LOOP_ASKED_ROW]: asked } : {}),
+    ...(homeLoopReached(loop, asked, now) ? { [HOME_LOOP_ASKED_ROW]: asked } : {}),
     ...(loop.answer ? { [HOME_LOOP_ANSWER_ROW]: loop.answer.at } : {})
   }
 }

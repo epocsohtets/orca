@@ -107,7 +107,9 @@ export function MeetingMaterialsField({
     const added = Array.from(files ?? []).map((file): MeetingMaterial => ({
       kind: 'file',
       name: file.name,
-      size: file.size
+      size: file.size,
+      // Where the file is, so the meeting agent can read it when the minutes are written.
+      path: window.api.fs.getPathForFile?.(file) || undefined
     }))
     if (added.length > 0) {
       onChange([...value, ...added])

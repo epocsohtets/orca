@@ -1,7 +1,7 @@
 import type { Translate } from '@/i18n/use-translate'
 import type { HomeBoardState, HomeTask } from './home-board'
 import type { HomeActivity } from './home-board-activity-mock'
-import { HOME_LOOP_SECOND_WORK_MS } from './home-task-loop'
+import { homeLoopDraftAt } from './home-task-loop'
 import { buildHomeLoopScript, homeLoopAnswerText } from './home-task-loop-script'
 
 /** A moment as the log's day (0 today, -1 yesterday) and its minute of that day. */
@@ -58,7 +58,7 @@ export function buildHomeLoopActivity(
                   title: task.title
                 }),
                 true,
-                (loop.answer?.at ?? loop.startedAt) + HOME_LOOP_SECOND_WORK_MS
+                homeLoopDraftAt(loop) ?? loop.startedAt
               ),
               // Sent for review is work done, not work finished: only Done counts in the tile.
               finished: args.board.inax[taskId]?.status === 'done',

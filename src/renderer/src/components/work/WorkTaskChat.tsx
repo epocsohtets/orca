@@ -1,10 +1,13 @@
 import React, { useMemo } from 'react'
 import { BOT_MASCOT_URLS } from '@/components/bots/bot-mascots'
-import { ListTodo } from 'lucide-react'
+import { FileText, ListTodo, PenLine } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { NativeChatMessageList } from '@/components/native-chat/NativeChatMessageList'
 import { NativeChatScriptedSurface } from '@/components/native-chat/scripted/NativeChatScriptedSurface'
-import { NativeChatEventRow } from '@/components/native-chat/messages/events/NativeChatEventRow'
+import {
+  NativeChatEventIcon,
+  NativeChatEventRow
+} from '@/components/native-chat/messages/events/NativeChatEventRow'
 import { NativeChatUserBubble } from '@/components/native-chat/messages/rows/NativeChatUserBubble'
 import { NATIVE_CHAT_INLINE_CHIP } from '@/components/native-chat/messages/events/native-chat-inline-chip'
 import type { NativeChatTimedRow } from '@/components/native-chat/conversation/slots/native-chat-timed-rows'
@@ -13,6 +16,11 @@ import { BotItemStatusIcon } from '@/components/bots/items/BotItemStatusIcon'
 import { openFolderWorkspaceFile } from './work-task-workspace'
 import type { HomeTask } from '@/components/home/home-board'
 import { homeLoopFollowUps, type HomeTaskLoop } from '@/components/home/home-task-loop'
+import { useTaskAgentProgress } from '@/components/home/home-task-agent-progress'
+import { retryTaskAgent } from '@/components/home/home-task-demo-work'
+import { homeTaskResultFile } from '@/components/home/home-task-demo-scripts'
+import { partialJsonStrings, writtenHeadings } from '@/lib/work-text/partial-json-text'
+import { workTextFailureText } from '@/lib/work-text/work-text-failure-text'
 import {
   HOME_LOOP_ANSWER_ROW,
   HOME_LOOP_ASKED_ROW,
@@ -53,10 +61,51 @@ export function WorkTaskChat({
 }): React.JSX.Element {
   const t = useTranslate()
   const tabId = `work:${task.id}`
-  const working = task.loop === 'working'
+  const working = task.loop === 'working' && !loop.failed
+  const progress = useTaskAgentProgress((state) => state[task.id])
+  // What the step being written holds so far, in the shape it will have: the plan's lines, or the document's
+  // file with the sections it has. It stands where the written step will stand.
+  const writing = useMemo(() => {
+    if (!progress) {
+      return null
+    }
+    if (progress.step === 'plan') {
+      const steps = partialJsonStrings(progress.raw, 'steps')
+      return {
+        id: 'loop-plan',
+        at: loop.startedAt + 2,
+        text: steps.map((step, index) => `${index + 1}. ${step}`).join('\n')
+      }
+    }
+    const [document] = partialJsonStrings(progress.raw, 'document')
+    const said = loop.said.findIndex((entry) => entry.at === progress.step)
+    return {
+      id: said === -1 ? 'loop-draft' : `loop-said-step-${said}`,
+      at: (said === -1 ? (loop.answer?.at ?? loop.startedAt) : loop.said[said].at) + 3,
+      text:
+        document === undefined
+          ? ''
+          : [`**${homeTaskResultFile(task.title)}**`, ...writtenHeadings(document)].join('\n- ')
+    }
+  }, [progress, loop, task.title])
+  const built = useMemo(() => buildHomeLoopTranscript(t, task, loop, now), [t, task, loop, now])
   const session = useMemo<NativeChatLiveSession>(
     () => ({
-      messages: buildHomeLoopTranscript(t, task, loop, now),
+      messages: [
+        ...built,
+        // Once the step is written its own message has this id: the one being written gives way.
+        ...(writing?.text && !built.some((entry) => entry.id === writing.id)
+          ? [
+              {
+                id: writing.id,
+                role: 'assistant' as const,
+                source: 'transcript' as const,
+                timestamp: writing.at,
+                blocks: [{ type: 'text' as const, text: writing.text }]
+              }
+            ]
+          : [])
+      ],
       // The transcript needs a provider to parse rows as; none is named on screen.
       agent: 'claude',
       sessionId: tabId,
@@ -67,7 +116,7 @@ export function WorkTaskChat({
       olderHistoryGeneration: 0,
       loadEarlier: async () => 'exhausted'
     }),
-    [loop, task, now, tabId, t]
+    [built, tabId, writing]
   )
   const timedRows = useMemo<NativeChatTimedRow[]>(() => {
     const times = homeLoopEventTimes(loop, now)
@@ -89,6 +138,54 @@ export function WorkTaskChat({
               timestamp={times[HOME_LOOP_MOVED_ROW]}
             >
               {homeStatusMovedLine(t, task.title, 'inProgress')}
+            </NativeChatEventRow>
+          </div>
+        )
+      })
+    }
+    if (progress && progress.files.length > 0) {
+      rows.push({
+        key: 'loop-reading',
+        at: (writing?.at ?? loop.startedAt) - 1,
+        node: (
+          <div data-work-chat-reading="">
+            <NativeChatEventRow
+              icon={
+                <NativeChatEventIcon badge="running">
+                  <FileText className="size-3.5" aria-hidden />
+                </NativeChatEventIcon>
+              }
+            >
+              <span className="min-w-0 truncate">{progress.files.join(', ')}</span>
+            </NativeChatEventRow>
+          </div>
+        )
+      })
+    }
+    if (loop.failed) {
+      const { step } = loop.failed
+      rows.push({
+        key: 'loop-failed',
+        at:
+          (step === 'plan' ? loop.startedAt : step === 'result' ? (loop.answer?.at ?? 0) : step) +
+          4,
+        node: (
+          <div data-work-chat-failed={loop.failed.kind}>
+            <NativeChatEventRow
+              icon={
+                <NativeChatEventIcon badge="failed">
+                  <PenLine className="size-3.5" aria-hidden />
+                </NativeChatEventIcon>
+              }
+            >
+              <span className="min-w-0">{workTextFailureText(t, loop.failed.kind)}</span>
+              <button
+                type="button"
+                className={`${NATIVE_CHAT_INLINE_CHIP} flex-none`}
+                onClick={() => retryTaskAgent(task.id)}
+              >
+                {t('taskLoop.chat.retry', 'Try again')}
+              </button>
             </NativeChatEventRow>
           </div>
         )
@@ -145,7 +242,7 @@ export function WorkTaskChat({
       })
     }
     return rows
-  }, [loop, task, now, t, onOpenQuestion])
+  }, [loop, task, now, t, onOpenQuestion, progress, writing])
   return (
     <NativeChatScriptedSurface
       id={tabId}

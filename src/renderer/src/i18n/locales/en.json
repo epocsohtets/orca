@@ -31983,6 +31983,14 @@
       "comment": "commented on “{{title}}”"
     }
   },
+  "workText": {
+    "failed": {
+      "cliMissing": "Claude Code is not on this computer. Install it, then try again.",
+      "notSignedIn": "Claude is signed out. Sign in to Claude, then try again.",
+      "timeout": "Claude did not answer in time. Try again later.",
+      "other": "Claude could not write this. Try again later."
+    }
+  },
   "taskLoop": {
     "activity": {
       "result": "· attached the result to “{{title}}”",
@@ -31995,7 +32003,8 @@
       "kickoff": "Please take this task: {{title}}",
       "moved": "Moved {{title}} {{to}}",
       "asked": "Asked you about {{items}}",
-      "notedOnTask": "I have added it to the activity."
+      "notedOnTask": "I have added it to the activity.",
+      "retry": "Try again"
     },
     "demo": {
       "chip": "Demo"
@@ -32078,7 +32087,8 @@
       "justStarted": "Agent working · just started",
       "question": "Needs me · {{agent}}",
       "result": "Result ready",
-      "confirmedBy": "{{status}} · written by the agent, confirmed by {{name}}"
+      "confirmedBy": "{{status}} · written by the agent, confirmed by {{name}}",
+      "failed": "Needs me · agent stopped"
     },
     "notice": {
       "title": "Needs your answer",

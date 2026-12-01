@@ -1,20 +1,18 @@
 import type { SettlementSummary } from '../../../../shared/task-agent/task-agent-types'
-import type { HomeTask } from './home-board'
-import type { HomeLoopWork, HomeTaskLoop } from './home-task-loop'
-import type { HomeLoopScript } from './home-task-loop-script'
-import { WIKI_FILE, wikiLead, wikiOutline, wikiSectionLines } from './home-task-demo-wiki'
+import type { TaskAgentPlan } from '../../../../shared/task-agent/work-text-types'
+import type { HomeLoopWork } from './home-task-loop'
+import { taskFolderName } from '@/components/work/inax-task-folder-move'
 
-// shortcut: the demo's two kinds of task (option 가, 2026-11-30) get a script of their own and do their work for
-// real on the task's folder; the words are Korean only, as the demo tasks are. Replace with a real agent session.
+/** A task whose numbers the code computes from a workbook: the model only words what was computed. */
+export function isSettlementTask(title: string): boolean {
+  return title.includes('정산')
+}
 
-export type HomeDemoTaskKind = 'wiki' | 'settlement'
-
-/** Which demo script a task's title calls for; null for every other task. */
-export function homeDemoTaskKind(title: string): HomeDemoTaskKind | null {
-  if (title.includes('위키') && title.includes('목차')) {
-    return 'wiki'
-  }
-  return title.includes('정산') ? 'settlement' : null
+/** The result document's file, named for the task; the wiki task's outline keeps the name people know. */
+export function homeTaskResultFile(title: string): string {
+  return title.includes('위키') && title.includes('목차')
+    ? '목차안.md'
+    : `${taskFolderName(title)}.md`
 }
 
 /** A file as a link in an agent's markdown, which the chat opens; its bare name while it is not written yet. */
@@ -22,36 +20,41 @@ export function agentFileLink(name: string, filePath: string | null | undefined)
   return filePath ? `[${name}](<${filePath}>)` : `「${name}」`
 }
 
-const workFile = (loop?: HomeTaskLoop): string | null =>
-  loop?.work && 'file' in loop.work ? loop.work.file : null
-const won = (amount: number): string => `${amount.toLocaleString('ko-KR')}원`
-
-function wikiScript(loop?: HomeTaskLoop): HomeLoopScript {
-  // The result is the outline as my answer left it; lines I write after it revise the file (wikiOutline).
-  const { outline } = wikiOutline(loop, Number.NEGATIVE_INFINITY)
-  const { lead, move } = wikiLead(outline)
-  return {
-    plan: `이렇게 진행하겠습니다.\n\n1. 위키의 큰 갈래를 정합니다.\n2. 갈래마다 들어갈 문서와 옮길 문서를 나눕니다.\n3. 목차안을 업무 폴더에 「${WIKI_FILE}」로 둡니다.`,
-    question: '위키의 큰 갈래를 무엇으로 나눌까요?',
-    choices: [
-      { id: 'a', label: '하는 일로 나누기', recommended: true },
-      { id: 'b', label: '팀으로 나누기' }
-    ],
-    draft: `**사내 위키 목차안**\n\n${lead} ${agentFileLink(WIKI_FILE, workFile(loop))}를 업무 폴더에 두었습니다.\n\n${wikiSectionLines(outline)}\n\n${move}`,
-    next: '',
-    output: '사내 위키 목차안',
-    note: `사내 위키 목차안을 썼습니다. ${lead.replace('나눴습니다.', '나눴습니다')}: ${outline.sections
-      .map((section) => section.name)
-      .join(', ')}. 검토를 부탁드립니다.`,
-    // A line I write after the result revises 목차안.md to fit it (home-task-demo-work writes the file).
-    followUp: (said) => {
-      const revised = wikiOutline(loop, said.at)
-      const file = said.work && 'file' in said.work ? said.work.file : null
-      const link = agentFileLink(WIKI_FILE, file)
-      return `**목차안 고침**\n\n${revised.change?.(link) ?? ''}.\n\n${wikiSectionLines(revised.outline)}`
-    }
-  }
+/** A file's name in the model's line, made the link the chat opens; the name may come in 「」. */
+export function linkFileName(text: string, name: string, filePath: string): string {
+  const link = agentFileLink(name, filePath)
+  return text.includes(`「${name}」`) ? text.replace(`「${name}」`, link) : text.replace(name, link)
 }
+
+// shortcut: the settlement step's rule is one of two the code can compute, so its plan and question are fixed
+// (Korean only, as the task is); ask the model for them when the code takes a rule in words.
+export const SETTLEMENT_PLAN: TaskAgentPlan = {
+  steps: [
+    '업무 폴더의 엑셀 파일 읽기',
+    '분류별 합계 계산과 이상값 찾기',
+    '요약, 분류별 합계, 이상값 시트로 정리 파일 작성'
+  ],
+  question: '이상값은 어떤 기준으로 찾을까요?',
+  choices: [
+    { label: '같은 분류 다른 줄 평균의 3배 넘는 금액', recommended: true },
+    { label: '한 건 50만 원 넘는 금액', recommended: false }
+  ]
+}
+
+/** The model's explanation of the computed numbers, with the workbooks it names as links. */
+export function settlementNoteText(text: string, summary: SettlementSummary): string {
+  const beside = (name: string): string => summary.resultPath.replace(/[^\\/]+$/, name)
+  const linked = linkFileName(
+    linkFileName(text, summary.sourceName, beside(summary.sourceName)),
+    summary.resultName,
+    summary.resultPath
+  )
+  return summary.check
+    ? linkFileName(linked, summary.check.sourceName, beside(summary.check.sourceName))
+    : linked
+}
+
+const won = (amount: number): string => `${amount.toLocaleString('ko-KR')}원`
 
 /** The parts of a settlement result a line can ask for alone, by the words that name them. */
 const SETTLEMENT_PARTS = [
@@ -118,53 +121,4 @@ export function settlementResult(
         : `**${s.sourceName.replace(/\.xlsx$/i, '')} 정리**\n\n${parts.summary}\n\n${parts.categories}\n\n${parts.outliers}\n\n정리 파일 ${agentFileLink(s.resultName, s.resultPath)}를 업무 폴더에 두었습니다.`,
     note: `${s.sourceName}의 ${s.rowCount}줄을 정리했습니다. 합계 ${won(s.total)}, 이상값 ${s.outliers.length}줄${s.outliers.length ? `(${s.outliers.map((row) => `${row.memo} ${won(row.amount)}`).join(', ')})` : ''}. 검토를 부탁드립니다.`
   }
-}
-
-function settlementScript(loop?: HomeTaskLoop): HomeLoopScript {
-  const { draft, note } = settlementResult(loop?.work)
-  return {
-    plan: '이렇게 진행하겠습니다.\n\n1. 업무 폴더의 엑셀 파일을 읽습니다.\n2. 분류별 합계를 내고, 이상값을 찾습니다.\n3. 요약, 분류별 합계, 이상값 시트로 정리 파일을 만들어 업무 폴더에 둡니다.',
-    question: '이상값은 어떤 기준으로 찾을까요?',
-    choices: [
-      { id: 'a', label: '같은 분류 다른 줄 평균의 3배 넘는 금액', recommended: true },
-      { id: 'b', label: '한 건 50만 원 넘는 금액' }
-    ],
-    draft,
-    next: '',
-    output: '정산 자료 정리',
-    note,
-    // A line I write after the result runs the work again on the folder as it is now (home-task-demo-work).
-    followUp: (said) => settlementResult(said.work, said.text).draft
-  }
-}
-
-const freshScript = (kind: HomeDemoTaskKind, loop?: HomeTaskLoop): HomeLoopScript =>
-  kind === 'wiki' ? wikiScript(loop) : settlementScript(loop)
-
-/** The demo task's own script; null for a task that is not one of the demo's. A step that ran shows as kept. */
-export function homeDemoTaskScript(
-  task: Pick<HomeTask, 'title'>,
-  loop?: HomeTaskLoop
-): HomeLoopScript | null {
-  const kind = homeDemoTaskKind(task.title)
-  if (!kind) {
-    return null
-  }
-  const script = freshScript(kind, loop)
-  return {
-    ...script,
-    draft: loop?.work?.text ?? script.draft,
-    followUp: (said) => said.work?.text ?? script.followUp?.(said) ?? ''
-  }
-}
-
-/** The words of the step the work just finished (`saidAt`: the line that asked for it), to keep with the work. */
-export function homeDemoStepText(
-  kind: HomeDemoTaskKind,
-  loop: HomeTaskLoop,
-  saidAt?: number
-): string {
-  const script = freshScript(kind, loop)
-  const said = loop.said.find((entry) => entry.at === saidAt)
-  return said ? (script.followUp?.(said) ?? '') : (script.draft ?? '')
 }

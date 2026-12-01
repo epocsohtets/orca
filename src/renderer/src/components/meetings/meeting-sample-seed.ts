@@ -1,6 +1,5 @@
 import { DAEUN, HYUNWOO, JIHO, MINA, MAKO } from './meeting-people'
 import { addWorkingDays, atTime, dateKey } from './meeting-schedule'
-import { scriptedAskAnswers, scriptedMeetingResult } from './meeting-scripted-minutes'
 import type {
   Meeting,
   MeetingAskAnswer,
@@ -37,27 +36,49 @@ const meeting = (
   ...patch
 })
 
-/** What the simulated recording turns into when it stops. */
-export function sampleResult(
-  target: Pick<Meeting, 'id' | 'sample' | 'hostId' | 'attendeeIds' | 'startsAt'> &
-    Partial<Pick<Meeting, 'title' | 'outline' | 'materials'>>
-): { minutes: MeetingMinutes; followUps: MeetingFollowUp[] } {
-  const followUp = (
-    index: number,
-    [text, turnId, suggestedOwnerId, days]: [string, string, string | null, number]
-  ): MeetingFollowUp => ({
-    id: `${target.id}-f${index + 1}`,
-    text,
-    turnId,
-    suggestedOwnerId,
-    due: dateKey(addWorkingDays(target.startsAt, days)),
-    taskId: null,
-    declined: false
-  })
-  if (target.sample === 'promo') {
-    return { minutes: PROMO_MINUTES, followUps: PROMO_FOLLOW_UPS.map((row, i) => followUp(i, row)) }
+/** What the promo sample's recording turns into when it stops: the minutes prepared for it. */
+export function promoSampleResult(target: Pick<Meeting, 'id' | 'startsAt'>): {
+  minutes: MeetingMinutes
+  followUps: MeetingFollowUp[]
+} {
+  return {
+    minutes: PROMO_MINUTES,
+    followUps: PROMO_FOLLOW_UPS.map(([text, turnId, suggestedOwnerId, days], index) => ({
+      id: `${target.id}-f${index + 1}`,
+      text,
+      turnId,
+      suggestedOwnerId,
+      due: dateKey(addWorkingDays(target.startsAt, days)),
+      taskId: null,
+      declined: false
+    }))
   }
-  return scriptedMeetingResult(target)
+}
+
+/** What the meeting agent can answer from written minutes: each decision by its topic's words, or all of them. */
+function minutesAskAnswers(meeting: Pick<Meeting, 'minutes'>): MeetingAskAnswer[] {
+  const decisions = meeting.minutes?.decisions ?? []
+  const topicOf = (turnId: string): string =>
+    meeting.minutes?.topics.find((topic) => topic.points.some((point) => point.turnId === turnId))
+      ?.title ?? ''
+  return [
+    ...decisions.map((decision) => ({
+      keywords: `${topicOf(decision.turnId)} ${decision.text}`
+        .split(/[\s,()·「」.]+/)
+        .filter((word) => word.length > 1),
+      answer: decision.text,
+      turnId: decision.turnId
+    })),
+    ...(decisions[0]
+      ? [
+          {
+            keywords: ['결정', '정했', '정한'],
+            answer: decisions.map((decision) => decision.text).join(' '),
+            turnId: decisions[0].turnId
+          }
+        ]
+      : [])
+  ]
 }
 
 export function askAnswersFor(
@@ -69,7 +90,7 @@ export function askAnswersFor(
       ? NEWSLETTER_ASKS
       : target.id === 'weekly'
         ? WEEKLY_ASKS
-        : scriptedAskAnswers(target)
+        : minutesAskAnswers(target)
 }
 
 export function askSuggestionsFor(target: Pick<Meeting, 'id' | 'sample'>): string[] {

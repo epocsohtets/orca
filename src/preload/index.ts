@@ -55,6 +55,7 @@ import { developerPermissionsApi } from './api/desktop-permissions/developer-per
 import { computerUsePermissionsApi } from './api/desktop-permissions/computer-use-permissions-bridge'
 import { myAppsApi } from './api/my-apps/my-apps-bridge'
 import { inaxApi } from './api/inax/inax-bridge'
+import { workTextApi } from './api/work-text/work-text-bridge'
 import { mailApi } from './api/mail/mail-bridge'
 import { shellApi } from './api/terminal/shell-bridge'
 import { botChangesApi } from './api/bot-changes-bridge'
@@ -173,6 +174,7 @@ const api = {
   computerUsePermissions: computerUsePermissionsApi,
   myApps: myAppsApi,
   inax: inaxApi,
+  workText: workTextApi,
   mail: mailApi,
   shell: shellApi,
   botChanges: botChangesApi,

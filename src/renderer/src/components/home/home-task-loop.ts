@@ -1,4 +1,8 @@
 import type { SettlementSummary } from '../../../../shared/task-agent/task-agent-types'
+import type {
+  TaskAgentPlan,
+  WorkTextFailureKind
+} from '../../../../shared/task-agent/work-text-types'
 
 /** A task's status: the board's column, and what inAX holds. */
 export type InaxStatus = 'todo' | 'inProgress' | 'review' | 'done'
@@ -30,12 +34,16 @@ export type HomeTaskRecord = {
 
 /**
  * What the agent made on the task's folder for a demo task: the file it wrote, or why it could not; `text`, the
- * step's words as they were written when it ran, which the chat shows unchanged by any later build.
+ * step's words as they were written when it ran, which the chat shows unchanged by any later build; `at`, when
+ * it was done.
  */
 export type HomeLoopWork = (
   | { file: string | null; settlement?: SettlementSummary | null }
   | { error: string }
-) & { text?: string }
+) & { text?: string; at?: number }
+
+/** The step a live loop is on: its plan, its result, or its answer to a line I wrote (that line's time). */
+export type HomeLoopStep = 'plan' | 'result' | number
 
 /** One task's conversation with its agent, as far as I have taken it. */
 export type HomeTaskLoop = {
@@ -56,7 +64,26 @@ export type HomeTaskLoop = {
   keepStatus?: true
   /** Set once the agent's work on a demo task's folder is done (home-task-demo-work). */
   work?: HomeLoopWork
+  /** Its words are written by the model when each step is reached, not said from a script at set times. */
+  live?: true
+  /** The task's title as I handed it over, for a task inAX does not hold. */
+  title?: string
+  /** A live loop's plan and its one question, once written. */
+  plan?: TaskAgentPlan & { at: number }
+  /** The step that could not be written; nothing stands in its place until I try again. */
+  failed?: { step: HomeLoopStep; kind: WorkTextFailureKind }
 }
+
+/** Sample tasks whose agent speaks from a script written for them (home-task-loop-script); every other task is live. */
+export const HOME_SAMPLE_SCRIPT_TASK_IDS: readonly string[] = [
+  'report',
+  'review',
+  'INAX-132',
+  'INAX-133',
+  'newsletter-review-f1',
+  'newsletter-review-f2',
+  'newsletter-review-f3'
+]
 
 /**
  * Where a conversation stands. Only `question` waits on me, and it asks for information, never for
@@ -76,13 +103,28 @@ export function homeLoopHandedByLine(loop: HomeTaskLoop): boolean {
   return loop.said.some((said) => said.at === loop.startedAt)
 }
 
+const NOT_YET = Number.POSITIVE_INFINITY
+
+/** Whether a step's moment has come: a live loop's step is there once written, whatever the clock last read. */
+export function homeLoopReached(loop: HomeTaskLoop, at: number, now: number): boolean {
+  return loop.live ? Number.isFinite(at) : now >= at
+}
+
 export function homeLoopQuestionAt(loop: HomeTaskLoop): number {
-  return loop.startedAt + HOME_LOOP_FIRST_WORK_MS
+  return loop.live ? (loop.plan?.at ?? NOT_YET) : loop.startedAt + HOME_LOOP_FIRST_WORK_MS
 }
 
 /** When the result arrives; null until I have answered the question. */
 export function homeLoopDraftAt(loop: HomeTaskLoop): number | null {
-  return loop.answer ? loop.answer.at + HOME_LOOP_SECOND_WORK_MS : null
+  if (!loop.answer) {
+    return null
+  }
+  return loop.live ? (loop.work?.at ?? NOT_YET) : loop.answer.at + HOME_LOOP_SECOND_WORK_MS
+}
+
+/** When the agent's step for a line I wrote after its result arrives. */
+export function homeLoopStepAt(loop: HomeTaskLoop, said: HomeTaskLoop['said'][number]): number {
+  return loop.live ? (said.work?.at ?? NOT_YET) : said.at + HOME_LOOP_FOLLOW_UP_MS
 }
 
 /** The lines I wrote after the agent's result: each one the agent takes and works on, oldest first. */
@@ -95,7 +137,7 @@ export function homeLoopPhase(loop: HomeTaskLoop, now: number): HomeLoopPhase {
   if (loop.chatOnly) {
     return 'confirmed'
   }
-  if (now < homeLoopQuestionAt(loop)) {
+  if (!homeLoopReached(loop, homeLoopQuestionAt(loop), now)) {
     return 'working'
   }
   const draftAt = homeLoopDraftAt(loop)
@@ -103,7 +145,10 @@ export function homeLoopPhase(loop: HomeTaskLoop, now: number): HomeLoopPhase {
     return 'question'
   }
   const taken = homeLoopFollowUps(loop).at(-1)
-  if (now < draftAt || (taken && now < taken.at + HOME_LOOP_FOLLOW_UP_MS)) {
+  if (
+    !homeLoopReached(loop, draftAt, now) ||
+    (taken && !homeLoopReached(loop, homeLoopStepAt(loop, taken), now))
+  ) {
     return 'working'
   }
   return loop.final ? 'confirmed' : 'result'

@@ -35,6 +35,8 @@ export function applyHomeTaskLoops(
     question: string
     result: string
     confirmed: (status: InaxStatus) => string
+    /** Its agent could not write a step: it waits on me to try again. */
+    failed: string
   }
 ): HomeTask[] {
   return tasks.map((task) => {
@@ -71,6 +73,9 @@ export function applyHomeTaskLoops(
       folder: loop.folder,
       agentId: `${HOME_LOOP_AGENT_ID}:${task.id}`,
       question: undefined
+    }
+    if (phase === 'working' && loop.failed) {
+      return { ...mine, who: 'waiting', whoLabel: labels.failed }
     }
     if (phase === 'working') {
       const since = taken?.at ?? loop.answer?.at ?? loop.startedAt

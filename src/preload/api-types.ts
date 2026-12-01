@@ -50,6 +50,7 @@ import type {
 } from './api/desktop-permissions/os-permission-api'
 import type { MyAppsApi } from './api/my-apps/my-apps-bridge'
 import type { InaxApi } from './api/inax/inax-bridge'
+import type { WorkTextApi } from './api/work-text/work-text-bridge'
 import type { MailApi } from './api/mail/mail-bridge'
 import type { PetApi } from './api/pets/pet-api'
 import type { AppIconApi } from './api/window-ui/app-icon-api'
@@ -150,6 +151,7 @@ export type PreloadApi = {
   computerUsePermissions: ComputerUsePermissionsApi
   myApps: MyAppsApi
   inax: InaxApi
+  workText: WorkTextApi
   mail: MailApi
   shell: ShellApi
   botChanges: BotChangesApi

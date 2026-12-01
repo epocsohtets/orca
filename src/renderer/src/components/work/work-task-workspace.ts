@@ -328,7 +328,8 @@ export function useTaskAsksMe(taskId: string | null): boolean {
   const askAt = loop && !loop.answer && !loop.chatOnly ? homeLoopQuestionAt(loop) : null
   const [asked, setAsked] = useState(false)
   useEffect(() => {
-    if (askAt === null) {
+    // A live loop's question has no time until it is written.
+    if (askAt === null || !Number.isFinite(askAt)) {
       setAsked(false)
       return
     }

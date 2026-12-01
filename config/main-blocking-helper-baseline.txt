@@ -1389,6 +1389,7 @@
 1 src/main/startup/windows-startup/windows-std-handle-inheritance.ts
 6 src/main/startup/windows-startup/windows-user-data-acl.ts
 1 src/main/stats/collector.ts
+2 src/main/task-agent/claude-text-run.ts # per text the task or meeting agent writes: the agent env prep and claude lookup that commit-message generation and dictation cleanup share
 1 src/main/text-generation/agent-generation-request.ts
 1 src/main/text-generation/commit-message-text-generation.ts
 3 src/main/text-generation/execution/commit-message-agent-environment.ts

@@ -155,6 +155,11 @@ export function myLine(text: string, at: number, extra: Record<string, unknown> 
   return { kind: 'commented', actor: ME, data: { text, ...extra, plain: true }, at }
 }
 
+/** A line the task's agent said in the conversation. */
+export function agentLine(actor: BotItemActor, text: string, at: number): Draft {
+  return { kind: 'commented', actor, data: { text }, at }
+}
+
 export function askData(ask: BotItemAsk): Record<string, unknown> {
   return { text: botItemAskText(ask), ask }
 }
