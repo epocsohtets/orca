@@ -33,7 +33,7 @@ import { LocalGitToolchainScanBanner } from '../repo/toolchain/LocalGitToolchain
 import { SeveredTerminalDaemonBanner } from '../maintenance/terminal-daemon/SeveredTerminalDaemonBanner'
 import { StalledTerminalDaemonBanner } from '../maintenance/terminal-daemon/StalledTerminalDaemonBanner'
 import { SidebarBotsSection } from '@/components/bots/SidebarBotsSection'
-import { SidebarBotsSplit, SidebarProjectsListSlot, useShowsProjects } from './SidebarBotsSplit'
+import { SidebarBotsSplit, SidebarProjectsListSlot, useProjectsListScope } from './SidebarBotsSplit'
 import { SidebarChatSection } from '@/components/sidebar-chat/SidebarChatSection'
 import { SidebarPinnedSection } from '@/components/sidebar-chat/SidebarPinnedSection'
 import { SidebarContentViewport } from './SidebarContentViewport'
@@ -119,7 +119,7 @@ function Sidebar({
   const sidebarWidth = useAppStore((s) => s.sidebarWidth)
   const setSidebarWidth = useAppStore((s) => s.setSidebarWidth)
   const repos = useAppStore((s) => s.repos)
-  const [botsEnabled, showsProjects] = [useBotsEnabled(), useShowsProjects()]
+  const [botsEnabled, listScope] = [useBotsEnabled(), useProjectsListScope()]
   const startupWorktreeRefreshCompleted = useAppStore((s) => s.startupWorktreeRefreshCompleted)
   const settings = useAppStore((s) => s.settings)
   const sidebarBody = useAppStore((s) => s.sidebarBody ?? 'workspaces')
@@ -274,7 +274,8 @@ function Sidebar({
       </React.Suspense>
       {sidebarBody !== 'agents' && (
         <>
-          {projectsCollapsed ? null : (
+          {/* Git scan and worktree notices are about code repositories, as moved and hidden projects are. */}
+          {projectsCollapsed || listScope !== 'all' ? null : (
             <>
               <LocalGitToolchainScanBanner />
               <StartupWorktreeRefreshStatus />
@@ -294,14 +295,14 @@ function Sidebar({
               projectsCollapseTarget={projectsCollapseTarget}
             />
           </SidebarProjectsListSlot>
-          {projectsCollapsed ? null : <WslMovedProjectsSection />}
-          {projectsCollapsed ? null : <HiddenProjectsSection />}
+          {projectsCollapsed || listScope !== 'all' ? null : <WslMovedProjectsSection />}
+          {projectsCollapsed || listScope !== 'all' ? null : <HiddenProjectsSection />}
         </>
       )}
     </React.Fragment>
   )
 
-  const sections = [botsSection, chatSection, ...(showsProjects ? [projectsSection] : [])]
+  const sections = [botsSection, chatSection, ...(listScope === 'none' ? [] : [projectsSection])]
   return (
     <TooltipProvider>
       {/* Why: the handle lives outside the clipped sidebar so its outer half isn't cut off. */}

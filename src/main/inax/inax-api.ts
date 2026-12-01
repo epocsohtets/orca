@@ -26,6 +26,15 @@ export function inaxTokenPageUrl(env: NodeJS.ProcessEnv = process.env): string {
   return `${web.replace(/\/+$/, '')}/settings?section=account`
 }
 
+/**
+ * The title a task made here gets on inAX. Plain by default; a launch that must mark its tasks as tests sets
+ * ORCA_INAX_TEST_TITLE_PREFIX (e.g. '[시험] '), added once.
+ */
+export function inaxCreatedTaskTitle(title: string, env: NodeJS.ProcessEnv = process.env): string {
+  const prefix = env.ORCA_INAX_TEST_TITLE_PREFIX ?? ''
+  return prefix && !title.startsWith(prefix) ? `${prefix}${title}` : title
+}
+
 export class InaxApiError extends Error {
   constructor(
     readonly kind: InaxErrorKind,

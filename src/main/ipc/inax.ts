@@ -2,7 +2,13 @@ import { appendFile, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { app, ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
-import { InaxApiError, createInaxClient, inaxTokenPageUrl, type InaxClient } from '../inax/inax-api'
+import {
+  InaxApiError,
+  createInaxClient,
+  inaxCreatedTaskTitle,
+  inaxTokenPageUrl,
+  type InaxClient
+} from '../inax/inax-api'
 import { clearInaxToken, readInaxToken, saveInaxToken } from '../inax/inax-token-store'
 import type {
   InaxAccount,
@@ -127,7 +133,8 @@ export function registerInaxHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
   ipc.handle('inax:createTask', (_event, input: unknown): Promise<InaxResult<InaxTask>> =>
     run(async () => {
       const raw = typeof input === 'object' && input !== null ? input : {}
-      const title = 'title' in raw ? String(raw.title).trim().slice(0, 200) : ''
+      const asked = 'title' in raw ? String(raw.title).trim() : ''
+      const title = asked && inaxCreatedTaskTitle(asked).slice(0, 200)
       if (!title) {
         throw new InaxApiError('failed', 'A task needs a title')
       }

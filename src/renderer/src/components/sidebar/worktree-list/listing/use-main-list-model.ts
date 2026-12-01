@@ -1,3 +1,4 @@
+import { useWorkStyleFeedIndex } from './use-work-style-workspace-list'
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from '@/store/index'
@@ -33,10 +34,7 @@ import {
   renderSidebarFeedRows,
   type SidebarFeedView
 } from '../../../../../../shared/sidebar-list/feed/sidebar-feed-rows'
-import {
-  indexSidebarFeed,
-  rankSidebarFeedWorktrees
-} from '../../../../../../shared/sidebar-list/feed/sidebar-feed-index'
+import { rankSidebarFeedWorktrees } from '../../../../../../shared/sidebar-list/feed/sidebar-feed-index'
 import {
   filterReposForVisibleHosts,
   getVisibleSidebarHostIdSet
@@ -148,7 +146,7 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
       workspaceHostOrder
     ]
   )
-  const liveIndex = useMemo(() => indexSidebarFeed(domains, repos), [domains, repos])
+  const liveIndex = useWorkStyleFeedIndex(domains, repos, settings)
   const ranked = useMemo(() => rankSidebarFeedWorktrees(liveIndex, sortBy), [liveIndex, sortBy])
   const rankedIds = useOrderHeldWhileEngaged(useReusedArrayIdentity(ranked), sortBy)
   const index = useProjectRecencyHeldWhileEngaged(liveIndex, args.projectOrderBy)

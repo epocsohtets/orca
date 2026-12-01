@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { wikiMarkdown, wikiOutline } from './home-task-demo-wiki'
 import type { HomeTaskLoop } from './home-task-loop'
-import { homeDemoStepText, homeDemoTaskScript } from './home-task-demo-scripts'
+import { homeDemoStepText, homeDemoTaskKind, homeDemoTaskScript } from './home-task-demo-scripts'
 
 const after = (lines: string[]): HomeTaskLoop => ({
   startedAt: 0,
@@ -115,5 +115,16 @@ describe('a demo step that ran', () => {
     expect(homeDemoStepText('wiki', { ...fresh, work: { file: '/w/목차안.md' } })).toContain(
       '[목차안.md](</w/목차안.md>)'
     )
+  })
+})
+
+describe('which demo script a task title calls for', () => {
+  it('is the same with or without the test prefix', () => {
+    for (const prefix of ['', '[시험] ']) {
+      expect(homeDemoTaskKind(`${prefix}사내 위키 목차 개편`)).toBe('wiki')
+      expect(homeDemoTaskKind(`${prefix}11월 정산 자료 제출`)).toBe('settlement')
+      expect(homeDemoTaskKind(`${prefix}11월 정산 자료 부탁드립니다`)).toBe('settlement')
+      expect(homeDemoTaskKind(`${prefix}고객 문의 답변 템플릿 정리`)).toBeNull()
+    }
   })
 })

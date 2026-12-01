@@ -28,12 +28,8 @@ export async function createTaskFromDrop(files: readonly File[]): Promise<string
   const { title, sender } = await window.api.mail.summarizeDrop(dropped)
   let task: { id: string; title: string }
   if (useInaxStore.getState().connection === 'signedIn') {
-    // Titled 「[시험] 」 for the demo; the mail's body stays on this Mac: no description, assignee or share.
-    const result = await window.api.inax.createTask({
-      title: `[시험] ${title}`,
-      dueDate: null,
-      description: ''
-    })
+    // The mail's body stays on this Mac: no description, assignee or share.
+    const result = await window.api.inax.createTask({ title, dueDate: null, description: '' })
     if (!result.ok) {
       toast.error(inaxErrorText(result.error))
       return null
