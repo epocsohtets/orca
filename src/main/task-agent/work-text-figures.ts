@@ -116,6 +116,17 @@ export function withCalendarWeekdays(text: string, near: string): string {
     )
 }
 
+/** Every date carries its weekday, so one text does not say some dates with it and some without: 12월 10일(목). */
+export function withEveryWeekday(text: string, near: string): string {
+  return text.replace(
+    /(?<![일월화수목금토]요일(?:인)?\s*)(?<!\d)(\d{1,2})월 (\d{1,2})일(?!\s*\(?[일월화수목금토](?:요일|\)))/g,
+    (whole, month: string, day: string) =>
+      Number(month) >= 1 && Number(month) <= 12 && Number(day) >= 1 && Number(day) <= 31
+        ? `${whole}(${weekdayOf(Number(month), Number(day), near)})`
+        : whole
+  )
+}
+
 /** The days around `near` (YYYY-MM-DD) with their weekdays, for the writer to read dates from. */
 export function calendarLines(near: string, before = 7, after = 21): string {
   const [year, month, day] = near.split('-').map(Number)

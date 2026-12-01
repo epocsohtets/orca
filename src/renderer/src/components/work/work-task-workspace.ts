@@ -6,12 +6,14 @@ import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-rec
 import { activateAndRevealFolderWorkspaceWithOutcome } from '@/lib/workspace/activation/worktree-activation'
 import { onSidebarFolderOpen } from '@/lib/workspace/activation/sidebar-worktree-activation'
 import { openRoomTab } from '@/lib/bot-group-catalog'
+import { requestNativeChatComposerFocus } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
 import { isInaxTask, useInaxStore } from '@/lib/inax/inax-store'
 import { moveInaxTaskFolders, taskFolderName } from './inax-task-folder-move'
 import {
   ownTaskFolderName,
   ownTaskWorkspaceId,
-  taskIdOfWorkspace
+  taskIdOfWorkspace,
+  workTaskChatId
 } from './work-task-workspace-owner'
 import { useHomeBoardStore } from '@/components/home/home-board-store'
 import { nativeChatOpenFileLinkClick } from '@/components/native-chat/links/actions/native-chat-open-file-link-click'
@@ -279,6 +281,12 @@ export async function openTaskWorkspace(taskId: string): Promise<boolean> {
   // The conversation carries the workspace's name, which is the task's title.
   const label = selectFolderWorkspaces(state).find((entry) => entry.id === workspaceId)?.name ?? ''
   openRoomTab(folderWorkspaceKey(workspaceId), LOCAL_EXECUTION_HOST_ID, taskRoomId(taskId), label)
+  // The keys go to the conversation: the row or the button that opened it keeps the focus it was clicked
+  // with, and the composer does not take focus from a control.
+  if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur()
+  }
+  requestNativeChatComposerFocus(workTaskChatId(taskId))
   state.setRightSidebarTab('bot-activity')
   state.setRightSidebarOpen(true)
   return true

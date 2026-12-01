@@ -10,7 +10,8 @@ import { meetingLinkedTask, taskFolderFiles } from './meeting-linked-task'
 import { openMeeting } from './meeting-navigation'
 import { onSidebarFolderOpen } from '@/lib/workspace/activation/sidebar-worktree-activation'
 import { taskFolderName } from '@/components/work/inax-task-folder-move'
-import { isScheduledMeeting, useMeetings } from './meetings-store'
+import { isScheduledMeeting, patchMeeting, useMeetings } from './meetings-store'
+import { meetingFolderName } from './meeting-folder-name'
 import type { Meeting, MeetingTask } from './meeting-types'
 
 import type { WorkTextFailure } from '../../../../shared/task-agent/work-text-types'
@@ -87,10 +88,20 @@ export function meetingMinutesMarkdown(meeting: Meeting, tasks: readonly Meeting
 
 /** The meeting's own folder (a folder workspace of its own, a row of the sidebar's 회의 group); null without a work folder location. */
 async function meetingFolder(meeting: Meeting): Promise<string | null> {
+  // Chosen and kept before anything waits, so two meetings of one title never take the same name.
+  const { meetings } = useMeetings.getState()
+  const name =
+    meetings.find((m) => m.id === meeting.id)?.folderName ??
+    meetingFolderName(
+      meeting.title,
+      meeting.startsAt,
+      new Set(meetings.flatMap((m) => (m.id !== meeting.id && m.folderName ? [m.folderName] : [])))
+    )
+  patchMeeting(meeting.id, () => ({ folderName: name }))
   const workspaceId = await ensureSampleFolderWorkspace({
     sampleFolder: MEETING_FOLDER,
-    name: meeting.title,
-    title: meeting.title,
+    name,
+    title: name,
     groupName: translate('meetings.title', 'Meetings')
   })
   return (
@@ -202,13 +213,15 @@ onSidebarFolderOpen((folderWorkspaceId) => {
   ) {
     return false
   }
-  // Two meetings of one title share the folder: the row opens the later one.
+  // Each meeting has a folder of its own, kept by name on the meeting.
   const meeting = useMeetings
     .getState()
-    .meetings.filter(
-      (m) => isScheduledMeeting(m.id) && folder.folderPath.endsWith(taskFolderName(m.title))
+    .meetings.find(
+      (m) =>
+        isScheduledMeeting(m.id) &&
+        m.folderName !== undefined &&
+        folder.folderPath === inFolder(inFolder(root, MEETING_FOLDER), taskFolderName(m.folderName))
     )
-    .sort((a, b) => b.startsAt - a.startsAt)[0]
   if (meeting) {
     openMeeting(meeting.id)
   }

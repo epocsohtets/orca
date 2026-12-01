@@ -100,7 +100,8 @@ export function HomeDayColumn({
         {hours.map((hour) => (
           <React.Fragment key={hour}>
             {/* An hour's label near now gives its place to the time on the now line. */}
-            {(hour - start / 60) % 3 === 0 &&
+            {/* Only an hour a row begins in is named: beside the 15:19 row, 「14」 read as that row's hour. */}
+            {placed.some(({ block }) => Math.floor(block.from / 60) === hour) &&
             !(showNow && Math.abs(hourTop(hour) - nowTop) < 16) ? (
               <span
                 aria-hidden

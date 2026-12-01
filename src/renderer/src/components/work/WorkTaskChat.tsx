@@ -17,6 +17,7 @@ import type { NativeChatTimedRow } from '@/components/native-chat/conversation/s
 import type { NativeChatLiveSession } from '@/components/native-chat/session/terminal/read/native-chat-live-session-contract'
 import { BotItemStatusIcon } from '@/components/bots/items/BotItemStatusIcon'
 import { openFolderWorkspaceFile } from './work-task-workspace'
+import { workTaskChatId } from './work-task-workspace-owner'
 import type { HomeTask } from '@/components/home/home-board'
 import { homeLoopFollowUps, type HomeTaskLoop } from '@/components/home/home-task-loop'
 import { useTaskAgentProgress } from '@/components/home/home-task-agent-progress'
@@ -63,7 +64,7 @@ export function WorkTaskChat({
   onSay: (text: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const tabId = `work:${task.id}`
+  const tabId = workTaskChatId(task.id)
   const working = task.loop === 'working' && !loop.failed
   const progress = useTaskAgentProgress((state) => state[task.id])
   // What the step being written holds so far, in the shape it will have: the plan's lines, or the document's

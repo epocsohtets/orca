@@ -10,6 +10,7 @@ import {
   calendarLines,
   tableFacts,
   withCalendarWeekdays,
+  withEveryWeekday,
   withKoreanDates
 } from './work-text-figures'
 
@@ -196,7 +197,12 @@ export function checkMeetingMinutes(
     }
     for (const followUp of followUps) {
       const title = isText(followUp?.title) ? followUp.title.trim() : ''
-      if (!title || title.length > 32 || /[.?!]|(?:니다|세요|어요|아요)$/.test(title)) {
+      // A follow-up that is a task I already have carries that task's title, which is not mine to judge.
+      const linked = existingTask(meeting, followUp?.ownerId ?? null, title, followUp?.taskId)
+      if (
+        !title ||
+        (!linked && (title.length > 32 || /[.?!]|(?:니다|세요|어요|아요)$/.test(title)))
+      ) {
         return {
           problem: `followUps 의 title 「${title}」은 명사로 끝나는 25자 이내의 업무 제목이어야 합니다. 문장을 쓰지 않습니다`,
           quote: title
@@ -223,7 +229,7 @@ export function checkMeetingMinutes(
     // Dates are put right here, not asked for again: the ISO form becomes 12월 3일, and a weekday the calendar
     // does not give the date becomes the calendar's.
     const said = (text: string): string =>
-      withCalendarWeekdays(withKoreanDates(text.trim()), meeting.day)
+      withEveryWeekday(withCalendarWeekdays(withKoreanDates(text.trim()), meeting.day), meeting.day)
     // 「…인지, 이서준」: a line to be confirmed is a whole sentence that says who confirms what.
     const fragment = topics
       .flatMap((topic) => topic.points.map((point) => point.text.trim()))

@@ -67,6 +67,8 @@ export type Meeting = {
   task?: { id: string; title: string; orgTask?: string }
   /** The project the meeting belongs to; its colour dot is the same one Home and Tasks draw. None on real inAX. */
   project?: HomeProjectId
+  /** The name of the meeting's own folder, set when the folder is first made: two meetings of one title never share one. */
+  folderName?: string
   recordingStartedAt: number | null
   minutes: MeetingMinutes | null
   /**

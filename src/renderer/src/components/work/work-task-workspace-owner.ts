@@ -50,3 +50,8 @@ export function ownTaskFolderName(
     }
   }
 }
+
+/** The name a task's conversation keeps its draft and its composer under. */
+export function workTaskChatId(taskId: string): string {
+  return `work:${taskId}`
+}
