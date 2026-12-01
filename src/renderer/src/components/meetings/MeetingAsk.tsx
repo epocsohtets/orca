@@ -77,7 +77,7 @@ export function MeetingAsk({ meeting }: { meeting: Meeting }): React.JSX.Element
             : written.path
               ? t(
                   'meetings.ask.reportWritten',
-                  'I wrote a report draft from the minutes and decisions of “{{title}}”: {{file}}, in the meeting’s folder. It is open beside this.',
+                  'I wrote a report draft from the minutes and decisions of “{{title}}”: {{file}}, in the meeting’s folder.',
                   { title: meeting.title, file: agentFileLink(MEETING_REPORT_FILE, written.path) }
                 )
               : t('meetings.ask.reportNoFolder', 'There is no work folder to put the report in.')

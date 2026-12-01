@@ -31559,7 +31559,7 @@
     "ask": {
       "noAnswer": "I did not find that in this meeting. Try a word that was said, or search the full transcript.",
       "label": "Ask the meeting agent about this meeting",
-      "reportWritten": "I wrote a report draft from the minutes and decisions of “{{title}}”: {{file}}, in the meeting’s folder. It is open beside this.",
+      "reportWritten": "I wrote a report draft from the minutes and decisions of “{{title}}”: {{file}}, in the meeting’s folder.",
       "reportNoFolder": "There is no work folder to put the report in."
     },
     "followUps": {

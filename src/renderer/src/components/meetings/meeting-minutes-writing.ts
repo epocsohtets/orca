@@ -8,7 +8,7 @@ import type {
 import { useInaxStore } from '@/lib/inax/inax-store'
 import { INAX_STATUS_WORDS } from '../../../../shared/inax/inax-types'
 import { inaxCommentBriefs } from '@/lib/inax/inax-comment-briefs'
-import { meetingLinkedTask, taskResultDocument } from './meeting-linked-task'
+import { meetingLinkedTask, taskFolderFiles, taskResultDocument } from './meeting-linked-task'
 import { meetingPeople } from './meeting-people'
 import { dateKey } from './meeting-schedule'
 import type { Meeting, MeetingFollowUp, MeetingMinutes } from './meeting-types'
@@ -38,6 +38,24 @@ export async function meetingBrief(meeting: Meeting): Promise<MeetingBrief> {
     inax.connection === 'signedIn' && attends(inax.account?.membershipId)
       ? inax.account.membershipId
       : null
+  // What I have open now. A task that has a folder brings what is in it: its files and how its result begins, so
+  // the meeting speaks of how the task is done only as the task itself has it.
+  const open = (inax.tasks ?? []).filter((task) => task.status !== 'DONE').slice(0, 60)
+  const works = new Map(
+    await Promise.all(
+      open.map(async (task) => {
+        const files = await taskFolderFiles(task.id)
+        const document =
+          files.length > 0 && task.id !== linkedTask?.id
+            ? (await taskResultDocument(task))?.text.slice(0, 1200)
+            : undefined
+        return [
+          task.id,
+          files.length > 0 ? { files, ...(document ? { document } : {}) } : undefined
+        ] as const
+      })
+    )
+  )
   return {
     title: meeting.title,
     hostId: meeting.hostId,
@@ -58,17 +76,15 @@ export async function meetingBrief(meeting: Meeting): Promise<MeetingBrief> {
           mine: {
             personId: me,
             // What I have open now, by title only: a task's body goes along only when the meeting is linked to it.
-            tasks: inax.tasks
-              .filter((task) => task.status !== 'DONE')
-              .slice(0, 60)
-              .map((task) => ({
-                id: task.id,
-                title: task.title,
-                status: INAX_STATUS_WORDS[task.status] ?? task.status,
-                due: task.dueDate ? koreanDue(task.dueDate) : null,
-                dueDate: task.dueDate,
-                ...(task.organizationTask ? { orgTask: task.organizationTask.title } : {})
-              })),
+            tasks: open.map((task) => ({
+              id: task.id,
+              title: task.title,
+              status: INAX_STATUS_WORDS[task.status] ?? task.status,
+              due: task.dueDate ? koreanDue(task.dueDate) : null,
+              dueDate: task.dueDate,
+              ...(task.organizationTask ? { orgTask: task.organizationTask.title } : {}),
+              ...(works.get(task.id) ? { work: works.get(task.id) } : {})
+            })),
             // What I finished in the last two weeks, so the meeting does not ask what is already done.
             done: inax.tasks
               .filter(

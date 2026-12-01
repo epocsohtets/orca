@@ -49,6 +49,8 @@ const PAD_X_PX = 4
 const MIN_TITLE_PX = 48
 // shortcut: the widths of "00:00–00:00" (73.6px) and of an icon with its word (47.6px) at 12px, measured once in
 // the app and rounded up; measure again if the type changes.
+/** A stacked block narrower than this shows its title alone: the axis and the card beside say when. */
+const STACK_TIME_MIN_PX = 220
 const TIME_PX = 76
 const MARK_PX = 50
 
@@ -160,11 +162,6 @@ export function TimeBlock({
             }}
           >
             {lines > 0 && hasMark && !markLine ? <EntryMark entry={entry} iconOnly /> : null}
-            {titled && startShown ? (
-              <span className="shrink-0 font-normal text-muted-foreground tabular-nums">
-                {text.time(entry.startsAt)}
-              </span>
-            ) : null}
             <span
               ref={title}
               // One line holds as many letters as fit and fades at the edge: wrapped, the rest would be out of sight
@@ -173,6 +170,12 @@ export function TimeBlock({
             >
               {entry.title}
             </span>
+            {/* The title comes first; the start time follows only where the block is wide enough for both. */}
+            {titled && startShown && measured.width >= STACK_TIME_MIN_PX ? (
+              <span className="shrink-0 font-normal text-muted-foreground tabular-nums">
+                {text.time(entry.startsAt)}
+              </span>
+            ) : null}
           </span>
           {metaLine ? (
             <span className="flex h-4 w-full shrink-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-muted-foreground tabular-nums">

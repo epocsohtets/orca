@@ -86,7 +86,13 @@ export function HomeDayColumn({
     later ? later.top - 1 : Number.POSITIVE_INFINITY
   )
   const showNow = now > start
-  const columnHeight = Math.max(y(end), bottom, showNow ? nowTop : 0)
+  // An hour's line and label stand under every block that began before that hour: a block pushed down past the
+  // hour's clock height would otherwise sit beside the wrong hour.
+  const hourTop = (hour: number): number => {
+    const before = placed.findLast(({ block }) => block.from < hour * 60)
+    return Math.max(y(hour * 60), before ? before.top + before.height + 1 : 0)
+  }
+  const columnHeight = Math.max(y(end), bottom, showNow ? nowTop : 0, hourTop(end / 60))
 
   return (
     <div className="px-4 pt-2 pb-3">
@@ -94,11 +100,12 @@ export function HomeDayColumn({
         {hours.map((hour) => (
           <React.Fragment key={hour}>
             {/* An hour's label near now gives its place to the time on the now line. */}
-            {(hour - start / 60) % 3 === 0 && !(showNow && Math.abs(y(hour * 60) - nowTop) < 16) ? (
+            {(hour - start / 60) % 3 === 0 &&
+            !(showNow && Math.abs(hourTop(hour) - nowTop) < 16) ? (
               <span
                 aria-hidden
                 className="absolute -left-8 w-6 -translate-y-2 text-right text-xs leading-4 text-muted-foreground tabular-nums"
-                style={{ top: y(hour * 60) }}
+                style={{ top: hourTop(hour) }}
               >
                 {String(hour).padStart(2, '0')}
               </span>
@@ -106,7 +113,7 @@ export function HomeDayColumn({
             <span
               aria-hidden
               className="absolute inset-x-0 border-t border-dotted border-border"
-              style={{ top: y(hour * 60) }}
+              style={{ top: hourTop(hour) }}
             />
           </React.Fragment>
         ))}

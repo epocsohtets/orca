@@ -8,12 +8,8 @@ import type {
 } from '../../shared/task-agent/work-text-types'
 import { readClaudeStreamLine, type ClaudeTextOutcome, type ClaudeTextRun } from './claude-text-run'
 import { checkMeetingDiscussion } from './meeting-discussion-text'
-import {
-  checkMeetingMinutes,
-  checkMeetingReport,
-  meetingMinutesPrompt,
-  meetingReportPrompt
-} from './meeting-minutes-text'
+import { checkMeetingMinutes, meetingMinutesPrompt } from './meeting-minutes-text'
+import { checkMeetingReport, meetingReportPrompt } from './meeting-report-text'
 import { checkTaskDocument } from './task-agent-text'
 import { taskPlanPrompt } from './task-plan-text'
 import { emptySection, gluedParticle, runCheckedJson } from './work-text-json'
@@ -496,6 +492,12 @@ describe('a meeting’s written minutes', () => {
       document: `# 협의 결과 보고 (초안)\n\n## 후속 업무\n\n| 업무 | 마감 |\n|---|---|\n| 목차 개편 | 2026-12-11 |\n\n${'대분류를 6개로 줄입니다. '.repeat(10)}`
     })
     expect('value' in report ? report.value.document : '').toContain('| 목차 개편 | 12월 11일 |')
+    // A cell left empty is asked for again, and the report is kept if it stays.
+    const blank = checkMeetingReport({
+      document: `# 협의 결과 보고 (초안)\n\n| 정한 것 | 까닭 |\n|---|---|\n| 이름을 그대로 씁니다. | |\n\n${'대분류를 6개로 줄입니다. '.repeat(10)}`
+    })
+    expect(blank).toMatchObject({ quote: '| 이름을 그대로 씁니다. | |' })
+    expect(blank).toHaveProperty('rescued')
   })
 
   it('takes a follow-up that is a task I already have as that task, never as a new one', () => {

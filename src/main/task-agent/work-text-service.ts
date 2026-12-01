@@ -4,16 +4,12 @@ import type {
   WorkTextValue
 } from '../../shared/task-agent/work-text-types'
 import type { ClaudeTextRun } from './claude-text-run'
-import {
-  checkMeetingMinutes,
-  checkMeetingReport,
-  meetingMinutesPrompt,
-  meetingReportPrompt
-} from './meeting-minutes-text'
+import { checkMeetingMinutes, meetingMinutesPrompt } from './meeting-minutes-text'
 import { checkTaskDocument, taskDocumentPrompt, taskRevisionPrompt } from './task-agent-text'
 import { checkTaskPlan, taskPlanPrompt } from './task-plan-text'
 import { checkMeetingDiscussion, meetingDiscussionPrompt } from './meeting-discussion-text'
 import { checkSettlementNote, settlementNotePrompt } from './settlement-note-text'
+import { checkMeetingReport, meetingReportPrompt } from './meeting-report-text'
 import { runCheckedJson } from './work-text-json'
 import {
   readFolderMaterials,
@@ -83,12 +79,24 @@ export async function writeWorkText(
       })
     }
     case 'settlementNote': {
-      const mails = (await readFolderMaterials(request.folder ?? null)).filter(
+      const folder = await readFolderMaterials(request.folder ?? null)
+      const mails = folder.filter(
         (material) => /\.(?:eml|msg)$/i.test(material.name) && material.text !== null
       )
+      const sources = folder.filter(
+        (material) =>
+          material.text !== null &&
+          [request.summary.sourceName, request.summary.check?.sourceName].includes(material.name)
+      )
       return runCheckedJson(run, {
-        prompt: settlementNotePrompt(request.title, request.summary, mails),
-        check: checkSettlementNote(request.summary, mails),
+        prompt: settlementNotePrompt(
+          request.title,
+          request.summary,
+          mails,
+          request.comments,
+          sources
+        ),
+        check: checkSettlementNote(request.summary, mails, request.comments, sources),
         onText
       })
     }

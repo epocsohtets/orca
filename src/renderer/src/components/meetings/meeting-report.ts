@@ -1,10 +1,7 @@
 import { useAppStore } from '@/store'
 import { translate } from '@/i18n/i18n'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
-import {
-  ensureSampleFolderWorkspace,
-  openFolderWorkspaceFile
-} from '@/components/work/work-task-workspace'
+import { ensureSampleFolderWorkspace } from '@/components/work/work-task-workspace'
 import { useInaxStore } from '@/lib/inax/inax-store'
 import { INAX_STATUS_WORDS } from '../../../../shared/inax/inax-types'
 import { existingInaxTask } from './meeting-inax-signed-in'
@@ -146,8 +143,8 @@ export async function writeMeetingReport(
     return written
   }
   const filePath = inFolder(folder, MEETING_REPORT_FILE)
+  // Not opened: the answer links it, and the chat keeps the keyboard.
   await window.api.fs.writeFile({ filePath, content: written.value.document })
-  openFolderWorkspaceFile(filePath)
   return { ok: true, path: filePath }
 }
 

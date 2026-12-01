@@ -5,7 +5,7 @@ import type {
 } from '../../shared/task-agent/work-text-types'
 import { materialsBlock, type WorkTextMaterial } from './work-text-materials'
 import { commentsBlock } from './task-agent-text'
-import { emptySection, gluedParticle, isText, type Checked } from './work-text-json'
+import { gluedParticle, isText, type Checked } from './work-text-json'
 import {
   calendarLines,
   tableFacts,
@@ -58,10 +58,19 @@ export function meetingContext(
       ? [
           `<${personName(meeting, meeting.mine.personId)}의_업무_목록>`,
           ...(meeting.mine.tasks.length > 0
-            ? meeting.mine.tasks.map(
-                (task) =>
-                  `- id ${task.id}: ${task.title} (${task.status}${task.due ? `, 마감 ${task.due}` : ''}${task.orgTask ? `, 조직과제 ${task.orgTask}` : ''})`
-              )
+            ? meeting.mine.tasks.flatMap((task) => [
+                `- id ${task.id}: ${task.title} (${task.status}${task.due ? `, 이 업무의 마감 ${task.due}` : ', 마감 없음'}${task.orgTask ? `, 조직과제 ${task.orgTask}` : ''})`,
+                ...(task.work
+                  ? [
+                      `  이 업무 폴더의 파일: ${task.work.files.join(', ') || '(없음)'}`,
+                      ...(task.work.document
+                        ? [
+                            `  이 업무의 결과 문서(앞부분):\n${task.work.document.replace(/^/gm, '    ')}`
+                          ]
+                        : [])
+                    ]
+                  : [])
+              ])
             : ['(열린 업무 없음)']),
           ...(meeting.mine.done?.length
             ? [
@@ -103,6 +112,8 @@ export function meetingMinutesPrompt(
     '',
     '- turn 은 그 줄의 근거가 되는 발언의 번호입니다.',
     '- 업무의 상태를 말할 때는 이 다섯 낱말만 씁니다: 백로그, 할 일, 진행 중, 완료, 보류.',
+    '- 업무 목록의 사실은 업무마다 따로입니다. 한 업무의 마감, 시각, 파일을 다른 업무에 붙이지 않고, 두 업무의 마감을 한 문장으로 합쳐 말하지 않습니다(시각은 그 업무에 시각이 적혀 있을 때만 말합니다).',
+    '- 업무를 어떻게 하는지(무슨 자료와 대조하는지, 어떤 파일로 하는지)는 그 업무의 결과 문서나 파일 이름에 있는 대로만 말합니다. 거기에 없으면 방법을 지어내지 않고 무엇을 언제까지 하는지만 말합니다.',
     '- summary, topics, decisions 의 문장에서 날짜는 「12월 3일」처럼 씁니다. 요일이 도움이 되면 「12월 3일(목)」로 씁니다. YYYY-MM-DD 꼴은 followUps 의 due 에만 씁니다.',
     '- 대화록에서 「모른다」, 「확인해야 한다」고 한 것은 회의록에도 그렇게 남깁니다: 주제의 points 에 「확인 필요:」로 시작하는 온전한 한 문장으로 적습니다. 그 문장은 누가 무엇을 확인하는지를 말하고 「합니다.」로 끝납니다(예: 「확인 필요: 이서준 님이 이름이 어긋난 항목이 몇 건인지 셉니다.」). 「…인지, 이서준」처럼 이름만 붙인 토막으로 쓰지 않습니다. 그리고 확인하기로 한 사람이 있으면 followUps 에 그 사람의 업무로 넣습니다. 대화록에 없는 수치나 사실로 채우지 않습니다.',
     '- summary: 정확히 두 문장입니다. 첫 문장은 무엇을 다뤘는지, 둘째 문장은 가장 중요한 결론입니다. 후속 업무나 결정의 개수는 적지 않습니다.',
@@ -253,54 +264,4 @@ export function checkMeetingMinutes(
         }
       : { value }
   }
-}
-
-export function meetingReportPrompt(
-  title: string,
-  minutesMarkdown: string,
-  taskFiles: readonly { task: string; files: string[] }[] = []
-): string {
-  return [
-    '<회의록>',
-    minutesMarkdown,
-    '</회의록>',
-    ...(taskFiles.length > 0
-      ? [
-          '<업무_폴더의_파일>',
-          '회의가 다룬 업무의 폴더에 지금 있는 파일입니다. 어떤 것이 「아직 정해지지 않았다」, 「자료가 없다」고 쓰기 전에 여기를 봅니다: 그 내용의 파일이 있으면 정해지지 않았다고 쓰지 않고, 그 파일에 있다고 씁니다.',
-          ...taskFiles.map(
-            (entry) => `- ${entry.task}: ${entry.files.join(', ') || '(파일 없음)'}`
-          ),
-          '</업무_폴더의_파일>'
-        ]
-      : []),
-    '',
-    `회의 「${title}」에 오지 않은 윗사람에게 올릴 결과 보고서의 초안을 씁니다. 회의록에 있는 것만 씁니다.`,
-    '',
-    '{"document": "…"}',
-    '',
-    '- 까닭은 회의록에 까닭이 있을 때만 씁니다. 「회의에서 그렇게 정했습니다」는 까닭이 아닙니다: 까닭이 없으면 그 칸이나 문장을 두지 않습니다.',
-    '- 회의록을 그대로 옮기지 않습니다. 보고받는 사람이 먼저 알아야 할 것부터 씁니다: 결론, 정한 것과 그 까닭, 누가 무엇을 언제까지 하는지, 보고받는 사람이 정해 주어야 할 것(있을 때만).',
-    '- 사람 이름과 수치는 회의록에 적힌 그대로 씁니다. 날짜는 글과 표 어디서나 「12월 3일」처럼 씁니다. 업무의 상태는 회의록의 낱말(백로그, 할 일, 진행 중, 완료, 보류) 그대로 씁니다.',
-    '- 확인할 것을 적을 때는 누가 무엇을 확인하는지를 말하는 온전한 문장으로 쓰거나, 「확인할 것 | 확인하는 사람」 두 칸의 표로 씁니다.',
-    '- 내용이 없는 절을 만들지 않습니다.',
-    `- markdown 으로 쓰고 첫 줄은 「# ${title} 결과 보고 (초안)」입니다.`
-  ].join('\n')
-}
-
-export function checkMeetingReport(json: unknown): Checked<{ document: string }> {
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a parsed reply; every field read from it is tested below before it is used
-  const document = (json as { document?: unknown }).document
-  if (!isText(document) || !document.trim().startsWith('# ') || document.length < 150) {
-    return { problem: 'document 는 「# 제목」으로 시작하는 실제 내용이어야 합니다' }
-  }
-  const empty = emptySection(document)
-  if (empty) {
-    return { problem: `「${empty}」 절에 내용이 없습니다` }
-  }
-  const glued = gluedParticle(document)
-  // A report is read by a person, tables too: every date is written 12월 3일, here rather than asked for again.
-  return glued
-    ? { problem: `「${glued}」처럼 마침표 뒤에 조사가 붙었습니다`, quote: glued }
-    : { value: { document: `${withKoreanDates(document.trim())}\n` } }
 }

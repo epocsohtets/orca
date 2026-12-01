@@ -78,6 +78,8 @@ export type MeetingBrief = {
       due: string | null
       dueDate?: string | null
       orgTask?: string
+      /** What the task's folder holds: its file names and the first lines of its result document. */
+      work?: { files: string[]; document?: string }
     }[]
     /** What they finished in the last 14 days: title and the day it was done, as people write it. */
     done?: { title: string; doneOn: string }[]
@@ -118,7 +120,13 @@ export type WorkTextRequest =
       line: string
     }
   // `folder`: the task's folder; a mail kept there is the request the explanation answers.
-  | { kind: 'settlementNote'; title: string; summary: SettlementSummary; folder?: string }
+  | {
+      kind: 'settlementNote'
+      title: string
+      summary: SettlementSummary
+      folder?: string
+      comments?: TaskCommentBrief[]
+    }
   // `keep`: the meeting's id. Its discussion and its minutes are written once and kept under it.
   | { kind: 'meetingDiscussion'; meeting: MeetingBrief; keep?: string }
   | { kind: 'meetingMinutes'; meeting: MeetingBrief; transcript: MeetingTurnText[]; keep?: string }

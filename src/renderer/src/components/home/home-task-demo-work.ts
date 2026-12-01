@@ -200,7 +200,13 @@ async function settle(
   }
   // The numbers are the code's; the model words them and may use no other number.
   const note = await window.api.workText.write(
-    { kind: 'settlementNote', title, summary, folder },
+    {
+      kind: 'settlementNote',
+      title,
+      summary,
+      folder,
+      comments: await inaxCommentBriefs(taskId)
+    },
     onText
   )
   if (!note.ok) {
