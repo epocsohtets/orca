@@ -5,7 +5,13 @@ import {
   ensureSampleFolderWorkspace,
   openFolderWorkspaceFile
 } from '@/components/work/work-task-workspace'
+import { useInaxStore } from '@/lib/inax/inax-store'
+import { INAX_STATUS_WORDS } from '../../../../shared/inax/inax-types'
+import { existingInaxTask } from './meeting-inax-signed-in'
 import { personName } from './meeting-people'
+import { openMeeting } from './meeting-navigation'
+import { onSidebarFolderOpen } from '@/lib/workspace/activation/sidebar-worktree-activation'
+import { taskFolderName } from '@/components/work/inax-task-folder-move'
 import { isScheduledMeeting, useMeetings } from './meetings-store'
 import type { Meeting, MeetingTask } from './meeting-types'
 
@@ -59,9 +65,24 @@ export function meetingMinutesMarkdown(meeting: Meeting, tasks: readonly Meeting
     ]),
     '## 후속 업무',
     '',
-    ...meeting.followUps.map(
-      (followUp) => `- ${followUp.text}: ${ownerOf(followUp)}, ${dueLabel(followUp.due)}까지`
-    ),
+    '| 업무 | 담당 | 마감 | 상태 |',
+    '|---|---|---|---|',
+    ...meeting.followUps.map((followUp) => {
+      const task = tasks.find((entry) => entry.id === followUp.taskId)
+      // A follow-up that is a task I already had has that task's own date and status.
+      const existing = existingInaxTask(task, useInaxStore.getState().tasks)
+      const due = existing
+        ? existing.dueDate
+          ? dueLabel(existing.dueDate)
+          : '없음'
+        : dueLabel(followUp.due)
+      const status = existing
+        ? `${INAX_STATUS_WORDS[existing.status] ?? existing.status} (이미 있던 업무)`
+        : task
+          ? { todo: '할 일', inProgress: '진행 중', done: '완료' }[task.status]
+          : '담당 미정'
+      return `| ${followUp.text} | ${ownerOf(followUp)} | ${due} | ${status} |`
+    }),
     ''
   ].join('\n')
 }
@@ -154,6 +175,31 @@ function giveEndedMeetingsTheirFolders(): void {
       })
   }
 }
+
+// A meeting's row in the sidebar opens the meeting (its minutes page), never its folder with a terminal.
+onSidebarFolderOpen((folderWorkspaceId) => {
+  const app = useAppStore.getState()
+  const folder = selectFolderWorkspaces(app).find((entry) => entry.id === folderWorkspaceId)
+  const root = app.settings?.workspaceDir
+  if (
+    !folder?.folderPath ||
+    !root ||
+    !folder.folderPath.startsWith(inFolder(root, MEETING_FOLDER))
+  ) {
+    return false
+  }
+  // Two meetings of one title share the folder: the row opens the later one.
+  const meeting = useMeetings
+    .getState()
+    .meetings.filter(
+      (m) => isScheduledMeeting(m.id) && folder.folderPath.endsWith(taskFolderName(m.title))
+    )
+    .sort((a, b) => b.startsAt - a.startsAt)[0]
+  if (meeting) {
+    openMeeting(meeting.id)
+  }
+  return meeting !== undefined
+})
 
 if (typeof window !== 'undefined' && window.api?.fs) {
   useMeetings.subscribe(giveEndedMeetingsTheirFolders)

@@ -104,11 +104,19 @@ export function unknownFileName(text: string, given: string): string | null {
 export const isText = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0
 
-export type Checked<T> = { value: T } | { problem: string }
+/**
+ * What a check makes of an answer: the value, or what is wrong with it. `quote` is the phrase at fault, as it is
+ * written; `rescued`, the answer with only the part at fault taken out, when what is left is sound to keep.
+ */
+export type Checked<T> = { value: T } | { problem: string; quote?: string; rescued?: T }
+
+/** Asked again this many times with what was wrong, after the first answer. */
+const RE_ASKS = 2
 
 /**
- * One answer as checked JSON. An answer that is not valid is asked for once more with what was wrong; a second
- * one that is not valid is a failure, never a text made here in its place.
+ * One answer as checked JSON. An answer that is not valid is asked for again with exactly what was wrong, twice at
+ * most. After that, an answer whose fault could be taken out is kept without it; any other is a failure that
+ * names the check and the phrase, never a text made here in its place.
  */
 export async function runCheckedJson<T>(
   run: ClaudeTextRun,
@@ -122,8 +130,9 @@ export async function runCheckedJson<T>(
   let ms = 0
   let inputTokens = 0
   let outputTokens = 0
-  let problem = ''
-  for (let call = 1; call <= 2; call += 1) {
+  let last: Exclude<Checked<T>, { value: T }> = { problem: '' }
+  let model = ''
+  for (let call = 1; call <= 1 + RE_ASKS; call += 1) {
     const outcome = await run({ system: WORK_TEXT_SYSTEM, prompt, onText: request.onText })
     if (!outcome.ok) {
       return outcome
@@ -131,6 +140,7 @@ export async function runCheckedJson<T>(
     ms += outcome.usage.ms
     inputTokens += outcome.usage.inputTokens
     outputTokens += outcome.usage.outputTokens
+    model = outcome.usage.model
     const json = parseJsonReply(outcome.text)
     const checked: Checked<T> =
       json === null ? { problem: 'JSON 객체가 아닙니다' } : request.check(json)
@@ -138,12 +148,23 @@ export async function runCheckedJson<T>(
       return {
         ok: true,
         value: checked.value,
-        usage: { model: outcome.usage.model, ms, inputTokens, outputTokens, calls: call }
+        usage: { model, ms, inputTokens, outputTokens, calls: call }
       }
     }
-    problem = checked.problem
-    console.warn(`[work-text] answer ${call} was not usable: ${problem}`)
-    prompt = `${request.prompt}\n\n<앞선 답의 문제>\n앞선 답은 쓸 수 없었습니다: ${problem}. 같은 요청에 이 문제를 고쳐 다시 답합니다.\n</앞선 답의 문제>`
+    last = checked
+    console.warn(`[work-text] answer ${call} was not usable: ${checked.problem}`)
+    prompt = `${request.prompt}\n\n<앞선 답의 문제>\n앞선 답은 쓸 수 없었습니다: ${checked.problem}. 같은 요청에 이 문제만 고쳐 다시 답합니다. 나머지는 그대로 둡니다.\n</앞선 답의 문제>`
   }
-  return { ok: false, error: { kind: 'invalid', message: problem } }
+  if (last.rescued !== undefined) {
+    console.warn('[work-text] kept the last answer without the part at fault')
+    return {
+      ok: true,
+      value: last.rescued,
+      usage: { model, ms, inputTokens, outputTokens, calls: 1 + RE_ASKS }
+    }
+  }
+  return {
+    ok: false,
+    error: { kind: 'invalid', message: last.problem, ...(last.quote ? { quote: last.quote } : {}) }
+  }
 }

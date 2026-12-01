@@ -65,7 +65,10 @@ function briefOf(taskId: string, loop: HomeTaskLoop, withoutLine?: number): Task
 
 function fail(taskId: string, step: HomeLoopStep, error: WorkTextFailure): void {
   console.warn(`[task-agent] ${String(step)} was not written: ${error.kind}: ${error.message}`)
-  patchLoop(taskId, (loop) => ({ ...loop, failed: { step, kind: error.kind } }))
+  patchLoop(taskId, (loop) => ({
+    ...loop,
+    failed: { step, kind: error.kind, ...(error.quote ? { quote: error.quote } : {}) }
+  }))
 }
 
 /** Keeps a finished step on the loop, or on the line I wrote (`saidAt`) that asked for it. */

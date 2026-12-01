@@ -87,7 +87,12 @@ export function useHomeBoard() {
       ? {
           viewerId,
           meetings: meetings.filter((meeting) => isScheduledMeeting(meeting.id)),
-          tasks: meetingTasks.filter((task) => isScheduledMeeting(task.meetingId))
+          // A follow-up that is a task I already had is that task's own row on Home, not a second one.
+          tasks: meetingTasks.filter(
+            (task) =>
+              isScheduledMeeting(task.meetingId) &&
+              !(typeof task.inax === 'object' && task.inax.existing)
+          )
         }
       : { viewerId, meetings, tasks: meetingTasks },
     inaxTasks: real

@@ -32,6 +32,8 @@ async function startFromCopy(): Promise<void> {
   useMeetings.subscribe(keep)
   keep(useMeetings.getState())
   finishPendingInaxTasks()
+  // Loaded here so the sidebar's 회의 rows open their meetings from the start.
+  void import('./meeting-report')
 }
 
 if (typeof window !== 'undefined' && window.api?.inax) {

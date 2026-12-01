@@ -2,7 +2,8 @@ import type { SettlementSummary } from './task-agent-types'
 
 /** Why a text could not be written; the surface that asked shows its own error state for it. */
 export type WorkTextFailureKind = 'cliMissing' | 'notSignedIn' | 'timeout' | 'invalid' | 'failed'
-export type WorkTextFailure = { kind: WorkTextFailureKind; message: string }
+/** `quote`: for an answer that failed a check, the phrase at fault as the model wrote it. */
+export type WorkTextFailure = { kind: WorkTextFailureKind; message: string; quote?: string }
 export type WorkTextUsage = {
   model: string
   ms: number
@@ -55,7 +56,17 @@ export type MeetingBrief = {
    */
   mine?: {
     personId: string
-    tasks: { id: string; title: string; status: string; due: string | null; orgTask?: string }[]
+    /** `dueDate`: the task's own date (YYYY-MM-DD), which a follow-up that is this task shows. */
+    tasks: {
+      id: string
+      title: string
+      status: string
+      due: string | null
+      dueDate?: string | null
+      orgTask?: string
+    }[]
+    /** What they finished in the last 14 days: title and the day it was done, as people write it. */
+    done?: { title: string; doneOn: string }[]
   }
 }
 

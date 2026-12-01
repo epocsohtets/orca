@@ -11,7 +11,14 @@ const TONES: Record<InaxStatus, string> = {
   done: 'border-border text-foreground'
 }
 
-export function InaxStatusBadge({ status }: { status: InaxStatus }): React.JSX.Element {
+export function InaxStatusBadge({
+  status,
+  word
+}: {
+  status: InaxStatus
+  /** inAX's own word for a status the board has no column for (백로그, 보류). */
+  word?: string
+}): React.JSX.Element {
   const t = useTranslate()
   return (
     <span
@@ -21,7 +28,7 @@ export function InaxStatusBadge({ status }: { status: InaxStatus }): React.JSX.E
         TONES[status]
       )}
     >
-      {inaxStatusLabels(t)[status]}
+      {word ?? inaxStatusLabels(t)[status]}
     </span>
   )
 }

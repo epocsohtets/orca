@@ -59,7 +59,20 @@ export function meetingBrief(meeting: Meeting): MeetingBrief {
                 title: task.title,
                 status: INAX_STATUS_WORDS[task.status] ?? task.status,
                 due: task.dueDate ? koreanDue(task.dueDate) : null,
+                dueDate: task.dueDate,
                 ...(task.organizationTask ? { orgTask: task.organizationTask.title } : {})
+              })),
+            // What I finished in the last two weeks, so the meeting does not ask what is already done.
+            done: inax.tasks
+              .filter(
+                (task) =>
+                  task.status === 'DONE' &&
+                  Date.parse(task.updatedAt ?? '') > meeting.startsAt - 14 * 86_400_000
+              )
+              .slice(0, 30)
+              .map((task) => ({
+                title: task.title,
+                doneOn: koreanDue(dateKey(Date.parse(task.updatedAt ?? '')))
               }))
           }
         }

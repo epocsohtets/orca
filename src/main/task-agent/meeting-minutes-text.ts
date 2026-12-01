@@ -4,14 +4,13 @@ import type {
   MeetingTurnText
 } from '../../shared/task-agent/work-text-types'
 import { materialsBlock, type WorkTextMaterial } from './work-text-materials'
+import { emptySection, gluedParticle, isoDateInProse, isText, type Checked } from './work-text-json'
 import {
-  emptySection,
-  gluedParticle,
-  isoDateInProse,
-  isText,
-  wrongWeekday,
-  type Checked
-} from './work-text-json'
+  calendarLines,
+  tableFacts,
+  withCalendarWeekdays,
+  withKoreanDates
+} from './work-text-figures'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
@@ -43,6 +42,8 @@ export function meetingContext(
         ]
       : []),
     '</회의>',
+    // Dates are read from here, never counted: a weekday counted wrong was the commonest slip.
+    `<달력>\n${calendarLines(meeting.day)}\n</달력>`,
     ...(meeting.mine
       ? [
           `<${personName(meeting, meeting.mine.personId)}의_업무_목록>`,
@@ -52,10 +53,24 @@ export function meetingContext(
                   `- id ${task.id}: ${task.title} (${task.status}${task.due ? `, 마감 ${task.due}` : ''}${task.orgTask ? `, 조직과제 ${task.orgTask}` : ''})`
               )
             : ['(열린 업무 없음)']),
+          ...(meeting.mine.done?.length
+            ? [
+                '지난 14일에 끝낸 업무:',
+                ...meeting.mine.done.map((task) => `- ${task.title} (${task.doneOn}에 완료)`)
+              ]
+            : []),
           `</${personName(meeting, meeting.mine.personId)}의_업무_목록>`
         ]
       : []),
-    materialsBlock('회의_자료', materials)
+    materialsBlock('회의_자료', materials),
+    ...(tableFacts(materials).lines.length > 0
+      ? [
+          '<자료에서_센_값>',
+          '앱이 표에서 직접 센 값입니다. 합계와 개수는 이 값을 씁니다.',
+          ...tableFacts(materials).lines,
+          '</자료에서_센_값>'
+        ]
+      : [])
   ].join('\n')
 }
 
@@ -102,7 +117,7 @@ export function existingTask(
   ownerId: string | null,
   title: string,
   taskId: unknown
-): { id: string; title: string } | null {
+): { id: string; title: string; dueDate?: string | null } | null {
   if (!meeting.mine || ownerId !== meeting.mine.personId) {
     return null
   }
@@ -153,14 +168,16 @@ export function checkMeetingMinutes(
     const followUps = Array.isArray(raw.followUps) ? raw.followUps : []
     if (followUps.length === 0 || followUps.length > 6) {
       return {
-        problem: 'followUps 는 1~6개여야 합니다. 한 사람이 이어서 하는 일은 하나로 묶습니다'
+        problem: 'followUps 는 1~6개여야 합니다. 한 사람이 이어서 하는 일은 하나로 묶습니다',
+        quote: `후속 업무 ${followUps.length}개`
       }
     }
     for (const followUp of followUps) {
       const title = isText(followUp?.title) ? followUp.title.trim() : ''
       if (!title || title.length > 32 || /[.?!]|(?:니다|세요|어요|아요)$/.test(title)) {
         return {
-          problem: `followUps 의 title 「${title}」은 명사로 끝나는 25자 이내의 업무 제목이어야 합니다. 문장을 쓰지 않습니다`
+          problem: `followUps 의 title 「${title}」은 명사로 끝나는 25자 이내의 업무 제목이어야 합니다. 문장을 쓰지 않습니다`,
+          quote: title
         }
       }
       if (followUp.ownerId !== null && !ids.has(followUp.ownerId)) {
@@ -181,49 +198,33 @@ export function checkMeetingMinutes(
     if (/(?:후속|결정|할 일)[^.]{0,12}?\d+\s*(?:건|개|가지)/.test(summary.join(' '))) {
       return { problem: 'summary 에 후속 업무나 결정의 개수를 적지 않습니다' }
     }
-    const iso = isoDateInProse(
-      [
-        ...summary,
-        ...decisions.map((line) => line.text),
-        ...topics.flatMap((topic) => topic.points.map((point) => point.text))
-      ].join('\n')
-    )
-    if (iso) {
-      return { problem: `문장 안의 날짜 ${iso} 은 「12월 3일」처럼 씁니다` }
-    }
-    const weekday = wrongWeekday(
-      [
-        ...summary,
-        ...decisions.map((line) => line.text),
-        ...topics.flatMap((topic) => topic.points.map((point) => point.text))
-      ].join('\n'),
-      meeting.day
-    )
-    if (weekday) {
-      return { problem: `「${weekday}」은 날짜와 요일이 맞지 않습니다` }
-    }
+    // Dates are put right here, not asked for again: the ISO form becomes 12월 3일, and a weekday the calendar
+    // does not give the date becomes the calendar's.
+    const said = (text: string): string =>
+      withCalendarWeekdays(withKoreanDates(text.trim()), meeting.day)
     const glued = gluedParticle(
       [...summary, ...decisions.map((line) => line.text), ...followUps.map((f) => f.title)].join(
         '\n'
       )
     )
     if (glued) {
-      return { problem: `「${glued}」처럼 마침표 뒤에 조사가 붙었습니다` }
+      return { problem: `「${glued}」처럼 마침표 뒤에 조사가 붙었습니다`, quote: glued }
     }
     return {
       value: {
-        summary: [summary[0].trim(), summary[1].trim()],
+        summary: [said(summary[0]), said(summary[1])],
         topics: topics.map((topic) => ({
           title: topic.title,
-          points: topic.points.map((point) => ({ text: point.text.trim(), turn: point.turn }))
+          points: topic.points.map((point) => ({ text: said(point.text), turn: point.turn }))
         })),
-        decisions: decisions.map((line) => ({ text: line.text.trim(), turn: line.turn })),
+        decisions: decisions.map((line) => ({ text: said(line.text), turn: line.turn })),
         followUps: followUps.map((followUp) => {
           const known = existingTask(meeting, followUp.ownerId, followUp.title, followUp.taskId)
           return {
             title: known?.title ?? followUp.title.trim(),
             ownerId: followUp.ownerId,
-            due: followUp.due,
+            // A follow-up that is a task I have keeps that task's own date.
+            due: known?.dueDate ?? followUp.due,
             turn: followUp.turn,
             taskId: known?.id ?? null
           }

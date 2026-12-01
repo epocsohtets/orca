@@ -9,7 +9,10 @@ import {
   NativeChatEventRow
 } from '@/components/native-chat/messages/events/NativeChatEventRow'
 import { NativeChatUserBubble } from '@/components/native-chat/messages/rows/NativeChatUserBubble'
-import { NATIVE_CHAT_INLINE_CHIP } from '@/components/native-chat/messages/events/native-chat-inline-chip'
+import {
+  NATIVE_CHAT_INLINE_CHIP,
+  NATIVE_CHAT_INLINE_NAME
+} from '@/components/native-chat/messages/events/native-chat-inline-chip'
 import type { NativeChatTimedRow } from '@/components/native-chat/conversation/slots/native-chat-timed-rows'
 import type { NativeChatLiveSession } from '@/components/native-chat/session/terminal/read/native-chat-live-session-contract'
 import { BotItemStatusIcon } from '@/components/bots/items/BotItemStatusIcon'
@@ -181,6 +184,15 @@ export function WorkTaskChat({
               <span className="min-w-0">
                 {workTextFailureText(t, loop.failed.kind, step === 'plan' ? 'plan' : 'document')}
               </span>
+              {/* What failed the check, as it was written: the phrase itself, not a sentence about it. */}
+              {loop.failed.quote ? (
+                <q
+                  className={`${NATIVE_CHAT_INLINE_NAME} min-w-0 truncate`}
+                  data-work-chat-failed-quote=""
+                >
+                  {loop.failed.quote}
+                </q>
+              ) : null}
               <button
                 type="button"
                 className={`${NATIVE_CHAT_INLINE_CHIP} flex-none`}

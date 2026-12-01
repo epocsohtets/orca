@@ -53,6 +53,15 @@ export function MeetingMinutesWriting({ meeting }: { meeting: Meeting }): React.
             <p className="min-w-0 flex-1 text-[13px] leading-5 text-foreground" role="alert">
               {workTextFailureText(t, failed, 'minutes')}
             </p>
+            {/* What failed the check, as it was written: the phrase itself, not a sentence about it. */}
+            {meeting.writing?.failedQuote ? (
+              <q
+                className="max-w-64 truncate rounded-md bg-muted px-1.5 text-xs leading-5 text-foreground"
+                data-meeting-writing-failed-quote=""
+              >
+                {meeting.writing.failedQuote}
+              </q>
+            ) : null}
             <Button
               type="button"
               variant="outline"
@@ -78,12 +87,15 @@ export function MeetingMinutesWriting({ meeting }: { meeting: Meeting }): React.
             </ul>
           </section>
         ) : null}
-        <section aria-label={t('meetings.minutes.full', 'Transcript')}>
-          <h3 className={HOME_GROUP_CLASS}>{t('meetings.minutes.full', 'Transcript')}</h3>
-          <div className="px-4">
-            <MeetingTranscript turns={turns} startsAt={meeting.startsAt} />
-          </div>
-        </section>
+        {/* Stopped before a word of it was written, the transcript has no heading to stand under. */}
+        {failed && turns.length === 0 ? null : (
+          <section aria-label={t('meetings.minutes.full', 'Transcript')}>
+            <h3 className={HOME_GROUP_CLASS}>{t('meetings.minutes.full', 'Transcript')}</h3>
+            <div className="px-4">
+              <MeetingTranscript turns={turns} startsAt={meeting.startsAt} />
+            </div>
+          </section>
+        )}
       </div>
     </HomeCard>
   )

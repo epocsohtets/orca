@@ -10,13 +10,8 @@ import {
   meetingMinutesPrompt,
   meetingReportPrompt
 } from './meeting-minutes-text'
-import {
-  checkTaskDocument,
-  checkTaskPlan,
-  taskDocumentPrompt,
-  taskPlanPrompt,
-  taskRevisionPrompt
-} from './task-agent-text'
+import { checkTaskDocument, taskDocumentPrompt, taskRevisionPrompt } from './task-agent-text'
+import { checkTaskPlan, taskPlanPrompt } from './task-plan-text'
 import { checkMeetingDiscussion, meetingDiscussionPrompt } from './meeting-discussion-text'
 import { checkSettlementNote, settlementNotePrompt } from './settlement-note-text'
 import { runCheckedJson } from './work-text-json'

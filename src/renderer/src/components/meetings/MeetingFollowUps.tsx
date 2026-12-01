@@ -19,6 +19,9 @@ import {
   HomeStateIcon
 } from '@/components/home/HomeCard'
 import { InaxStatusBadge } from '@/components/task-page/inax/inax-status-badge'
+import { useInaxStore } from '@/lib/inax/inax-store'
+import { INAX_STATUS_WORDS, type InaxTask } from '../../../../shared/inax/inax-types'
+import { existingInaxTask } from './meeting-inax-signed-in'
 import { openMeeting, openMeetingTask } from './meeting-navigation'
 import { meetingPeople, personName } from './meeting-people'
 import { followUpCounts, followUpState, type FollowUpState } from './meeting-rules'
@@ -34,7 +37,32 @@ const OWNER_NAME_CLASS = '@max-[590px]/home-card:hidden'
 
 /** The one state of a follow-up: its task's status; one with no task yet is still to do (the owner column says who). */
 function FollowUpStateCell({ state }: { state: FollowUpState }): React.JSX.Element {
+  // A follow-up that is a task I already had shows that task's status as inAX has it now.
+  const existing = useExistingInaxTask(state)
+  if (existing) {
+    const status =
+      existing.status === 'DONE'
+        ? 'done'
+        : existing.status === 'IN_PROGRESS'
+          ? 'inProgress'
+          : 'todo'
+    return <InaxStatusBadge status={status} word={INAX_STATUS_WORDS[existing.status]} />
+  }
   return <InaxStatusBadge status={state.kind === 'task' ? state.task.status : 'todo'} />
+}
+
+function useExistingInaxTask(state: FollowUpState): InaxTask | null {
+  const inaxTasks = useInaxStore((store) => store.tasks)
+  return existingInaxTask(state.kind === 'task' ? state.task : undefined, inaxTasks)
+}
+
+/** The date a follow-up is due: its own, or for a task I already had that task's (none when it has none). */
+function FollowUpDue({ due, state }: { due: string; state: FollowUpState }): React.JSX.Element {
+  const text = useMeetingText()
+  const existing = useExistingInaxTask(state)
+  return (
+    <>{existing ? (existing.dueDate ? text.dueDate(existing.dueDate) : '') : text.dueDate(due)}</>
+  )
 }
 
 function Person({ id }: { id: string }): React.JSX.Element {
@@ -177,7 +205,6 @@ export function MeetingMyPart({ meeting }: { meeting: Meeting }): React.JSX.Elem
  */
 export function MeetingFollowUps({ meeting }: { meeting: Meeting }): React.JSX.Element | null {
   const t = useTranslate()
-  const text = useMeetingText()
   const tasks = useMeetings((state) => state.tasks)
   const viewerId = useMeetings((state) => state.viewerId)
   const isHost = meeting.hostId === viewerId
@@ -316,7 +343,7 @@ export function MeetingFollowUps({ meeting }: { meeting: Meeting }): React.JSX.E
                 role="cell"
                 className="min-w-0 text-right text-xs leading-4 whitespace-nowrap text-muted-foreground tabular-nums"
               >
-                {text.dueDate(followUp.due)}
+                <FollowUpDue due={followUp.due} state={state} />
               </span>
               <span role="cell" className="flex justify-end">
                 <RowMenu meeting={meeting} followUp={followUp} state={state} />

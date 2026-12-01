@@ -11,6 +11,15 @@ const RESULT_SUFFIX = ' 정리'
 const pick = (header: string[], words: string[]): number =>
   header.findIndex((name) => words.some((word) => name.includes(word)))
 
+/**
+ * A ratio that is over `times`, with as few decimals as still show it over: 3.05 beside a rule of 3 is 「3.05」,
+ * never 「3.0」, which would read as not over.
+ */
+export function timesText(ratio: number, times: number): string {
+  const digits = [1, 2, 3].find((count) => Number(ratio.toFixed(count)) > times) ?? 3
+  return ratio.toFixed(digits)
+}
+
 /** An Excel serial day (1900 system) or a written date, as 11월 14일. */
 function dateLabel(value: Cell): string {
   if (typeof value === 'number' && value > 20000 && value < 80000) {
@@ -104,7 +113,7 @@ export function summarizeSettlement(
             ...row,
             reason:
               rule.kind === 'average'
-                ? `${row.category} 다른 줄 평균 ${others.toLocaleString('ko-KR')}원의 ${(row.amount / others).toFixed(1)}배`
+                ? `${row.category} 다른 줄 평균 ${others.toLocaleString('ko-KR')}원의 ${timesText(row.amount / others, rule.times)}배`
                 : `한 건 ${rule.won.toLocaleString('ko-KR')}원 넘음`
           }
         ]

@@ -71,7 +71,8 @@ export type HomeTaskLoop = {
   /** A live loop's plan and its one question, once written. */
   plan?: TaskAgentPlan & { at: number }
   /** The step that could not be written; nothing stands in its place until I try again. */
-  failed?: { step: HomeLoopStep; kind: WorkTextFailureKind }
+  /** `quote`: the phrase of the answer that failed a check, as the model wrote it. */
+  failed?: { step: HomeLoopStep; kind: WorkTextFailureKind; quote?: string }
 }
 
 /** Sample tasks whose agent speaks from a script written for them (home-task-loop-script); every other task is live. */

@@ -1,6 +1,7 @@
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { loadInaxTasks, useInaxStore } from '@/lib/inax/inax-store'
+import type { InaxTask } from '../../../../shared/inax/inax-types'
 import type { Meeting, MeetingTask } from './meeting-types'
 
 // Follow-ups already sent to inAX this session, so giving one back and taking it again makes no second task.
@@ -43,12 +44,26 @@ export async function createMyInaxTask(
 
 /** A follow-up that is a task I already have on inAX, as that task: its id there and the status it has now. */
 export function asMyInaxTask(task: MeetingTask, inaxTaskId: string): MeetingTask {
-  const status = useInaxStore.getState().tasks?.find((entry) => entry.id === inaxTaskId)?.status
+  const known = useInaxStore.getState().tasks?.find((entry) => entry.id === inaxTaskId)
   return {
     ...task,
-    inax: { id: inaxTaskId },
-    status: status === 'DONE' ? 'done' : status === 'IN_PROGRESS' ? 'inProgress' : 'todo'
+    inax: { id: inaxTaskId, existing: true },
+    title: known?.title ?? task.title,
+    status:
+      known?.status === 'DONE' ? 'done' : known?.status === 'IN_PROGRESS' ? 'inProgress' : 'todo'
   }
+}
+
+/**
+ * The task on inAX a follow-up already was, as inAX has it now: its date and status are shown as that task's own,
+ * wherever the follow-up shows (the minutes' table, the report). Null for any other task.
+ */
+export function existingInaxTask(
+  task: MeetingTask | undefined,
+  inaxTasks: readonly InaxTask[] | null
+): InaxTask | null {
+  const id = typeof task?.inax === 'object' && task.inax.existing ? task.inax.id : null
+  return (id && inaxTasks?.find((entry) => entry.id === id)) || null
 }
 
 /** When an ask of the meeting agent is answered: the sample's fall after its minutes; signed in, it is now. */

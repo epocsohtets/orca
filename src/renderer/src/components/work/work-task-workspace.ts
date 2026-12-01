@@ -4,6 +4,7 @@ import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { activateAndRevealFolderWorkspaceWithOutcome } from '@/lib/workspace/activation/worktree-activation'
+import { onSidebarFolderOpen } from '@/lib/workspace/activation/sidebar-worktree-activation'
 import { openRoomTab } from '@/lib/bot-group-catalog'
 import { isInaxTask, useInaxStore } from '@/lib/inax/inax-store'
 import { moveInaxTaskFolders, taskFolderName } from './inax-task-folder-move'
@@ -223,6 +224,18 @@ async function createTaskWorkspace(taskId: string, title: string): Promise<strin
   })
   return workspaceId
 }
+
+// A task's row in the sidebar opens the task's conversation, never its folder with a terminal.
+onSidebarFolderOpen((folderWorkspaceId) => {
+  const taskId = taskIdOfWorkspace(
+    useHomeBoardStore.getState().loops,
+    folderWorkspaceKey(folderWorkspaceId)
+  )
+  if (taskId) {
+    void openTaskWorkspace(taskId)
+  }
+  return taskId !== null
+})
 
 /** A workspace per task, in a folder under the work folder location, made without asking. */
 export function ensureTaskWorkspace(taskId: string, title: string): Promise<string | null> {

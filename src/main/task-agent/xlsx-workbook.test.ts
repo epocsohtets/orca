@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { readWorkbook, writeWorkbook } from './xlsx-workbook'
-import { summarizeSettlement, summarizeSettlementFolder } from './settlement-workbook'
+import { summarizeSettlement, summarizeSettlementFolder, timesText } from './settlement-workbook'
 
 describe('xlsx workbook', () => {
   it('reads back what it wrote: Hangul, XML characters, numbers and gaps', () => {
@@ -59,6 +59,22 @@ describe('xlsx workbook', () => {
       '분류별 합계',
       '이상값'
     ])
+  })
+
+  it('shows how many times over the rule an amount is with digits that agree with the rule', () => {
+    // 30,500 beside two lines of 10,000: 3.05 times, flagged as over 3.
+    const rows = [
+      ['일자', '분류', '내용', '금액'],
+      ['2026-11-01', '식대', '점심', 10_000],
+      ['2026-11-02', '식대', '점심', 10_000],
+      ['2026-11-03', '식대', '회식', 30_500]
+    ]
+    const { summary } = summarizeSettlement('a.xlsx', writeWorkbook([{ name: 's', rows }]), {
+      kind: 'average',
+      times: 3
+    })
+    expect(summary.outliers.map((o) => o.reason)).toEqual(['식대 다른 줄 평균 10,000원의 3.05배'])
+    expect(timesText(9, 3)).toBe('9.0')
   })
 
   it('reads what a line was for from whichever description column holds it', () => {

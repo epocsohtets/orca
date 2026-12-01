@@ -57,7 +57,9 @@ export async function writeMinutes(id: string): Promise<boolean> {
   if (!result.ok) {
     const failed = result.error.kind
     console.warn(`[meetings] minutes were not written: ${failed}: ${result.error.message}`)
-    patchMeeting(id, (m) => ({ writing: { ...m.writing, failed } }))
+    patchMeeting(id, (m) => ({
+      writing: { ...m.writing, failed, failedQuote: result.error.quote }
+    }))
     return false
   }
   patchMeeting(id, (m) => ({

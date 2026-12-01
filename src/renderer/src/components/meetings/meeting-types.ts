@@ -73,7 +73,12 @@ export type Meeting = {
    * Set from the end of the recording until the minutes are written: the discussion once it is written (kept
    * for a retry of the minutes), and why the writing stopped, when it did.
    */
-  writing?: { transcript?: MeetingTurnText[]; failed?: WorkTextFailureKind }
+  writing?: {
+    transcript?: MeetingTurnText[]
+    failed?: WorkTextFailureKind
+    /** The phrase of the answer that failed a check, as the model wrote it. */
+    failedQuote?: string
+  }
   /** When the meeting agent sent the minutes to every attendee. */
   minutesSentAt: number | null
   followUps: MeetingFollowUp[]
@@ -106,9 +111,9 @@ export type MeetingTask = {
   createdAt: number
   /**
    * My task on real inAX: 'pending' from the moment it is to be made there until inAX's id for it is known,
-   * then that id; 'gone' when I deleted it on inAX. Unset for a task that is not mine or was made signed out.
+   * then that id (`existing`: a task I already had, which the follow-up is; its date and status are that task's own); 'gone' when I deleted it on inAX. Unset for a task that is not mine or was made signed out.
    */
-  inax?: 'pending' | 'gone' | { id: string }
+  inax?: 'pending' | 'gone' | { id: string; existing?: true }
 }
 
 export type MeetingAsk = {

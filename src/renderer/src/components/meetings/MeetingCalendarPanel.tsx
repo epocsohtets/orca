@@ -69,7 +69,8 @@ function RecordingControl({ meeting }: { meeting: Meeting }): React.JSX.Element 
   const elapsed = useElapsedSeconds(meeting.recordingStartedAt)
   const isHost = meeting.hostId === viewerId
   if (meeting.recordingStartedAt === null) {
-    return isHost && !meeting.minutes ? (
+    // Ended and its minutes being written: it is not recorded a second time.
+    return isHost && !meeting.minutes && !meeting.writing ? (
       <Button
         type="button"
         variant="outline"
@@ -121,7 +122,7 @@ function MeetingInfo({
   const viewerId = useMeetings((state) => state.viewerId)
   const tasks = useMeetings((state) => state.tasks)
   const full = meetingAccess(meeting, viewerId, tasks) === 'full'
-  const before = !meeting.minutes && meeting.recordingStartedAt === null
+  const before = !meeting.minutes && !meeting.writing && meeting.recordingStartedAt === null
   const answer = (id: string): string =>
     meeting.responses[id] === 'yes'
       ? t('meetings.response.yes', 'Coming')

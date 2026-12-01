@@ -9,8 +9,10 @@ import type {
 import { readClaudeStreamLine, type ClaudeTextOutcome, type ClaudeTextRun } from './claude-text-run'
 import { checkMeetingDiscussion } from './meeting-discussion-text'
 import { checkMeetingMinutes } from './meeting-minutes-text'
-import { checkTaskDocument, taskPlanPrompt } from './task-agent-text'
-import { emptySection, gluedParticle, wrongWeekday } from './work-text-json'
+import { checkTaskDocument } from './task-agent-text'
+import { taskPlanPrompt } from './task-plan-text'
+import { emptySection, gluedParticle, runCheckedJson } from './work-text-json'
+import { calendarLines, withCalendarWeekdays } from './work-text-figures'
 import { writeWorkText } from './work-text-service'
 
 const usage = { model: 'opus', ms: 10, inputTokens: 100, outputTokens: 20 }
@@ -76,14 +78,37 @@ describe('a task agent’s plan', () => {
       usage: { calls: 2, inputTokens: 200 }
     })
     expect(retried.prompts[1]).toContain('「현재 목차 현황 정리」는 이미 끝난 항목입니다')
-    const twice = fakeRun([generic, saving])
+    const twice = fakeRun([generic, saving, generic])
     expect(
       await writeWorkText(twice.run, { kind: 'taskPlan', brief: WIKI, fileName: '목차안.md' })
     ).toMatchObject({
       ok: false,
       error: { kind: 'invalid' }
     })
-    expect(twice.prompts).toHaveLength(2)
+    // Asked again twice, with what was wrong each time; then it is a failure.
+    expect(twice.prompts).toHaveLength(3)
+    expect(twice.prompts[2]).toContain('파일을 어떻게 저장할지')
+  })
+
+  it('keeps the last answer without its fault when the fault can be taken out, and says which phrase failed when not', async () => {
+    // The fake replies of this test, told apart by what they hold.
+    const check = (json: unknown) => {
+      const reply = JSON.stringify(json)
+      return reply.includes('"good"')
+        ? { value: 'good' }
+        : { problem: 'bad', quote: '37%', ...(reply.includes('"fix"') ? { rescued: 'fixed' } : {}) }
+    }
+    const bad = { text: 'bad' }
+    const kept = fakeRun([bad, bad, { ...bad, fix: 'yes' }])
+    expect(await runCheckedJson(kept.run, { prompt: 'p', check })).toMatchObject({
+      ok: true,
+      value: 'fixed',
+      usage: { calls: 3 }
+    })
+    expect(await runCheckedJson(fakeRun([bad, bad, bad]).run, { prompt: 'p', check })).toEqual({
+      ok: false,
+      error: { kind: 'invalid', message: 'bad', quote: '37%' }
+    })
   })
 
   it('passes a failed call on as it is, with no second call', async () => {
@@ -115,6 +140,7 @@ describe('a task agent’s result document', () => {
     expect(
       check({ document: `${document}\n\n## 진행 순서\n\n## 끝난 항목\n`, message, requirements })
     ).toEqual({
+      quote: '## 진행 순서',
       problem: '「## 진행 순서」 절에 내용이 없습니다. 내용을 쓰거나 절을 지웁니다'
     })
     expect(check({ document, message: '목차안을 썼습니다.', requirements })).toHaveProperty(
@@ -132,6 +158,7 @@ describe('a task agent’s result document', () => {
   it('answers for every open line of the body, and says in the document what it could not do', () => {
     const [first, second, third] = requirements
     expect(check({ document, message, requirements: [first, second] })).toEqual({
+      quote: '팀별 의견 수렴',
       problem:
         'requirements 에 본문의 「팀별 의견 수렴」 줄이 없습니다. 그 요구를 문서와 대조합니다'
     })
@@ -144,8 +171,15 @@ describe('a task agent’s result document', () => {
   it('writes dates as people do, leaves no blank to fill in, and names no file it was not given', () => {
     const withLine = (line: string) =>
       check({ document: `${document}\n\n${line}\n`, message, requirements })
-    expect(withLine('팀별 의견은 2026-12-04까지 받습니다.')).toHaveProperty('problem')
-    expect(withLine('팀별 의견은 12월 4일(금)까지 받습니다.')).toHaveProperty('value')
+    const written = (result: ReturnType<typeof withLine>): string =>
+      'value' in result ? result.value.document : ''
+    // Put right here, not asked for again: the ISO form in a sentence, and a weekday the calendar does not give.
+    expect(written(withLine('팀별 의견은 2026-12-04까지 받습니다.'))).toContain(
+      '팀별 의견은 12월 4일까지 받습니다.'
+    )
+    expect(written(withLine('팀별 의견은 12월 4일(목)까지 받습니다.'))).toContain(
+      '12월 4일(금)까지'
+    )
     // In a table cell the ISO form stays.
     expect(
       withLine('| 분류 | 최근 수정일 |\n|---|---|\n| 임시 문서 | 2025-07-11 |')
@@ -158,13 +192,45 @@ describe('a task agent’s result document', () => {
     expect(withLine('위키_목차_현황_1130.xlsx 의 14개 분류를 옮겼습니다.')).toHaveProperty('value')
   })
 
-  it('says a date with the weekday the calendar gives it', () => {
+  it('says a date with the weekday the calendar gives it: the date wins', () => {
     // 2026-12-03 is a Thursday; January in a December text is the next year's.
-    expect(wrongWeekday('수요일 12월 3일까지 끝낼게요.', '2026-12-01')).toBe('수요일 12월 3일')
+    expect(withCalendarWeekdays('수요일 12월 3일까지 끝낼게요.', '2026-12-01')).toBe(
+      '목요일 12월 3일까지 끝낼게요.'
+    )
+    const right = '12월 3일(목)과 12월 4일 금요일, 1월 4일(월)에 봅니다.'
+    expect(withCalendarWeekdays(right, '2026-12-01')).toBe(right)
+    expect(calendarLines('2026-12-01', 1, 3)).toBe(
+      '11월 30일(월), 12월 1일(화), 12월 2일(수), 12월 3일(목), 12월 4일(금)'
+    )
+  })
+
+  it('moves a sentence that states a figure no input holds under what must be confirmed', () => {
+    const contract = {
+      ...WIKI,
+      body: '유지보수 계약 갱신안을 씁니다. 계약금액은 1,200만 원이고 선금은 10%입니다.'
+    }
+    const checkContract = checkTaskDocument('갱신안.md', { brief: contract, materials: [] })
+    const body = `# 갱신안\n\n## 조건\n\n${'계약금액 1,200만 원은 그대로 둡니다. '.repeat(6)}`
+    const invented = `${body}기존 계약의 연간 유지보수는 계약금액의 15%를 그대로 유지합니다.`
+    const result = checkContract({
+      document: invented,
+      message: '갱신안을 「갱신안.md」에 썼습니다.',
+      requirements: []
+    })
+    expect(result).toMatchObject({ quote: '15%' })
+    const rescued = 'rescued' in result ? (result.rescued?.document ?? '') : ''
+    expect(rescued).toContain(
+      '## 확인이 필요한 것\n\n- 근거를 확인해야 합니다: 기존 계약의 연간 유지보수는 계약금액의 15%를 그대로 유지합니다.'
+    )
+    expect(rescued.split('15%')).toHaveLength(2)
+    // A figure one step from the inputs (10% of 1,200) is the writer's arithmetic, not an invention.
     expect(
-      wrongWeekday('12월 3일(목)과 12월 4일 금요일, 1월 4일(월)에 봅니다.', '2026-12-01')
-    ).toBeNull()
-    expect(wrongWeekday('12월 4일(목)까지 보냅니다.', '2026-12-01')).toBe('12월 4일(목)')
+      checkContract({
+        document: `${body}선금 120만 원을 먼저 냅니다.`,
+        message: '갱신안을 「갱신안.md」에 썼습니다.',
+        requirements: []
+      })
+    ).toHaveProperty('value')
   })
 
   it('never keeps the two broken sentences of the template run', () => {
@@ -204,7 +270,7 @@ describe('the settlement step’s explanation', () => {
     ruleText: '같은 분류 다른 줄 평균의 3배 넘는 금액'
   }
   const write = (text: string) =>
-    writeWorkText(fakeRun([{ text }, { text }]).run, {
+    writeWorkText(fakeRun([{ text }, { text }, { text }]).run, {
       kind: 'settlementNote',
       title: '11월 정산 자료 정리',
       summary
@@ -266,6 +332,43 @@ describe('a meeting’s written minutes', () => {
     expect(check(talk('정산 가이드와 임시 문서는 12월 4일까지 제가 볼게요.'))).toHaveProperty(
       'value'
     )
+    // The inputs of the meeting that failed on the real account: a number in a 조직과제 title, the sum of a
+    // column, and a date with the wrong weekday. None of them stops the minutes now.
+    const real = checkMeetingDiscussion(
+      {
+        ...meeting,
+        mine: {
+          personId: 'm-me',
+          tasks: [
+            {
+              id: 't-1',
+              title: '위키 정리',
+              status: '진행 중',
+              due: null,
+              orgTask: '문서 20건 이관'
+            }
+          ]
+        }
+      },
+      [
+        {
+          name: '위키_목차_현황_1130.xlsx',
+          text: '[시트: 현황]\n대분류\t문서 수\t중복\n인사\t60\t5\n재무\t50\t4\n개발\t40\t2\n영업\t35\t2\n기타\t25\t1'
+        }
+      ]
+    )
+    const said = real(
+      talk(
+        '인사와 재무를 보면, 이관할 20건 말고도 전체 210건 가운데 중복이 14건이에요. 12월 4일 목요일까지 볼게요.'
+      )
+    )
+    expect('value' in said ? said.value.transcript[0].text : said.problem).toBe(
+      '인사와 재무를 보면, 이관할 20건 말고도 전체 210건 가운데 중복이 14건이에요. 12월 4일 금요일까지 볼게요.'
+    )
+    // A made-up figure names itself, and the discussion stands without the sentence that held it.
+    const made = real(talk('인사와 재무부터 보죠. 조회가 73% 늘었어요.'))
+    expect(made).toMatchObject({ quote: '73%' })
+    expect('rescued' in made ? made.rescued?.transcript[0].text : '').toBe('인사와 재무부터 보죠.')
     const stranger = talk('정산 가이드와 임시 문서부터 보죠.')
     stranger.transcript[1].speakerId = 'm-nobody'
     expect(check(stranger)).toHaveProperty('problem')
@@ -304,9 +407,12 @@ describe('a meeting’s written minutes', () => {
     expect(
       check({ ...minutes, summary: [minutes.summary[0], '후속 업무 4건을 정했습니다.'] })
     ).toHaveProperty('problem')
+    // A date is put right, not asked for again: ISO in a sentence, and the weekday of a date.
     expect(
-      check({ ...minutes, summary: [minutes.summary[0], '초안은 2026-12-04까지 씁니다.'] })
-    ).toHaveProperty('problem')
+      check({ ...minutes, summary: [minutes.summary[0], '초안은 2026-12-04 목요일까지 씁니다.'] })
+    ).toMatchObject({
+      value: { summary: [minutes.summary[0], '초안은 12월 4일 금요일까지 씁니다.'] }
+    })
   })
 
   it('takes a follow-up that is a task I already have as that task, never as a new one', () => {

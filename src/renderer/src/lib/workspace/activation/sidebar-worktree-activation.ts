@@ -21,6 +21,16 @@ async function settleLifecycleCall(
   }
 }
 
+const folderOpeners: ((folderWorkspaceId: string) => boolean)[] = []
+
+/**
+ * A folder workspace that stands for something with a page of its own (a meeting, a task) opens that page from
+ * its sidebar row, not the folder with a terminal. `open` returns true when the row was its to open.
+ */
+export function onSidebarFolderOpen(open: (folderWorkspaceId: string) => boolean): void {
+  folderOpeners.push(open)
+}
+
 export async function activateWorktreeFromSidebar(
   worktreeId: string,
   executionHostId?: ExecutionHostId,
@@ -28,6 +38,10 @@ export async function activateWorktreeFromSidebar(
 ): Promise<void> {
   const workspaceScope = parseWorkspaceKey(worktreeId)
   if (workspaceScope?.type === 'folder') {
+    const { folderWorkspaceId } = workspaceScope
+    if (folderOpeners.some((open) => open(folderWorkspaceId))) {
+      return
+    }
     activateAndRevealFolderWorkspace(workspaceScope.folderWorkspaceId, {
       navigationIntent: 'user-open',
       ...options,

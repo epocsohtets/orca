@@ -95,7 +95,7 @@ export function TimeBlock({
   const block = useRef<HTMLButtonElement>(null)
   const title = useRef<HTMLSpanElement>(null)
   // Wide and one line until measured, which is before the first paint.
-  const [measured, setMeasured] = useState({ width: 999, titleLines: 1 })
+  const [measured, setMeasured] = useState({ width: 999, titleLines: 1, cut: false })
   useLayoutEffect(() => {
     const [blockEl, titleEl] = [block.current, title.current]
     if (!blockEl || !titleEl) {
@@ -104,10 +104,16 @@ export function TimeBlock({
     const measure = (): void => {
       const next = {
         width: blockEl.clientWidth - 2 * PAD_X_PX,
-        titleLines: Math.max(1, Math.round(titleEl.offsetHeight / LINE_PX))
+        titleLines: Math.max(1, Math.round(titleEl.offsetHeight / LINE_PX)),
+        // A one-line title runs past the block's edge instead of wrapping out of sight.
+        cut: titleEl.scrollWidth > titleEl.clientWidth + 1
       }
       setMeasured((current) =>
-        current.width === next.width && current.titleLines === next.titleLines ? current : next
+        current.width === next.width &&
+        current.titleLines === next.titleLines &&
+        current.cut === next.cut
+          ? current
+          : next
       )
     }
     measure()
@@ -148,7 +154,7 @@ export function TimeBlock({
             className="flex w-full shrink-0 items-start gap-1 overflow-hidden font-medium"
             style={{
               height: (titled ? titleLines : lines > 0 && hasMark ? 1 : 0) * LINE_PX,
-              ...(measured.titleLines > titleLines && titleLines > 0
+              ...((measured.titleLines > titleLines || measured.cut) && titleLines > 0
                 ? fadeLastLine(titleLines)
                 : null)
             }}
@@ -161,7 +167,9 @@ export function TimeBlock({
             ) : null}
             <span
               ref={title}
-              className={`min-w-0 break-keep wrap-anywhere ${titled ? '' : 'invisible'}`}
+              // One line holds as many letters as fit and fades at the edge: wrapped, the rest would be out of sight
+              // and the line would end at a word with nothing to say more follows.
+              className={`min-w-0 ${lines <= 1 ? 'flex-1 overflow-hidden whitespace-nowrap' : 'break-keep wrap-anywhere'} ${titled ? '' : 'invisible'}`}
             >
               {entry.title}
             </span>
