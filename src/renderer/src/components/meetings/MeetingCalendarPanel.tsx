@@ -28,7 +28,9 @@ const LINE_CLASS =
 function EntryHeading({ entry }: { entry: CalendarEntry }): React.JSX.Element {
   const t = useTranslate()
   const text = useMeetingText()
-  const length = formatHomeDuration(Math.round((entry.endsAt - entry.startsAt) / 60_000), {
+  // By the clock minutes shown, so 11:10–11:13 is 3 minutes whatever the seconds were.
+  const minuteOf = (at: number): number => Math.floor(at / 60_000)
+  const length = formatHomeDuration(minuteOf(entry.endsAt) - minuteOf(entry.startsAt), {
     hours: (count) => t('home.day.hours', '{{count}} hr', { count }),
     minutes: (count) => t('home.day.minutes', '{{count}} min', { count })
   })
@@ -56,24 +58,8 @@ function Lines({ lines }: { lines: readonly string[] }): React.JSX.Element | nul
   )
 }
 
-const outlineLines = (meeting: Meeting | null): string[] =>
-  meeting?.outline ? meeting.outline.split('\n').filter(Boolean) : []
-
-/** The next meeting to come: what it is, when, and what its host put in to read before it. */
-export function MeetingNextCard({ entry }: { entry: CalendarEntry | null }): React.JSX.Element {
-  const t = useTranslate()
-  return (
-    <HomeCard title={t('meetings.calendar.next', 'Next meeting')} data-meeting-card="next">
-      {entry ? (
-        <div className="flex flex-col gap-3 px-4" data-meeting-next={entry.id}>
-          <EntryHeading entry={entry} />
-          <Lines lines={outlineLines(entry.meeting)} />
-          <MeetingMaterialList materials={entry.meeting?.materials ?? []} />
-        </div>
-      ) : null}
-    </HomeCard>
-  )
-}
+const outlineLines = (meeting: Meeting): string[] =>
+  meeting.outline ? meeting.outline.split('\n').filter(Boolean) : []
 
 /** The recording, as the meeting's own page starts and ends it. */
 function RecordingControl({ meeting }: { meeting: Meeting }): React.JSX.Element | null {
@@ -126,12 +112,10 @@ function RecordingControl({ meeting }: { meeting: Meeting }): React.JSX.Element 
 
 function MeetingInfo({
   meeting,
-  projects,
-  notes
+  projects
 }: {
   meeting: Meeting
   projects: Record<HomeProjectId, HomeProject>
-  notes: readonly string[]
 }): React.JSX.Element {
   const t = useTranslate()
   const viewerId = useMeetings((state) => state.viewerId)
@@ -219,7 +203,9 @@ function MeetingInfo({
           ) : null}
         </ul>
       ) : null}
-      <Lines lines={notes} />
+      {/* What it left once it is over; until then, what its host put in to read before it. */}
+      <Lines lines={minutes ? minutes.summary : outlineLines(meeting)} />
+      {minutes ? null : <MeetingMaterialList materials={meeting.materials} />}
       <div className="flex flex-wrap items-center gap-2 empty:hidden" data-meeting-actions="">
         <RecordingControl meeting={meeting} />
         {invitedToAnswer(meeting, viewerId) ? <MeetingAnswerMenu meetingId={meeting.id} /> : null}
@@ -239,16 +225,13 @@ function MeetingInfo({
   )
 }
 
-/** The meeting picked on the calendar: who hosts it and who comes, what it is linked to, what it left. */
+/** The meeting picked on the calendar: when, who hosts it and who comes, what it is linked to, what to read or what it left. */
 export function MeetingInfoCard({
   entry,
-  repeatsNext,
   projects,
   onOpen
 }: {
   entry: CalendarEntry | null
-  /** The card above already shows this meeting's outline. */
-  repeatsNext: boolean
   projects: Record<HomeProjectId, HomeProject>
   onOpen: (meetingId: string) => void
 }): React.JSX.Element {
@@ -277,15 +260,7 @@ export function MeetingInfoCard({
       {entry ? (
         <div className="flex flex-col gap-3 px-4" data-meeting-info={entry.id}>
           <EntryHeading entry={entry} />
-          {meeting ? (
-            <MeetingInfo
-              meeting={meeting}
-              projects={projects}
-              notes={
-                meeting.minutes ? meeting.minutes.summary : repeatsNext ? [] : outlineLines(meeting)
-              }
-            />
-          ) : null}
+          {meeting ? <MeetingInfo meeting={meeting} projects={projects} /> : null}
         </div>
       ) : null}
     </HomeCard>

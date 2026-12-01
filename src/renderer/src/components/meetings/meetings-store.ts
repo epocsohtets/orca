@@ -111,8 +111,9 @@ if (![scenarioDay(Date.now()), new Date().setHours(0, 0, 0, 0)].includes(get().d
 }
 
 /** One clock for Home and Meetings: the real moment as the sample day shows it; signed in to inAX, the real one. */
-export const scenarioNow = (): number =>
-  useInaxStore.getState().connection === 'signedIn' ? Date.now() : homeSampleMoment(Date.now())
+const scenarioMoment = (real: number): number =>
+  useInaxStore.getState().connection === 'signedIn' ? real : homeSampleMoment(real)
+export const scenarioNow = (): number => scenarioMoment(Date.now())
 
 function patchMeeting(id: string, patch: (meeting: Meeting) => Partial<Meeting>): void {
   set((state) => ({
@@ -210,12 +211,11 @@ export function stopRecording(id: string): void {
   patchMeeting(id, (m) => {
     const result = sampleResult(m)
     result.followUps = withInaxDemoTitles(result.followUps, get().viewerId)
-    const lastSaid = Math.max(0, ...(result.minutes?.transcript ?? []).map((turn) => turn.at))
-    // A meeting that ran over ends when its last words were said (to the next 5 minutes), not when it was planned to.
-    const endsAt = Math.max(m.endsAt, m.startsAt + Math.ceil((lastSaid + 60) / 300) * 5 * MINUTE)
-    // Sent two minutes after the scheduled end, or now when the recording ended before that.
-    const minutesSentAt = Math.min(m.endsAt + 2 * MINUTE, scenarioNow())
-    return { recordingStartedAt: null, minutesSentAt, endsAt, ...result }
+    // The meeting was held while it was recorded: it ends now, whatever was planned, and it began no later than
+    // the recording did. The calendar then shows it as over, not as going on.
+    const startsAt = Math.min(m.startsAt, scenarioMoment(m.recordingStartedAt ?? Date.now()))
+    const endsAt = Math.max(startsAt + MINUTE, scenarioNow())
+    return { recordingStartedAt: null, minutesSentAt: endsAt, startsAt, endsAt, ...result }
   })
   set({ depth: 'brief' })
   // What the meeting settled is work from this moment: nobody is asked to confirm it.

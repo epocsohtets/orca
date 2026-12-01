@@ -3,12 +3,13 @@ import { useIntlLocale } from '@/i18n/use-translate'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
 import { cn } from '@/lib/class-names'
 import { daySegments, startsOnDay, type CalendarEntry } from './meeting-calendar-layout'
-import { BLOCK_CLASS, EntryMark } from './MeetingCalendarBlock'
+import { BLOCK_CLASS, TimeBlock } from './MeetingCalendarBlock'
 import { useMeetingText } from './MeetingParts'
 import { sameDay } from './meeting-schedule'
 
-/** One grid row is five minutes; a row grows when a block's words need more room, and the hour lines follow. */
+/** One grid row is five minutes and always this tall: an hour is the same height whatever its blocks say. */
 const ROW_MINUTES = 5
+const ROW_PX = 7
 const ROWS = 1440 / ROW_MINUTES
 const row = (minutes: number): number => Math.floor(minutes / ROW_MINUTES) + 1
 /** Each day splits into this many tracks, shared out among meetings that overlap. */
@@ -19,12 +20,14 @@ const AXIS_COLUMN = '3.5rem'
 function DayHeading({
   day,
   today,
+  now,
   entries,
   pickedId,
   onPick
 }: {
   day: number
   today: number
+  now: number
   entries: readonly CalendarEntry[]
   pickedId: string | null
   onPick: (id: string) => void
@@ -53,9 +56,10 @@ function DayHeading({
         <button
           key={entry.id}
           type="button"
-          className={BLOCK_CLASS}
+          className={`${BLOCK_CLASS} py-1`}
           data-meeting-calendar-entry={entry.id}
           data-current={entry.id === pickedId}
+          data-past={entry.endsAt <= now}
           onClick={() => onPick(entry.id)}
         >
           <span className="break-keep wrap-anywhere">{entry.title}</span>
@@ -107,6 +111,7 @@ export function TimeGrid({
             key={day}
             day={day}
             today={today}
+            now={now}
             entries={entries}
             pickedId={pickedId}
             onPick={onPick}
@@ -115,19 +120,8 @@ export function TimeGrid({
       </div>
       <div
         className="relative grid"
-        style={{ ...columns, gridTemplateRows: `repeat(${ROWS}, minmax(7px, auto))` }}
+        style={{ ...columns, gridTemplateRows: `repeat(${ROWS}, ${ROW_PX}px)` }}
       >
-        {days.map((day, index) =>
-          // Under the hour lines, so they run on through today.
-          sameDay(day, today) ? (
-            <div
-              key={day}
-              aria-hidden
-              className="row-span-full bg-[color-mix(in_srgb,var(--accent)_50%,var(--card))]"
-              style={{ gridColumn: index + 2 }}
-            />
-          ) : null
-        )}
         {Array.from({ length: 24 }, (_, hour) => {
           // The hour's own label gives way to the time now when the two would sit on each other.
           const underNow = showsToday && nowMinutes > hour * 60 - 10 && nowMinutes < hour * 60 + 26
@@ -151,7 +145,7 @@ export function TimeGrid({
           />
         ))}
         {showsToday && nowMinutes >= 0 && nowMinutes < 1440 ? (
-          // Thin across the week, thick in today's column: a meeting going on now covers only the thick part.
+          // Thin across the week, thick in today's column: a block it reaches covers it there.
           <div
             aria-hidden
             className="pointer-events-none col-start-2 -col-end-1 h-0 self-start border-t border-destructive"
@@ -170,12 +164,7 @@ export function TimeGrid({
         {days.map((day, index) => (
           <div
             key={day}
-            className={cn(
-              'row-span-full grid grid-rows-subgrid border-l border-border',
-              sameDay(day, today)
-                ? '[--day-surface:color-mix(in_srgb,var(--accent)_50%,var(--card))]'
-                : '[--day-surface:var(--card)]'
-            )}
+            className="row-span-full grid grid-rows-subgrid border-l border-border"
             style={{
               gridColumn: index + 2,
               gridTemplateColumns: `repeat(${LANE_TRACKS}, minmax(0, 1fr))`
@@ -200,32 +189,20 @@ export function TimeGrid({
             ) : null}
             {daySegments(entries, day).map(({ entry, from, to, lane, lanes }) => {
               const span = Math.max(1, Math.floor(LANE_TRACKS / lanes))
+              const [top, bottom] = [row(from), Math.max(row(from) + 1, row(to - 1) + 1)]
               return (
-                <button
+                <TimeBlock
                   key={entry.id}
-                  type="button"
-                  className={BLOCK_CLASS}
+                  entry={entry}
+                  heightPx={(bottom - top) * ROW_PX}
+                  past={entry.endsAt <= now}
+                  picked={entry.id === pickedId}
+                  onPick={onPick}
                   style={{
-                    gridRow: `${row(from)} / ${Math.max(row(from) + 1, row(to - 1) + 1)}`,
+                    gridRow: `${top} / ${bottom}`,
                     gridColumn: `${Math.min(lane * span, LANE_TRACKS - 1) + 1} / span ${span}`
                   }}
-                  data-meeting-calendar-entry={entry.id}
-                  data-current={entry.id === pickedId}
-                  aria-pressed={entry.id === pickedId}
-                  onClick={() => onPick(entry.id)}
-                >
-                  <span className="max-w-full font-medium break-keep wrap-anywhere">
-                    {entry.title}
-                  </span>
-                  <span className="flex max-w-full flex-wrap gap-x-1.5 text-muted-foreground tabular-nums">
-                    <span className="max-w-full wrap-anywhere">
-                      <span className="whitespace-nowrap">{text.time(entry.startsAt)}–</span>
-                      <wbr />
-                      {text.time(entry.endsAt)}
-                    </span>
-                    <EntryMark entry={entry} />
-                  </span>
-                </button>
+                />
               )
             })}
           </div>

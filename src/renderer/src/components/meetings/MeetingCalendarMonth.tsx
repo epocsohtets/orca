@@ -13,6 +13,7 @@ export function MonthGrid({
   anchor,
   entries,
   today,
+  now,
   pickedId,
   onPick
 }: {
@@ -20,6 +21,7 @@ export function MonthGrid({
   anchor: number
   entries: readonly CalendarEntry[]
   today: number
+  now: number
   pickedId: string | null
   onPick: (id: string) => void
 }): React.JSX.Element {
@@ -49,8 +51,7 @@ export function MonthGrid({
               key={day}
               className={cn(
                 'flex min-w-0 flex-col gap-1 border-t border-l border-border p-1.5',
-                index % 7 === 0 && 'border-l-0',
-                isToday && 'bg-[color-mix(in_srgb,var(--accent)_50%,var(--card))]'
+                index % 7 === 0 && 'border-l-0'
               )}
               data-meeting-calendar-day={isToday ? 'today' : ''}
               aria-current={isToday ? 'date' : undefined}
@@ -73,9 +74,10 @@ export function MonthGrid({
                   <button
                     key={entry.id}
                     type="button"
-                    className={`${BLOCK_CLASS} self-stretch`}
+                    className={`${BLOCK_CLASS} self-stretch py-1`}
                     data-meeting-calendar-entry={entry.id}
                     data-current={entry.id === pickedId}
+                    data-past={entry.endsAt <= now}
                     aria-pressed={entry.id === pickedId}
                     onClick={() => onPick(entry.id)}
                   >

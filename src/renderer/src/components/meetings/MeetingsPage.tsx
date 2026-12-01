@@ -3,8 +3,9 @@ import { CalendarPlus, ChevronLeft } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { RailPage, RailPageScroll } from '@/components/rail-page/RailPage'
-import { HOME_BOARD_PAGE_CLASS } from '@/components/home/HomeCard'
+import { RAIL_PAGE_GUTTER_X, RailPage, RailPageScroll } from '@/components/rail-page/RailPage'
+import { RailPageBand } from '@/components/rail-page/RailPageHeader'
+import { HOME_BOARD_PAGE_CLASS, HOME_BOARD_SCOPE_CLASS } from '@/components/home/HomeCard'
 import { HomePageHeading } from '@/components/home/HomeHeader'
 import { useHomeBoard } from '@/components/home/use-home-board'
 import { useNow } from '@/lib/window-activity/use-now'
@@ -18,7 +19,7 @@ import {
   type CalendarView
 } from './meeting-calendar-layout'
 import { MeetingCalendar } from './MeetingCalendar'
-import { MeetingInfoCard, MeetingNextCard } from './MeetingCalendarPanel'
+import { MeetingInfoCard } from './MeetingCalendarPanel'
 import { MeetingCreateForm } from './MeetingCreateForm'
 import { MeetingDetail } from './MeetingDetail'
 import { MeetingFinder } from './MeetingFinder'
@@ -37,7 +38,8 @@ export default function MeetingsPage(): React.JSX.Element {
   const selectedId = useMeetings((state) => state.selectedId)
   const composing = useMeetings((state) => state.composing)
   const day = useMeetings((state) => state.day)
-  // Kept while a meeting's own page or the form is open, so the way back lands where it left.
+  // Kept while a meeting's own page or the form is open, so the way back lands where it left. Nothing picked is
+  // the next meeting picked: the page opens on it.
   const [calendar, setCalendar] = useState<{ view: CalendarView; anchor: number }>({
     view: 'week',
     anchor: day
@@ -92,17 +94,76 @@ export default function MeetingsPage(): React.JSX.Element {
       {t('meetings.title', 'Meetings')}
     </Button>
   )
+  const pickMeeting = (meeting: { id: string; startsAt: number }): void => {
+    setPickedId(meeting.id)
+    setCalendar((current) => ({ ...current, anchor: meeting.startsAt }))
+  }
+  if (screen === 'index') {
+    return (
+      <RailPage
+        as="main"
+        className={HOME_BOARD_SCOPE_CLASS}
+        data-meetings-page=""
+        data-meetings-screen={screen}
+      >
+        {/* The same band as Tasks: the title at its place, the page's actions at the right end, a rule under it. */}
+        <RailPageBand>
+          <h1
+            data-page-heading=""
+            className="min-w-0 flex-1 truncate text-[15px] font-semibold tracking-tight"
+          >
+            {t('meetings.title', 'Meetings')}
+          </h1>
+          {real ? null : <MeetingViewerMenu onReset={resetSample} />}
+          <MeetingFinder meetings={visible} onPick={pickMeeting} />
+          <Button
+            type="button"
+            size="sm"
+            data-meeting-create=""
+            onClick={() => openScheduleForm(null)}
+          >
+            <CalendarPlus aria-hidden />
+            {createLabel}
+          </Button>
+        </RailPageBand>
+        <RailPageScroll
+          className={`scrollbar-sleek min-h-0 flex-1 overflow-y-auto py-4 ${RAIL_PAGE_GUTTER_X}`}
+        >
+          {/* Beside each other the calendar fills the window and scrolls inside; on a very narrow page the card goes
+              under it and the page scrolls. The card scrolls clear of the floating panel toggle. */}
+          <div className="grid gap-4 @min-[52rem]/rail-page:h-full @min-[52rem]/rail-page:grid-cols-[minmax(0,1fr)_17rem] @min-[52rem]/rail-page:grid-rows-[minmax(0,1fr)] @min-[72rem]/rail-page:grid-cols-[minmax(0,1fr)_21rem]">
+            <MeetingCalendar
+              className="h-[40rem] @min-[52rem]/rail-page:h-auto"
+              view={calendar.view}
+              anchor={calendar.anchor}
+              entries={entries}
+              today={day}
+              now={now}
+              pickedId={picked?.id ?? null}
+              onPick={setPickedId}
+              onChange={setCalendar}
+              onToday={() => {
+                // Back to where the page opens: today, with the next meeting picked.
+                setPickedId(null)
+                setCalendar((current) => ({ ...current, anchor: day }))
+              }}
+            />
+            <div
+              className="scrollbar-sleek flex min-w-0 flex-col @min-[52rem]/rail-page:min-h-0 @min-[52rem]/rail-page:overflow-y-auto @min-[52rem]/rail-page:pb-16"
+              data-meeting-panel=""
+            >
+              <MeetingInfoCard entry={picked} projects={projects} onOpen={select} />
+            </div>
+          </div>
+        </RailPageScroll>
+      </RailPage>
+    )
+  }
   return (
     <RailPage as="main" data-meetings-page="" data-meetings-screen={screen}>
       <RailPageScroll className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto">
-        {/* Why pb-24: the last row scrolls clear of the floating panel toggle. The calendar takes the whole window instead: its days need the width. */}
-        <div
-          className={
-            screen === 'index'
-              ? `${HOME_BOARD_PAGE_CLASS} h-full max-w-none! pb-6!`
-              : HOME_BOARD_PAGE_CLASS
-          }
-        >
+        {/* Why pb-24: the last row scrolls clear of the floating panel toggle. */}
+        <div className={HOME_BOARD_PAGE_CLASS}>
           {composing ? (
             <>
               <HomePageHeading title={createLabel} before={back} />
@@ -119,56 +180,7 @@ export default function MeetingsPage(): React.JSX.Element {
             </>
           ) : selected ? (
             <MeetingDetail key={selected.id} meeting={selected} projects={projects} before={back} />
-          ) : (
-            <>
-              <HomePageHeading title={t('meetings.title', 'Meetings')}>
-                {real ? null : <MeetingViewerMenu onReset={resetSample} />}
-                <MeetingFinder
-                  meetings={visible}
-                  onPick={(meeting) => {
-                    setPickedId(meeting.id)
-                    setCalendar((current) => ({ ...current, anchor: meeting.startsAt }))
-                  }}
-                />
-                <Button
-                  type="button"
-                  size="sm"
-                  data-meeting-create=""
-                  onClick={() => openScheduleForm(null)}
-                >
-                  <CalendarPlus aria-hidden />
-                  {createLabel}
-                </Button>
-              </HomePageHeading>
-              {/* Beside each other the calendar fills the window and scrolls inside; stacked, the page scrolls. The panel's
-                  last card scrolls clear of the floating panel toggle. */}
-              <div className="grid gap-4 @min-[72rem]/board-page:min-h-0 @min-[72rem]/board-page:flex-1 @min-[72rem]/board-page:grid-cols-[minmax(0,1fr)_21rem] @min-[72rem]/board-page:grid-rows-[minmax(0,1fr)]">
-                <MeetingCalendar
-                  className="h-[40rem] @min-[72rem]/board-page:h-auto"
-                  view={calendar.view}
-                  anchor={calendar.anchor}
-                  entries={entries}
-                  today={day}
-                  now={now}
-                  pickedId={picked?.id ?? null}
-                  onPick={setPickedId}
-                  onChange={setCalendar}
-                />
-                <div
-                  className="scrollbar-sleek flex min-w-0 flex-col gap-4 @min-[72rem]/board-page:min-h-0 @min-[72rem]/board-page:overflow-y-auto @min-[72rem]/board-page:pb-16"
-                  data-meeting-panel=""
-                >
-                  <MeetingNextCard entry={next} />
-                  <MeetingInfoCard
-                    entry={picked}
-                    repeatsNext={picked?.id === next?.id}
-                    projects={projects}
-                    onOpen={select}
-                  />
-                </div>
-              </div>
-            </>
-          )}
+          ) : null}
         </div>
       </RailPageScroll>
     </RailPage>

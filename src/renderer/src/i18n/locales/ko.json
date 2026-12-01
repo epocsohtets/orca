@@ -29309,15 +29309,14 @@
       "excerpt": "발췌"
     },
     "calendar": {
-      "day": "일",
-      "week": "주",
-      "month": "월",
+      "day": "일간",
+      "week": "주간",
+      "month": "월간",
       "view": "달력 범위",
       "previousDay": "이전 날",
       "nextDay": "다음 날",
       "previousMonth": "이전 달",
       "nextMonth": "다음 달",
-      "next": "다음 회의",
       "info": "회의 정보"
     },
     "finder": {

@@ -27,6 +27,7 @@ export function MeetingCalendar({
   pickedId,
   onPick,
   onChange,
+  onToday,
   className
 }: {
   view: CalendarView
@@ -38,6 +39,8 @@ export function MeetingCalendar({
   pickedId: string | null
   onPick: (id: string) => void
   onChange: (next: { view: CalendarView; anchor: number }) => void
+  /** 오늘: back to today, and to the next meeting. */
+  onToday: () => void
   className?: string
 }): React.JSX.Element {
   const t = useTranslate()
@@ -96,7 +99,7 @@ export function MeetingCalendar({
             variant="ghost"
             size="xs"
             data-meeting-calendar-today=""
-            onClick={() => onChange({ view, anchor: today })}
+            onClick={onToday}
           >
             {t('meetings.day.today', 'Today')}
           </Button>
@@ -139,6 +142,7 @@ export function MeetingCalendar({
           anchor={anchor}
           entries={entries}
           today={today}
+          now={now}
           pickedId={pickedId}
           onPick={onPick}
         />
